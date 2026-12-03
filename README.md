@@ -8,6 +8,8 @@ Gridea for ARM64 是原版 Gridea 的社区维护版本，可以在搭载 Apple 
 
 [下载](https://github.com/Gridea-Community/gridea-arm64/releases) · [安装与备份说明](docs/INSTALL.md) · [开发路线图](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
+你可以在 Issues 或者[这个页面](https://my.feishu.cn/share/base/form/shrcnMVEdVzGqIU2OlKmsx63YZd)（仅简体中文）提交开发需求。
+
 ## 从源码构建
 
 需要 Apple Silicon Mac、macOS 13+、Node.js 22.12+、pnpm 10.20.0 和 Python 3。首次安装需要联网下载依赖和 Electron。
