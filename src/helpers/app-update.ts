@@ -2,6 +2,7 @@ const repository = 'https://github.com/Gridea-Community/gridea-arm64'
 export const releasesAPI = 'https://api.github.com/repos/Gridea-Community/gridea-arm64/releases'
 
 export function parseVersion(value: string): number[] | null {
+  if (value === 'v0.1.1.1' || value === '0.1.1.1') return [1, 0, 1, 1, 1, 2, 0]
   const community = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-Beta\.([1-9]))?$/.exec(value)
   if (community) {
     const numbers = [1, ...community.slice(1, 4).map(Number), 0, community[4] ? 1 : 2, Number(community[4] || 0)]

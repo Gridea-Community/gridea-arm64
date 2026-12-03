@@ -1,6 +1,6 @@
 {
   "name": "gridea",
-  "version": "0.1.0-Beta.8",
+  "version": "0.1.6",
   "arm64Build": 54,
   "upstreamBaseline": "0.9.3",
   "private": true,
