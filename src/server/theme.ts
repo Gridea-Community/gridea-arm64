@@ -60,7 +60,7 @@ export default class Theme extends Model {
    * Get the theme configuration
    */
   async getThemeConfig() {
-    this.themeConfig = await this.$theme.get('config').value()
+    this.themeConfig = await this.$theme.data.config
     this.currentThemePath = path.join(this.appDir, 'themes', this.themeConfig.themeName)
     return this.themeConfig
   }
@@ -70,14 +70,15 @@ export default class Theme extends Model {
    */
   public async saveThemeConfig(themeConfig: ITheme) {
     this.validateThemeName(themeConfig.themeName)
-    const previousName = this.$theme.get('config.themeName').value()
-    let customConfig = this.$theme.get('customConfig').value() || {}
+    const previousName = this.$theme.data.config?.themeName
+    let customConfig = this.$theme.data.customConfig || {}
     if (previousName !== themeConfig.themeName) {
       const backup = assertDestination(this.appDir, path.join(this.appDir, 'config', `theme.${themeConfig.themeName}.config.json`))
       customConfig = fse.pathExistsSync(backup) ? fse.readJSONSync(backup) : {}
     }
     // Commit theme selection and its custom settings together; basic edits keep the current custom settings.
-    await this.$theme.set('config', themeConfig).set('customConfig', customConfig).write()
+    Object.assign(this.$theme.data, { config: themeConfig, customConfig })
+    this.$theme.write()
     return themeConfig
   }
 
@@ -154,7 +155,8 @@ export default class Theme extends Model {
     }
 
 
-    await this.$theme.set('customConfig', config).write()
+    this.$theme.data.customConfig = config
+    this.$theme.write()
 
     // Backup theme custom config
     const themeConfigBackupPath = path.join(this.appDir, 'config', `theme.${this.db.themeConfig.themeName}.config.json`)
@@ -167,7 +169,7 @@ export default class Theme extends Model {
    */
 
   public async getThemeCustomConfig() {
-    const config = await this.$theme.get('customConfig').value()
+    const config = await this.$theme.data.customConfig
     return config
   }
 

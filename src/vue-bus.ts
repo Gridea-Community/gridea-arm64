@@ -1,19 +1,22 @@
-import _Vue from 'vue'
+import type { App } from 'vue'
 
-declare module 'vue/types/vue' {
-    interface Vue {
-        $bus: any
-    }
+type Listener = (...args: any[]) => void
+const listeners = new Map<string, Set<Listener>>()
+export const bus = {
+  $on(event: string, handler: Listener) {
+    if (!listeners.has(event)) listeners.set(event, new Set())
+    listeners.get(event)!.add(handler)
+  },
+  $off(event: string, handler?: Listener) {
+    if (handler) listeners.get(event)?.delete(handler)
+    else listeners.delete(event)
+  },
+  $emit(event: string, ...args: any[]) {
+    for (const handler of [...(listeners.get(event) || [])]) handler(...args)
+  },
 }
-class VueBus {
-  static install(Vue: any, options: any) {
-    const bus = new Vue()
-    Vue.bus = bus
-    Vue.prototype.$bus = bus
-  }
+export default {
+  install(app: App) {
+    app.config.globalProperties.$bus = bus
+  },
 }
-// eslint-disable-next-line
-if ('Vue' in window) {
-  _Vue.use(VueBus)
-}
-export default VueBus

@@ -1,3 +1,4 @@
+import { versionDisplay } from './helpers/version-display'
 import { setPreviewSound } from './helpers/preview-sound'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -290,6 +291,11 @@ function installMenu(language: AppLanguage) {
 
   if (process.platform === 'darwin') {
     const appName = 'Gridea for ARM64'
+    app.setAboutPanelOptions({
+      applicationName: appName,
+      applicationVersion: versionDisplay,
+      version: '',
+    })
     template.unshift({
       role: 'appMenu',
       label: appName,

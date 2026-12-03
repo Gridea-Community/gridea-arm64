@@ -5,13 +5,16 @@
 </template>
 
 <script lang="ts">
-import {
-  Vue, Component, Prop, Watch, Model,
-} from 'vue-property-decorator'
+import { defineComponent, markRaw, type PropType } from 'vue'
 
-@Component
-export default class EmojiCard extends Vue {
-}
+export default defineComponent({
+  name: 'EmojiCard',
+  data() {
+    return {}
+  },
+  computed: {},
+  methods: {},
+})
 </script>
 
 <style lang="less" scoped>

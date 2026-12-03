@@ -5,6 +5,5 @@ const result = spawnSync(process.execPath, [require.resolve('vue-tsc/bin/vue-tsc
 if (result.error) throw result.error
 if (result.status !== 0) throw new Error('Vue/TypeScript validation failed; build stopped')
 
-// This project uses Vue 2.7's bundled SFC compiler, never the older loader fallback.
-const compiler = require('vue-loader/lib/compiler').resolveCompiler(path.resolve(__dirname, '..'))
-if (!compiler.is27 || !require('vue/package.json').version.startsWith('2.7.')) throw new Error('This build requires Vue 2.7 and its bundled SFC compiler')
+// Vue 3 components are compiled ahead of time; no compatibility runtime.
+if (!require('vue/package.json').version.startsWith('3.')) throw new Error('This build requires Vue 3')

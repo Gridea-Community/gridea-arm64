@@ -12,22 +12,25 @@
 </template>
 
 <script lang="ts">
-import { ipcRenderer, IpcRendererEvent } from '@/helpers/renderer-bridge'
-import { Vue, Component } from 'vue-property-decorator'
-import { State } from 'vuex-class'
-import BasicSetting from './includes/BasicSetting.vue'
-import CommentSetting from './includes/CommentSetting.vue'
+import { defineComponent, markRaw, type PropType } from 'vue'
 
-@Component({
+import { ipcRenderer, IpcRendererEvent } from '@/helpers/renderer-bridge'
+
+import BasicSetting from './includes/BasicSetting.vue'
+
+import CommentSetting from './includes/CommentSetting.vue'
+export default defineComponent({
+  name: 'Setting',
   components: {
     BasicSetting,
     CommentSetting,
   },
+  data() {
+    return {}
+  },
+  computed: {},
+  methods: {},
 })
-export default class Setting extends Vue {
-
-}
 </script>
 
-<style lang="less" scoped>
-</style>
+<style lang="less" scoped></style>

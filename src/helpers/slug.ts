@@ -1,60 +1,19 @@
-/* tslint:disable */
-const { transliterate } = require('transliteration')
-const slug = require('slug')
+import { transliterate } from 'transliteration'
+import slug from 'slug'
 
-/*
- * Custom mode of rfc3986 without unicode symbols
- */
-slug.defaults.modes['rfc3986-non-unicode'] = {
-  replacement: '-', // replace spaces with replacement
-  symbols: false, // replace unicode symbols or not
-  remove: /[.]/g, // (optional) regex to remove characters
-  lower: true, // result in lower case
-  charmap: slug.charmap, // replace special characters
-  multicharmap: slug.multicharmap, // replace multi-characters
+/** Keep Gridea's existing URL rules while using the maintained slug engine. */
+export default function createSlug(textToSlugify: any, filenameMode = false, saveLowerChars = false) {
+  const text = transliterate(textToSlugify)
+  // Transliteration already handles Unicode; pin the remaining ASCII mappings
+  // instead of letting a future library map change existing article URLs.
+  const result = slug(text, {
+    mode: 'rfc3986', replacement: '-', lower: !saveLowerChars || filenameMode,
+    remove: filenameMode || saveLowerChars ? undefined : /[.]/g,
+    fallback: false, trim: true,
+    charmap: { '$': 'dollar', '&': 'and', '|': 'or', '<': 'less', '>': 'greater' },
+    multicharmap: { '-': '-', '<3': 'love', '&&': 'and', '||': 'or', 'w/': 'with' },
+  })
+  // The old engine collapsed both spaces and repeated hyphens, retaining
+  // boundary hyphens. Do not enable slug's generated fallback for empty input.
+  return result.replace(/[-\s]+/g, '-')
 }
-
-slug.defaults.modes['rfc3986-non-unicode-with-dots'] = {
-  replacement: '-', // replace spaces with replacement
-  symbols: false, // replace unicode symbols or not
-  lower: true, // result in lower case
-  charmap: slug.charmap, // replace special characters
-  multicharmap: slug.multicharmap, // replace multi-characters
-}
-
-slug.defaults.modes['rfc3986-non-unicode-with-dots-no-lower'] = {
-  replacement: '-', // replace spaces with replacement
-  symbols: false, // replace unicode symbols or not
-  lower: false, // result in lower case
-  charmap: slug.charmap, // replace special characters
-  multicharmap: slug.multicharmap, // replace multi-characters
-}
-
-slug.defaults.mode = 'rfc3986-non-unicode'
-
-/**
- * Slugify 文本
- * @param textToSlugify 待 slugify 的文本
- * @param filenameMode
- * @param saveLowerChars
- */
-function createSlug(textToSlugify: any, filenameMode = false, saveLowerChars = false) {
-  textToSlugify = transliterate(textToSlugify)
-
-  if (!filenameMode) {
-    if (saveLowerChars) {
-      slug.defaults.mode = 'rfc3986-non-unicode-with-dots-no-lower'
-    }
-
-    textToSlugify = slug(textToSlugify)
-    slug.defaults.mode = 'rfc3986-non-unicode'
-  } else {
-    slug.defaults.mode = 'rfc3986-non-unicode-with-dots'
-    textToSlugify = slug(textToSlugify)
-    slug.defaults.mode = 'rfc3986-non-unicode'
-  }
-
-  return textToSlugify
-}
-
-export default createSlug

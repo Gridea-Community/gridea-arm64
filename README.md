@@ -10,7 +10,7 @@ Gridea for ARM64 是原版 Gridea 的社区维护版本，可以在搭载 Apple 
 
 ## 从源码构建
 
-需要 Apple Silicon Mac、macOS 13+、Node.js 22.12+、pnpm 10.20.0 和 Python 3。首次安装需要联网下载依赖和 Electron。
+需要 Apple Silicon Mac、macOS 13+、Node.js 22.22.2 LTS / 24.15+ LTS / 26+、pnpm 10.20.0 和 Python 3。首次安装需要联网下载依赖和 Electron。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -29,11 +29,11 @@ python3 scripts/verify-arm64-package.py
 
 ## 使用现有站点
 
-测试前备份整个站点目录，先使用副本。不要让原版与本版同时编辑同一目录。更换应用名称后，为兼容已有预览用户，保留 `dev.gridea.arm-preview` bundle identifier 和 `~/Library/Application Support/Gridea ARM Preview` 资料目录。
+测试前备份整个站点目录，先使用副本。不要让原版与本版同时编辑同一目录。从 Beta 8 起，应用资料目录改为 `~/Library/Application Support/Gridea`，与原版 Gridea 的 Application Support 目录相同。升级前请保存草稿并备份应用资料和站点。
 
 只使用可信主题：主题保留 Gridea 原有 Node/EJS 能力。不同主题、部署服务、升级与恢复尚未完整验收，深色模式也仍需更广泛的人工验证。
 
-Vue 2 已结束官方支持。上游安全审计仍有两个版本公告；实际编译路径已做本地防护，不宣称所有 Vue 2 分发文件获得全面修复。参见 [补丁范围](patches/README.md) 和 [安全说明](SECURITY.md)。
+界面使用 Vue 3，模板在构建时编译，渲染进程启用沙盒。依赖检查不能替代完整的安全审计，参见 [依赖补丁](patches/README.md) 和 [安全说明](SECURITY.md)。
 
 ## 来源与许可
 

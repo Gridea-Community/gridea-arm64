@@ -32,6 +32,17 @@ module.exports = async function checkUIResources(mode = 'light', baseline = fals
       emoji.click(); await pause()
       equal(editor.getValue(), 'insert ' + text, 'Emoji selected through the panel')
     }
+    const emoji = picker.querySelector('.emoji')
+    const expected = emoji.textContent.trim().repeat(2)
+    editor.setValue(expected)
+    await root.$nextTick()
+    editor.setValue('')
+    editor.setPosition({ lineNumber: 1, column: 1 })
+    emoji.click()
+    emoji.click()
+    await root.$nextTick()
+    equal(editor.getValue(), expected, 'Rapid emoji insertion in Monaco')
+    equal(article.form.content, expected, 'Rapid emoji insertion in article content')
   }
   people.click(); await new Promise(resolve => setTimeout(resolve, 350))
   const first = picker.querySelector('.emoji')

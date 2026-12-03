@@ -2,8 +2,9 @@ const fs = require('fs'), path = require('path'), os = require('os'), {spawnSync
 const root = path.resolve(__dirname, '..')
 if (!process.argv[2]) throw new Error('Pass the packaged .app path')
 const build = path.resolve(process.argv[2], 'Contents/Resources/app/background.js')
-const appVersion = JSON.parse(fs.readFileSync(path.join(path.dirname(build), 'package.json'), 'utf8')).version
-const appDisplayVersion = 'v' + appVersion.replace(/^(\d+\.\d+\.\d+-arm64\.\d+)\.(alpha|beta)\.(.+)$/, '$1 $2 $3')
+const appMetadata = JSON.parse(fs.readFileSync(path.join(path.dirname(build), 'package.json'), 'utf8'))
+const appVersion = appMetadata.version
+const appDisplayVersion = `${appVersion.replace('-Beta.', ' Beta ')}（Build ${appMetadata.arm64Build}，Baseline ${appMetadata.upstreamBaseline}）`
 if (!fs.existsSync(build)) throw new Error('Complete pnpm build:arm64 before running the site-switch test')
 const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'gridea-site-switch-')))
 try {
@@ -56,8 +57,25 @@ let mockedLocale=process.env.GRIDEA_TEST_SYSTEM_LOCALE || 'fr-CA';
 if(process.env.GRIDEA_TEST_LOCALIZATION) app.getLocale=()=>mockedLocale;
 const fs=require('node:fs'), path=require('node:path');
 const testHome=process.env.GRIDEA_TEST_HOME;
+let aboutPanelOptions;
+const setAboutPanelOptions=app.setAboutPanelOptions.bind(app);
+app.setAboutPanelOptions=options=>{
+ aboutPanelOptions=options;
+ setAboutPanelOptions(options);
+};
 if(process.env.GRIDEA_TEST_CLEAN_INSTALL){
  app.setPath('appData',testHome);
+ const profileCase = process.env.GRIDEA_TEST_CLEAN_INSTALL;
+ if(profileCase === 'legacy' || profileCase === 'existing'){
+  const previous = path.join(testHome,'Gridea ARM Preview','.gridea');
+  fs.mkdirSync(previous,{recursive:true});
+  fs.writeFileSync(path.join(previous,'config.json'),JSON.stringify({sourceFolder:path.join(testHome,'A')}));
+  if(profileCase === 'existing'){
+   const current = path.join(testHome,'Gridea','.gridea');
+   fs.mkdirSync(current,{recursive:true});
+   fs.writeFileSync(path.join(current,'config.json'),JSON.stringify({sourceFolder:path.join(testHome,'B')}));
+  }
+ }
  delete process.env.GRIDEA_TEST_HOME;
  require(path.join(path.dirname(process.env.GRIDEA_SWITCH_BUILD),'startup.cjs'));
 }else{
@@ -71,20 +89,29 @@ app.whenReady().then(async()=>{
   assert.ok(Math.abs(bounds.x-(area.x+(area.width-bounds.width)/2))<=1);
   assert.ok(Math.abs(bounds.y-(area.y+(area.height-bounds.height)/2))<=1);
   console.log('PASS startup window is centered in the display work area');
+  if(process.platform==='darwin'){
+   assert.equal(aboutPanelOptions?.applicationVersion,${JSON.stringify(appDisplayVersion)});
+   assert.equal(aboutPanelOptions.version,'');
+   console.log('PASS native About uses the in-app version format');
+  }
   await auditReady;
   assert.equal(win.webContents.getLastWebPreferences().sandbox,true);
-  const run=s=>win.webContents.executeJavaScript(s);
+  const run=s=>win.webContents.executeJavaScript('('+${JSON.stringify(require('./fixtures/vue3-test-tree.cjs').toString())}+')();'+s);
   const wait=async fn=>{for(let i=0;i<150;i++){try{if(await fn())return}catch{} await delay(100)}throw Error('Timed out waiting for site')};
   if(process.env.GRIDEA_TEST_CLEAN_INSTALL){
-   const home=path.join(testHome,'Gridea ARM Preview'), blog=path.join(home,'Gridea');
-   await wait(()=>run("document.querySelector('#app')?.__vue__?.$store.state.site.appDir === "+JSON.stringify(blog)));
+   const profileCase = process.env.GRIDEA_TEST_CLEAN_INSTALL;
+   const home=path.join(testHome,'Gridea');
+   const blog=profileCase === 'legacy' ? path.join(testHome,'A') :
+     profileCase === 'existing' ? path.join(testHome,'B') : path.join(home,'Gridea');
+   assert.equal(app.getPath('userData'),home);
+   await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(blog)));
    assert.deepEqual(fs.readdirSync(path.join(blog,'themes')).sort(),['fly','notes','paper','simple']);
    assert.equal(JSON.parse(fs.readFileSync(path.join(home,'.gridea','config.json'))).sourceFolder,blog);
    assert.ok(!issues.some(issue=>/SharedArrayBuffer/i.test(JSON.stringify(issue))),JSON.stringify(issues));
-   console.log('PASS clean startup seeds original themes from the single default-files directory');
+   console.log('PASS Gridea Application Support profile:',profileCase);
    clearTimeout(watchdog);app.quit();return;
   }
-  await wait(()=>run("document.querySelector('#app')?.__vue__?.$store.state.site.appDir === "+JSON.stringify(process.env.GRIDEA_TEST_HOME+'/A')));
+  await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(process.env.GRIDEA_TEST_HOME+'/A')));
   if(process.env.GRIDEA_TEST_UPDATE){
    let payload=[],responseCode=200,requests=0;
    const debug=win.webContents.debugger;
@@ -103,14 +130,17 @@ app.whenReady().then(async()=>{
    await clickCheck();
    await wait(async()=>String(await status()).includes(await translated('noUpdateAvailable')));
    console.log('PASS update check no-update feedback');
-   payload=[{tag_name:'v0.9.3-arm64.1.beta.7',prerelease:true,body:'- Fixture update <script>unsafe</script>',assets:[{name:'Gridea-for-ARM64-0.9.3-arm64.1.beta.7.zip'}]}];
+   const [major, minor, patch] = ${JSON.stringify(appVersion)}.split('-')[0].split('.');
+   const nextVersion = [major, minor, Number(patch)+1].join('.');
+   const nextTag = 'v' + nextVersion;
+   payload=[{tag_name:nextTag,prerelease:false,body:'- Fixture update <script>unsafe</script>',assets:[{name:'Gridea-for-ARM64_'+nextVersion+'.zip'}]}];
    await clickCheck();
-   await wait(()=>run("Array.from(document.querySelectorAll('.ant-modal h3')).some(el=>el.textContent==='v0.9.3-arm64.1.beta.7')"));
+   await wait(()=>run("Array.from(document.querySelectorAll('.ant-modal h3')).some(el=>el.textContent==="+JSON.stringify(nextTag)+")"));
    assert.equal(await run("Boolean(document.querySelector('.release-notes script'))"),false);
    const opened=[];shell.openExternal=async url=>{opened.push(url)};
    await run("document.querySelector('.release-notes').parentElement.querySelector('button').click()");
    await wait(()=>opened.length===1);
-   assert.equal(opened[0],'https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.9.3-arm64.1.beta.7');
+   assert.equal(opened[0],'https://github.com/Gridea-Community/gridea-arm64/releases/tag/'+nextTag);
    await run("document.querySelector('.release-notes').closest('.ant-modal').querySelector('.ant-modal-close').click()");
    console.log('PASS Beta update dialog, safe release text and project release destination');
    responseCode=403;payload={message:'Forbidden'};
@@ -271,15 +301,15 @@ app.whenReady().then(async()=>{
    const loaded=new Promise(resolve=>win.webContents.once('did-finish-load',resolve));
    await run("window.gridea.send('app-refresh')");
    await loaded;
-   await wait(()=>run("document.querySelector('#app')?.__vue__?.$store.state.site.appDir === "+JSON.stringify(target)));
-   const state=await run("(()=>{const vm=document.querySelector('#app').__vue__;return {route:vm.$route.path,name:vm.$store.state.site.themeConfig.siteName,posts:vm.$store.state.site.posts.length,themes:vm.$store.state.site.themes.length}})()");
+   await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(target)));
+   const state=await run("(()=>{const vm=document.querySelector('#app').__vue__;return {route:vm.$route.path,name:vm.$site.themeConfig.siteName,posts:vm.$site.posts.length,themes:vm.$site.themes.length}})()");
    assert.equal(state.route,route);assert.equal(state.name,'Fixture '+name);assert.ok(state.posts>0);assert.equal(state.themes,4);
    assert.equal(BrowserWindow.getAllWindows().length,1);
    console.log('PASS site switch',route,name);
   }
 
   for(const theme of ['fly','notes','paper','simple']){
-    const result=await run("(async()=>{const site=document.querySelector('#app').__vue__.$store.state.site; const config={...site.themeConfig,themeName:"+JSON.stringify(theme)+"};const saved=await new Promise(r=>{window.gridea.receive('theme-saved',r,true);window.gridea.send('theme-save',config)}); if(!saved)throw Error('Theme save failed');await new Promise(r=>{window.gridea.receive('app-site-loaded',r,true);window.gridea.send('app-site-reload',{})});return await new Promise(r=>{window.gridea.receive('html-rendered',r,true);window.gridea.send('html-render')})})()");
+    const result=await run("(async()=>{const site=document.querySelector('#app').__vue__.$site; const config={...site.themeConfig,themeName:"+JSON.stringify(theme)+"};const saved=await new Promise(r=>{window.gridea.receive('theme-saved',r,true);window.gridea.send('theme-save',config)}); if(!saved)throw Error('Theme save failed');await new Promise(r=>{window.gridea.receive('app-site-loaded',r,true);window.gridea.send('app-site-reload',{})});return await new Promise(r=>{window.gridea.receive('html-rendered',r,true);window.gridea.send('html-render')})})()");
     assert.equal(result.success,true,result.message);assert.ok(Number.isInteger(result.port));console.log('PASS packaged theme generation',theme);
     const response=await fetch('http://localhost:'+result.port+'/');
     assert.equal(response.status,200);
@@ -362,6 +392,48 @@ app.whenReady().then(async()=>{
   await wait(()=>previewURLs.length===1);
   assert.match(previewURLs[0],/^http:\\/\\/localhost:[0-9]+$/);
   console.log('PASS preview succeeds after fixing the broken theme');
+  if(process.env.GRIDEA_TEST_MIGRATION_PAGES){
+   for(const mode of ['light','dark']){
+    await run("document.documentElement.dataset.theme="+JSON.stringify(mode));
+    assert.equal(await run("getComputedStyle(document.querySelector('.ant-message-notice-content')).borderTopLeftRadius"),'16px');
+    const toast=await run("(()=>{ const message=document.querySelector('.ant-message-success'); const icon=message.querySelector('.anticon').getBoundingClientRect(), label=message.lastElementChild.getBoundingClientRect(); return { offset: icon.top+icon.height/2-label.top-label.height/2, display: getComputedStyle(message).display, alignment: getComputedStyle(message).alignItems, children:message.children.length } })()");
+    assert.ok(Math.abs(toast.offset)<0.5,JSON.stringify(toast));
+    assert.equal(await run("getComputedStyle(document.querySelector('.sider .ant-menu-inline')).borderInlineEndWidth"),'0px');
+    await run("document.querySelector('.ri-equalizer-line').click()");
+    await wait(()=>run("Boolean(document.querySelector('.system-settings-drawer.ant-drawer-open .ant-drawer-close'))"));
+    await delay(350);
+    const drawer=await run(\`(() => {
+     const root = document.querySelector('.system-settings-drawer');
+     const header = root.querySelector('.ant-drawer-header');
+     const close = root.querySelector('.ant-drawer-close');
+     const icon = close.querySelector('.ant-drawer-close-x');
+     const h = header.getBoundingClientRect(), b = close.getBoundingClientRect();
+     return { border: getComputedStyle(header).borderBottomWidth,
+      right: h.right - b.right, top: b.top - h.top, height: b.height,
+      headerHeight: h.height, iconWidth: icon.getBoundingClientRect().width };
+    })()\`);
+    assert.equal(drawer.border,'0px');
+    const selected=await run(\`(() => {
+     const drawer=document.querySelector('.system-settings-drawer');
+     const segment=getComputedStyle(drawer.querySelector('.ant-radio-button-wrapper-checked'));
+     const dot=getComputedStyle(drawer.querySelector('.ant-radio-checked .ant-radio-inner'),'::after');
+     return { segment:segment.backgroundColor, border:segment.borderColor, dot:dot.backgroundColor, width:dot.width, scale:dot.transform };
+    })()\`);
+    const accent=mode==='dark'?'rgb(232, 204, 105)':'rgb(27, 27, 24)';
+    assert.deepEqual(selected,{segment:mode==='dark'?accent:'rgb(255, 255, 255)',border:accent,dot:accent,width:'14px',scale:'matrix(0.875, 0, 0, 0.875, 0, 0)'});
+    for(const [property, expected] of Object.entries({right:0,top:0,height:56,headerHeight:56,iconWidth:32})){
+     assert.ok(Math.abs(drawer[property]-expected)<0.25,JSON.stringify(drawer));
+    }
+    if(process.env.GRIDEA_UI_SCREENSHOTS){
+     fs.mkdirSync(process.env.GRIDEA_UI_SCREENSHOTS,{recursive:true});
+     fs.writeFileSync(path.join(process.env.GRIDEA_UI_SCREENSHOTS,'system-settings-'+mode+'.png'),(await win.webContents.capturePage()).toPNG());
+    }
+    await run("document.querySelector('.system-settings-drawer .ant-drawer-close').click()");
+    await wait(()=>run("!document.querySelector('.system-settings-drawer.ant-drawer-open')"));
+    console.log('PASS original toast, sidebar and system drawer layout',mode);
+   }
+   await run("document.documentElement.dataset.theme='light'");
+  }
   if(process.platform==='darwin'){
    assert.deepEqual(previewSounds,[...Array(process.env.GRIDEA_TEST_LOCALIZATION ? 3 : 2).fill('/System/Library/Sounds/Basso.aiff'),'/System/Library/Sounds/Glass.aiff']);
    console.log('PASS distinct macOS sounds for preview failure and success');
@@ -376,6 +448,118 @@ app.whenReady().then(async()=>{
   assert.ok(await run("document.querySelector('.monaco-editor [role=textbox][aria-label]').getAttribute('aria-label').includes(document.querySelector('#app').__vue__.$t('draftRecoveryBody'))"));
   assert.equal(await run("document.querySelector('[role=status][aria-live=polite]').textContent"),await run("document.querySelector('#app').__vue__.$t('renderSuccess')"));
   console.log('PASS named article/editor controls, unavailable save state and preview live announcement');
+  if(process.env.GRIDEA_TEST_EDITOR_TOOLS){
+   const click=async (selector, hoverOnly=false)=>{
+    const point=await run("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el)return null;const r=el.getBoundingClientRect(),x=Math.round(r.x+r.width/2),y=Math.round(r.y+r.height/2);return {x,y,hit:el.contains(document.elementFromPoint(x,y)),target:document.elementFromPoint(x,y)?.className}})()");
+    assert.ok(point?.hit,selector+' '+JSON.stringify(point));
+    const {x,y}=point;
+    const debug=win.webContents.debugger;
+    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+    if(hoverOnly) return;
+    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
+    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
+   };
+   for(const mode of ['light','dark']){
+    await run("document.documentElement.dataset.theme="+JSON.stringify(mode));
+    for(const [icon,panel] of [['.zwicon-info-circle','.post-stats'],['.zwicon-smile','.emoji-card']]){
+     await click('.right-tool-container '+icon);
+     await wait(()=>run("Boolean(document.querySelector('.ant-popover:not(.ant-popover-hidden) "+panel+"'))"));
+     assert.equal(await run("Boolean(document.querySelector('.ant-popover:not(.ant-popover-hidden) "+panel+"').closest('.ant-popover').querySelector('.ant-popover-arrow'))"),false);
+    }
+    await click('.right-tool-container .zwicon-cog');
+    await wait(()=>run("Boolean(document.querySelector('.article-settings-drawer.ant-drawer-open .post-settings-form'))"));
+    await delay(350);
+    const dateGroup = '.article-settings-drawer .post-setting-group:nth-child(3)';
+    if(!await run("document.querySelector("+JSON.stringify(dateGroup)+").open")) await click(dateGroup+' summary');
+    const dateInput = dateGroup+' .ant-picker input';
+    const dateValue = () => run("document.querySelector("+JSON.stringify(dateInput)+").value");
+    const originalDate = await dateValue();
+    const popup = '.article-date-popup:not(.ant-picker-dropdown-hidden)';
+    const day = popup+' .ant-picker-cell-in-view:not(.ant-picker-cell-selected) .ant-picker-cell-inner';
+    const confirmDate = popup+' .ant-picker-ok button';
+    await click(dateInput);
+    await wait(()=>run("Boolean(document.querySelector("+JSON.stringify(day)+")?.getBoundingClientRect().width)"));
+    await delay(350);
+    await click(day,true);
+    await delay(100);
+    assert.equal(await dateValue(),originalDate,'Date input should stay unchanged on hover');
+    await click(day);
+    assert.notEqual(await dateValue(),originalDate,'Clicking a day should update the displayed date');
+    await delay(200);
+    const palette = await run("(()=>{const popup=document.querySelector('.article-date-popup:not(.ant-picker-dropdown-hidden)');return ['.ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner','.ant-picker-time-panel-cell-selected .ant-picker-time-panel-cell-inner'].map(selector=>{const style=getComputedStyle(popup.querySelector(selector));const canvas=document.createElement('canvas').getContext('2d');return [style.backgroundColor,style.color].map(color=>{canvas.fillStyle=color;return canvas.fillStyle})})})()");
+    assert.deepEqual(palette[1],palette[0],'Selected date and time colors should match '+mode);
+    await click(dateGroup+' summary');
+    assert.equal(await dateValue(),originalDate,'Dismissal should discard the unconfirmed date');
+    await click(dateGroup+' summary');
+    await click(dateInput);
+    await delay(350);
+    await click(day);
+    const hourColumn = popup+' .ant-picker-time-panel-column:first-child';
+    const nextHour = (Number(originalDate.slice(11,13))+1)%24;
+    const hour = hourColumn+' .ant-picker-time-panel-cell:nth-child('+(nextHour+1)+') .ant-picker-time-panel-cell-inner';
+    await run("document.querySelector("+JSON.stringify(hour)+").scrollIntoView({block:'nearest'})");
+    await delay(350);
+    await click(hour);
+    const selection = await dateValue();
+    assert.equal(Number(selection.slice(11,13)),nextHour,'Clicking the hour should update the displayed time');
+    await click(confirmDate);
+    assert.equal(await dateValue(),selection,'Confirming should retain the selected date and time');
+    await click(dateInput);
+    await delay(350);
+    await click(popup+' .ant-picker-now-btn');
+    assert.ok(Math.abs(Date.now()-new Date((await dateValue()).replace(' ','T')).getTime())<5000,'Now should apply the current date and time');
+    if(await run("document.querySelector("+JSON.stringify(dateGroup)+").open")) await click(dateGroup+' summary');
+    for(const group of [5,6]){
+     const section='.article-settings-drawer .post-setting-group:nth-child('+group+')';
+     if(!await run("document.querySelector("+JSON.stringify(section)+").open")) await click(section+' summary');
+     const control=section+' [role=switch]';
+     for(const checked of [false,true]){
+      const aligned=await run("(()=>{ const el=document.querySelector("+JSON.stringify(control)+"); const r=el.getBoundingClientRect(), h=el.querySelector('.ant-switch-handle').getBoundingClientRect(); const on="+checked+"; return el.getAttribute('aria-checked')===String(on) && Math.abs(h.top-r.top-2)<0.5 && Math.abs(r.bottom-h.bottom-2)<0.5 && Math.abs((on?r.right-h.right:h.left-r.left)-2)<0.5 })()");
+      assert.ok(aligned,'Switch alignment '+mode+' '+group+' '+checked);
+      await click(control);
+      await delay(300);
+     }
+     await click(section+' summary');
+    }
+    await click('.article-settings-drawer .ant-drawer-close');
+    await wait(()=>run("!document.querySelector('.article-settings-drawer.ant-drawer-open')"));
+    await delay(350);
+    await click('.right-tool-container .zwicon-eye');
+    await wait(()=>run("Boolean(document.querySelector('.article-preview-drawer.ant-drawer-open .preview-container'))"));
+    await delay(350);
+    await click('.article-preview-drawer .ant-drawer-close');
+    await wait(()=>run("!document.querySelector('.article-preview-drawer.ant-drawer-open')"));
+    await delay(350);
+    console.log('PASS arrow-free popovers, clickable article settings, date and preview',mode);
+   }
+  }
+  if(process.env.GRIDEA_TEST_MIGRATION_PAGES){
+   await wait(()=>run("!document.querySelector('.article-update-page.is-entering') && !document.querySelector('.ant-message-notice')"));
+   for(const mode of ['light','dark']){
+    await run("(() => { const mode = "+JSON.stringify(mode)+"; localStorage.setItem('appearance',mode); window.gridea.send('app-appearance',mode); document.documentElement.dataset.theme=mode; document.documentElement.style.colorScheme=mode; window.dispatchEvent(new Event('gridea-appearance-changed')); return true })()");
+    const state=await run(\`(() => {
+     const header = document.querySelector('.article-update-page .page-title');
+     const buttons = [...header.querySelectorAll('[role=button]')].map(button => {
+      const {left, top, right} = button.getBoundingClientRect();
+      return {left, top, right};
+     });
+     const {height, right} = header.getBoundingClientRect();
+     return {height, right, buttons, background: getComputedStyle(header).backgroundColor};
+    })()\`);
+    assert.equal(state.buttons.length,3);
+    assert.equal(state.background,mode==='light'?'rgb(255, 255, 255)':'rgb(27, 27, 30)');
+    assert.ok(Math.abs(state.height-47)<=1, JSON.stringify(state));
+    assert.deepEqual(state.buttons.map(button=>button.top),Array(3).fill(state.buttons[0].top));
+    assert.ok(state.buttons[0].right<state.buttons[1].left && state.buttons[1].right<state.buttons[2].left);
+    assert.ok(Math.abs(state.right-state.buttons[2].right-16)<=1, JSON.stringify(state));
+    if(process.env.GRIDEA_UI_SCREENSHOTS){
+     fs.mkdirSync(process.env.GRIDEA_UI_SCREENSHOTS,{recursive:true});
+     fs.writeFileSync(path.join(process.env.GRIDEA_UI_SCREENSHOTS,'editor-'+mode+'.png'),(await win.webContents.capturePage()).toPNG());
+    }
+    console.log('PASS single-row, right-aligned editor actions',mode,JSON.stringify(state));
+   }
+  }
+
   if(process.env.GRIDEA_TEST_MONACO) console.log(await run(${JSON.stringify('(' + require('./fixtures/monaco-runtime.cjs').toString() + ')()')}));
   if(process.env.GRIDEA_TEST_SHORTCUT_COLORS){
     const cssDebug=win.webContents.debugger;await cssDebug.sendCommand('DOM.enable');await cssDebug.sendCommand('CSS.enable');
@@ -430,10 +614,28 @@ app.whenReady().then(async()=>{
   console.log('PASS packaged deployment validation without network publishing');
   if(process.env.GRIDEA_TEST_VUE2_BINDINGS) console.log(await run(${JSON.stringify('(' + require('./fixtures/vue2-bindings-runtime.cjs').toString() + ')()')}));
 
+  if(process.env.GRIDEA_TEST_MIGRATION_PAGES){
+   const dir=${JSON.stringify(process.env.GRIDEA_UI_SCREENSHOTS || path.resolve(root, '../logs/vue3-pages'))};fs.mkdirSync(dir,{recursive:true});
+   for(const mode of ['light','dark']) for(const page of ['articles','basic','menu','tags','setting','custom']){
+    const state=await run(${JSON.stringify('(' + require('./fixtures/migration-pages-runtime.cjs').toString() + ')')}+'('+JSON.stringify(mode)+','+JSON.stringify(page)+')');
+    fs.writeFileSync(path.join(dir,mode+'-'+page+'.png'),(await win.webContents.capturePage()).toPNG());
+    console.log('PASS visible Vue 3 page',JSON.stringify(state));
+    if(page==='custom'){
+     const from=state.cards[0],to=state.cards[2];assert.equal(state.cards.length,3);
+     const debug=win.webContents.debugger;
+     await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:from.x,y:from.y});
+     await debug.sendCommand('Input.dispatchMouseEvent',{type:'mousePressed',x:from.x,y:from.y,button:'left',clickCount:1});
+     for(let step=1;step<=12;step++){await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:from.x+(to.x-from.x)*step/12,y:from.y+(to.y-from.y)*step/12,button:'left',buttons:1});await delay(35)}
+     await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x:to.x,y:to.y,button:'left',clickCount:1});await delay(250);
+     assert.deepEqual(await run("(()=>{const find=vm=>typeof vm.configItemKey==='function'?vm:vm.$children.map(find).find(Boolean);return find(document.querySelector('#app').__vue__).form.migrationLinks.map(x=>x.name)})()"),['B','C','A']);
+     console.log('PASS native mouse drag reorders custom cards',mode);
+    }
+   }
+  }
   console.log('MEMORY',JSON.stringify(app.getAppMetrics().map(m=>({type:m.type,workingSetKiB:m.memory.workingSetSize}))));
   clearTimeout(watchdog);app.quit();
 
- }catch(e){console.error(e);app.exit(1)}
+ }catch(e){console.error(e);try{const win=BrowserWindow.getAllWindows()[0];require('node:fs').writeFileSync(${JSON.stringify(path.resolve(root,'../logs/vue3-failure.png'))},(await win.webContents.capturePage()).toPNG());console.error(await win.webContents.executeJavaScript('document.body.innerText.slice(0,1800)'))}catch(_){}app.exit(1)}
 });
 `)
  const phases=process.env.GRIDEA_TEST_DRAFT_RECOVERY ? ['write','recover'] : [''];

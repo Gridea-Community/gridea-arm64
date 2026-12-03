@@ -1,5 +1,5 @@
 // @import "./custom.less";
-@import "~ant-design-vue/dist/antd.less";
+@import (inline) "./legacy-antd.css";
 @import "./var.less";
 @import "./custom.less";
 @import "./zwicon.less";
@@ -24,6 +24,21 @@
   .ant-form-item-control { line-height: normal; }
 }
 .ant-calendar-picker-container, .ant-select-dropdown, .ant-dropdown, .ant-popover, .ant-tooltip { z-index: 3300; }
+html .ant-picker-dropdown { z-index: 3300; }
+html .article-date-popup {
+  --article-date-selected-text: #fff;
+
+  .ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner,
+  .ant-picker-time-panel-cell-selected .ant-picker-time-panel-cell-inner {
+    background: var(--gridea-accent, #1b1b18) !important;
+    color: var(--article-date-selected-text) !important;
+  }
+}
+
+html[data-theme="dark"] .article-date-popup {
+  --article-date-selected-text: #242118;
+}
+
 .ant-modal-mask, .ant-modal-wrap { z-index: 3400; }
 .ant-message, .ant-notification { z-index: 4000; }
 
@@ -43,3 +58,104 @@
 .post-setting-group[open] > summary::after { transform: rotate(90deg); }
 .post-setting-content { padding: 16px 24px 24px; }
 .post-setting-group > summary:focus-visible { outline: 2px solid #1a5ccf; outline-offset: -2px; }
+
+// Vue 3 Layout detects the fixed sidebar. Counter the library's zero-width
+// flex child rule so the positioned content retains the established layout.
+.right-container.ant-layout { width: auto !important; min-width: 0; }
+// Keep existing toolbar and toast positioning with the Vue 3 component markup.
+.menu-tab > .ant-tabs-nav {
+  position: fixed; top: 8px; left: 200px; right: 0;
+  z-index: 100; height: 36px; margin: 0; padding-left: 24px;
+  background: var(--gridea-bg, #fff);
+  border-bottom: 1px solid var(--gridea-border, #e8e8e88a);
+
+  .ant-tabs-nav-list { align-items: flex-start; }
+  .ant-tabs-tab {
+    height: 29px;
+    margin: 0 0 6px;
+  }
+  .ant-tabs-tab + .ant-tabs-tab { margin-inline-start: 32px; }
+  .ant-tabs-tab .ant-tabs-tab-btn {
+    color: inherit !important;
+  }
+  .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+    text-shadow: none;
+  }
+}
+.menu-tab > .ant-tabs-nav::before { border-bottom: 0; }
+.ant-message { left: 0 !important; right: 0; transform: none !important; width: 100%; text-align: center; }
+.ant-message .ant-message-notice-content { background: #000 !important; color: #fafafa !important; }
+
+.ant-drawer.system-settings-drawer {
+  .ant-drawer-wrapper-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .ant-drawer-header {
+    position: relative;
+    flex: 0 0 56px;
+    padding: 0;
+    border-bottom: 0;
+  }
+  .ant-drawer-close {
+    position: absolute;
+    inset: 0 0 auto auto;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    &:hover, &:focus-visible { background: transparent; }
+  }
+  .ant-drawer-close-x { margin: 0; }
+  .ant-drawer-body { flex: 1; min-height: 0; overflow: auto; }
+}
+.ant-tabs-left > .ant-tabs-nav .ant-tabs-ink-bar { width: 1px; }
+
+.ant-select .ant-select-selector, .ant-picker, .ant-input-affix-wrapper { background: #fafafa; border-color: #eaeaea; }
+html[data-theme="dark"] {
+  .ant-select .ant-select-selector, .ant-select-dropdown, .ant-picker, .ant-picker-panel-container, .ant-input-affix-wrapper, .ant-input-password { background: var(--gridea-panel) !important; color: var(--gridea-text) !important; border-color: var(--gridea-border) !important; }
+  .ant-select-item, .ant-picker-input > input, .ant-picker-suffix, .ant-input-password-icon { color: var(--gridea-text) !important; }
+  .ant-select-item-option-active, .ant-select-item-option-selected { background: #38383e !important; }
+  .ant-select-selection-placeholder, .ant-picker-input > input::placeholder { color: #91919a !important; }
+}
+// Preserve the original ring-and-dot radios and compact switches.
+.ant-radio-inner { width: 16px; height: 16px; }
+.ant-radio-checked .ant-radio-inner {
+  background: var(--gridea-panel, #fff) !important;
+  border-color: var(--gridea-accent, #1b1b18) !important;
+}
+.ant-radio-wrapper .ant-radio-checked .ant-radio-inner::after {
+  inset: auto; inset-block-start: 0; inset-inline-start: 0; width: 14px; height: 14px;
+  margin: 0; border: 0; border-radius: 50%;
+  transform: scale(0.875); opacity: 1;
+  background: var(--gridea-accent, #1b1b18) !important;
+}
+.ant-switch { width: 44px; min-width: 44px; height: 22px; line-height: 22px; padding: 0; border: 0; }
+.ant-switch::after { display: none; }
+.ant-switch .ant-switch-inner { margin: 0; padding: 0; }
+.ant-switch .ant-switch-handle { top: 50%; transform: translateY(-50%); inset-inline-start: 2px; width: 18px; height: 18px; }
+.ant-switch-checked .ant-switch-handle { inset-inline-start: calc(100% - 20px); }
+
+.menu-tab > .ant-tabs-nav .ant-tabs-ink-bar { height: 0 !important; }
+.ant-tabs-left > .ant-tabs-nav .ant-tabs-tab {
+  height: auto; flex: none; margin: 0 0 16px; padding: 8px 24px;
+}
+.ant-tabs-left > .ant-tabs-nav .ant-tabs-ink-bar { left: auto !important; right: 0; }
+html[data-theme="dark"] .ant-tabs-left > .ant-tabs-nav .ant-tabs-tab-active,
+html[data-theme="dark"] .ant-tabs-left > .ant-tabs-nav .ant-tabs-tab-active:hover { background: transparent !important; }
+html[data-theme="dark"] .config-drag-handle { color: var(--gridea-text) !important; }
+.ant-slider .ant-slider-handle { margin-top: 0; border: 0; background: transparent; }
+.ant-slider .ant-slider-handle::after { inset: 0; width: 10px; height: 10px; background: #fff; box-shadow: 0 0 0 2px #44443f; }
+html[data-theme="dark"] .ant-slider .ant-slider-handle::after { background: #ddd3ac; box-shadow: 0 0 0 2px #8e8050; }
+.ant-upload-wrapper .ant-upload.ant-upload-select-picture-card {
+  background: #fafafa !important; color: rgba(0,0,0,.65) !important;
+}
+html[data-theme="dark"] .ant-upload-wrapper .ant-upload.ant-upload-select-picture-card {
+  background: #252528 !important; color: var(--gridea-text) !important; border-color: #53535d !important;
+}
+html[data-theme="dark"] .ant-upload-wrapper .ant-upload.ant-upload-select-picture-card:hover { border-color: var(--gridea-accent) !important; }
+.ant-popover .ant-popover-inner { padding: 0; }

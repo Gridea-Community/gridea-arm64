@@ -7,16 +7,23 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop } from 'vue-property-decorator'
+import { defineComponent, markRaw, type PropType } from 'vue'
 
-@Component
-export default class PostsCard extends Vue {
-  @Prop(Array) posts!: any[]
-
-  handleClick(post: any) {
-    this.$emit('select', post.link)
-  }
-}
+export default defineComponent({
+  name: 'PostsCard',
+  props: {
+    posts: { type: Array as PropType<any[]>, default: () => [] },
+  },
+  data() {
+    return {}
+  },
+  computed: {},
+  methods: {
+    handleClick(post: any): any {
+      this.$emit('select', post.link)
+    },
+  },
+})
 </script>
 
 <style lang="less" scoped>

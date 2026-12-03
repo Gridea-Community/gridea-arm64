@@ -1,0 +1,8 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),ts=require('typescript')
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true,target:ts.ScriptTarget.ES2019}}).outputText,f)
+const slug=require('../src/helpers/slug.ts').default,fixtures=require('./fixtures/slug-compat.json')
+const mismatches=fixtures.filter(f=>slug(f.text,f.filenameMode,f.saveLowerChars)!==f.result)
+assert.deepEqual(mismatches.map(f=>({...f,actual:slug(f.text,f.filenameMode,f.saveLowerChars)})),[])
+console.log('PASS '+fixtures.length+' legacy slug results, including multilingual titles, dots, case, symbols and empty input')
+const less=require('less')
+;(async()=>{for(const theme of ['fly','notes','paper','simple']){const f=path.resolve(__dirname,'../public/default-files/themes',theme,'assets/styles/main.less');const css=(await less.render(fs.readFileSync(f,'utf8'),{filename:f,math:'always'})).css;assert.equal(require('node:crypto').createHash('sha256').update(css).digest('hex'),require('./fixtures/less3-theme-css.json')[theme],theme+' CSS differs from Less 3')}const css=(await less.render('.sample { width: 12px / 2; height: (12px / 2); font: 16px/1.5 sans-serif; }',{math:'always'})).css;assert.match(css,/width: 6px/);assert.match(css,/height: 6px/);console.log('PASS Less 4: four original themes and legacy division behavior')})().catch(e=>{console.error(e);process.exitCode=1})

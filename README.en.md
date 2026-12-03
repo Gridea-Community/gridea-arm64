@@ -10,7 +10,7 @@ This preview is based on Gridea 0.9.3.
 
 ## Build from source
 
-Requires Apple Silicon macOS 13+, Node.js 22.12+, pnpm 10.20.0 and Python 3. First installation needs network access for dependencies and Electron.
+Requires Apple Silicon macOS 13+, Node.js 22.22.2 LTS / 24.15+ LTS / 26+, pnpm 10.20.0 and Python 3. First installation needs network access for dependencies and Electron.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -29,11 +29,11 @@ You’ll find the app at `release/Gridea for ARM64.app`. The command above uses 
 
 ## Using an existing site
 
-Back up the complete source site and test a copy first. Do not edit the same site in upstream Gridea and this app simultaneously. The existing preview bundle identifier `dev.gridea.arm-preview` and data directory `~/Library/Application Support/Gridea ARM Preview` are deliberately retained for compatibility after renaming.
+Back up the complete source site and test a copy first. Do not edit the same site in upstream Gridea and this app simultaneously. Starting with Beta 8, the app uses the same Application Support directory as upstream Gridea, `~/Library/Application Support/Gridea`. Save open drafts and back up app data and sites before upgrading.
 
 Use trusted themes only: Gridea themes retain Node/EJS capabilities. Full deployment-provider, upgrade/recovery, macOS-version and light/dark UI acceptance is incomplete.
 
-Vue 2 is end-of-life. Two upstream version-based advisories remain; supported compiler paths have local mitigations, not a comprehensive upstream fix. See [patch scope](patches/README.md) and [security notes](SECURITY.md).
+The interface uses Vue 3 with ahead-of-time templates and a sandboxed renderer. Dependency checks do not replace a full security audit. See [dependency patches](patches/README.md) and [security notes](SECURITY.md).
 
 ## License and provenance
 

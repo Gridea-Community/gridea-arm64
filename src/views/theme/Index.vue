@@ -1,6 +1,12 @@
 <template>
   <div class="">
-    <a-tabs class="menu-tab" defaultActiveKey="basic" v-model="currentTab" forceRender :animated="false">
+    <a-tabs
+      class="menu-tab"
+      defaultActiveKey="basic"
+      v-model:activeKey="currentTab"
+      forceRender
+      :animated="false"
+    >
       <a-tab-pane :tab="$t('basicSetting')" key="basic">
         <basic-setting></basic-setting>
       </a-tab-pane>
@@ -18,13 +24,16 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component } from 'vue-property-decorator'
-import BasicSetting from './includes/BasicSetting.vue'
-import CustomSetting from './includes/CustomSetting.vue'
-import FaviconSetting from './includes/FaviconSetting.vue'
-import AvatarSetting from './includes/AvatarSetting.vue'
+import { defineComponent, markRaw, type PropType } from 'vue'
 
-@Component({
+import BasicSetting from './includes/BasicSetting.vue'
+
+import CustomSetting from './includes/CustomSetting.vue'
+
+import FaviconSetting from './includes/FaviconSetting.vue'
+
+import AvatarSetting from './includes/AvatarSetting.vue'
+export default defineComponent({
   name: 'Theme',
   components: {
     BasicSetting,
@@ -32,19 +41,20 @@ import AvatarSetting from './includes/AvatarSetting.vue'
     FaviconSetting,
     AvatarSetting,
   },
-})
-export default class Theme extends Vue {
-  currentTab = 'basic'
-
-  mounted() {
+  data() {
+    const currentTab = 'basic'
+    return { currentTab }
+  },
+  computed: {},
+  methods: {},
+  mounted(): any {
     const { tab } = this.$route.query
     if (tab && typeof tab === 'string') {
       this.currentTab = tab
       console.log(this.currentTab)
     }
-  }
-}
+  },
+})
 </script>
 
-<style lang="less" scoped>
-</style>
+<style lang="less" scoped></style>
