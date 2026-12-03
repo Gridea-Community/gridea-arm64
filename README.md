@@ -6,7 +6,7 @@ Gridea for ARM64 是原版 Gridea 的社区维护版本，可以在搭载 Apple 
 
 当前测试版基于 Gridea 0.9.3
 
-[下载测试版](https://github.com/Gridea-Community/gridea-arm64/releases) · [安装与备份说明](docs/INSTALL.md)
+[下载](https://github.com/Gridea-Community/gridea-arm64/releases) · [安装与备份说明](docs/INSTALL.md) · [开发路线图](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
 ## 从源码构建
 
