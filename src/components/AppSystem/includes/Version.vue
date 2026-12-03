@@ -8,7 +8,7 @@
 
 <script lang="ts">
 import { Vue, Component } from 'vue-property-decorator'
-import pkg from '../../../../package.json'
+import { versionDisplay } from '@/helpers/version-display'
 
 @Component
 export default class System extends Vue {
@@ -17,7 +17,7 @@ export default class System extends Vue {
     wrapper: { span: 12 },
   }
 
-  version = (pkg as any).version
+  version = versionDisplay
 
   currentLanguage = 'zhHans'
 
