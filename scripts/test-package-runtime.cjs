@@ -3,7 +3,7 @@ const root = path.resolve(__dirname, '..')
 if (!process.argv[2]) throw new Error('Pass the packaged .app path')
 const build = path.resolve(process.argv[2], 'Contents/Resources/app/background.js')
 const appVersion = JSON.parse(fs.readFileSync(path.join(path.dirname(build), 'package.json'), 'utf8')).version
-const appDisplayVersion = 'v' + appVersion.replace(/^(\d+\.\d+\.\d+-arm64\.\d+)\.(alpha|beta)\.(.+)$/, '$1 $2 $3')
+const appDisplayVersion = `\${appVersion}（Build 49，Baseline 0.9.3）`
 if (!fs.existsSync(build)) throw new Error('Complete pnpm build:arm64 before running the site-switch test')
 const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'gridea-site-switch-')))
 try {
@@ -103,14 +103,14 @@ app.whenReady().then(async()=>{
    await clickCheck();
    await wait(async()=>String(await status()).includes(await translated('noUpdateAvailable')));
    console.log('PASS update check no-update feedback');
-   payload=[{tag_name:'v0.9.3-arm64.1.beta.7',prerelease:true,body:'- Fixture update <script>unsafe</script>',assets:[{name:'Gridea-for-ARM64-0.9.3-arm64.1.beta.7.zip'}]}];
+   payload=[{tag_name:'v0.1.6',prerelease:false,body:'- Fixture update <script>unsafe</script>',assets:[{name:'Gridea-for-ARM64_0.1.6.zip'}]}];
    await clickCheck();
-   await wait(()=>run("Array.from(document.querySelectorAll('.ant-modal h3')).some(el=>el.textContent==='v0.9.3-arm64.1.beta.7')"));
+   await wait(()=>run("Array.from(document.querySelectorAll('.ant-modal h3')).some(el=>el.textContent==='v0.1.6')"));
    assert.equal(await run("Boolean(document.querySelector('.release-notes script'))"),false);
    const opened=[];shell.openExternal=async url=>{opened.push(url)};
    await run("document.querySelector('.release-notes').parentElement.querySelector('button').click()");
    await wait(()=>opened.length===1);
-   assert.equal(opened[0],'https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.9.3-arm64.1.beta.7');
+   assert.equal(opened[0],'https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.6');
    await run("document.querySelector('.release-notes').closest('.ant-modal').querySelector('.ant-modal-close').click()");
    console.log('PASS Beta update dialog, safe release text and project release destination');
    responseCode=403;payload={message:'Forbidden'};

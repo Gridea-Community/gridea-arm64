@@ -21,12 +21,13 @@
 <script lang="ts">
 import { Vue, Component } from 'vue-property-decorator'
 import pkg from '../../../../package.json'
+import { versionDisplay } from '@/helpers/version-display'
 import { checkForUpdate, isUpdateRateLimited } from '@/helpers/app-update'
 import shell from '@/helpers/renderer-link'
 
 @Component
 export default class System extends Vue {
-  version = `v${pkg.version.replace(/^(\d+\.\d+\.\d+-arm64\.\d+)\.(alpha|beta)\.(.+)$/, '$1 $2 $3')}`
+  version = versionDisplay
   checking = false
   status = ''
   update: Awaited<ReturnType<typeof checkForUpdate>> = null
