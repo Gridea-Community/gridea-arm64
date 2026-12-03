@@ -6,7 +6,9 @@ Gridea for ARM64 is a community-maintained fork of Gridea for Apple Silicon Macs
 
 This preview is based on Gridea 0.9.3.
 
-[Download test builds](https://github.com/Gridea-Community/gridea-arm64/releases) · [Installation and backups](docs/INSTALL.md)
+[Download test builds](https://github.com/Gridea-Community/gridea-arm64/releases) · [Installation and backups](docs/INSTALL.md) · [Roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
+
+You can submit development requirements via Github Issues or [this page](https://my.feishu.cn/share/base/form/shrcnMVEdVzGqIU2OlKmsx63YZd)(Only Simplified Chinese).
 
 ## Build from source
 
