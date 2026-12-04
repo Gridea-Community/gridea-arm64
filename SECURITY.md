@@ -1,11 +1,15 @@
-# Security and preview status
+# Security policy
 
-This is an unofficial test candidate, not a security-audited stable release.
+Gridea for ARM64 is a community-maintained fork. A stable release is not a claim of a full security audit or Apple notarization. Check the [release notes](https://github.com/Gridea-Community/gridea-arm64/releases/latest) and the [installation and upgrade guide](docs/INSTALL.md) before installing.
 
-Vue 2 is end-of-life. Local pnpm patches protect the supported compiler entry points; upstream version-based warnings remain. Do not remove the patches or bypass mandatory type/template checks. See patches/README.md.
+## Scope
 
-The renderer uses context isolation and no Node integration. The preload still requires sandbox:false for the legacy Markdown integration. Local trusted themes retain Node/EJS capabilities; do not install untrusted themes.
+The technical notes below describe the source currently on `master`. For a published version, check the source and security notes at its release tag; its dependencies and Electron settings may differ.
 
-Back up full source sites before testing. All deployment providers, upgrade/recovery paths, macOS versions and appearance states have not been fully accepted. Ad-hoc signing is for local testing and is not Apple notarization.
+- `master` uses end-of-life Vue 2. Local pnpm patches cover supported compiler entry points; upstream version-based warnings remain. Do not remove the patches or bypass the required type and template checks. See [patch scope](patches/README.md).
+- On `master`, the renderer uses context isolation with Node integration disabled. The legacy Markdown preload still requires `sandbox: false`.
+- Themes retain Node/EJS capabilities. Install themes only from sources you trust. Back up complete site directories before upgrades or compatibility testing. Coverage across deployment providers, upgrade and recovery paths, macOS versions, and appearance settings is not exhaustive.
 
-No project security contact has been configured yet. Before public hosting, configure a private vulnerability-reporting channel. Do not post exploitable details or credentials to a public issue. Never include tokens, passwords, private keys or personal site contents in reports.
+## Reporting a vulnerability
+
+Do not post sensitive vulnerability details or credentials in a public issue. If a private reporting option is available in the repository, use it. Otherwise, ask the maintainer for a private reporting channel without posting vulnerability details. Remove tokens, passwords, private keys and personal site contents from any material you share.
