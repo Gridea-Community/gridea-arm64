@@ -413,14 +413,16 @@ app.whenReady().then(async()=>{
       headerHeight: h.height, iconWidth: icon.getBoundingClientRect().width };
     })()\`);
     assert.equal(drawer.border,'0px');
-    const selected=await run(\`(() => {
+    const readSelected=()=>run(\`(() => {
      const drawer=document.querySelector('.system-settings-drawer');
      const segment=getComputedStyle(drawer.querySelector('.ant-radio-button-wrapper-checked'));
      const dot=getComputedStyle(drawer.querySelector('.ant-radio-checked .ant-radio-inner'),'::after');
      return { segment:segment.backgroundColor, border:segment.borderColor, dot:dot.backgroundColor, width:dot.width, scale:dot.transform };
     })()\`);
     const accent=mode==='dark'?'rgb(232, 204, 105)':'rgb(27, 27, 24)';
-    assert.deepEqual(selected,{segment:mode==='dark'?accent:'rgb(255, 255, 255)',border:accent,dot:accent,width:'14px',scale:'matrix(0.875, 0, 0, 0.875, 0, 0)'});
+    const expected={segment:mode==='dark'?accent:'rgb(255, 255, 255)',border:accent,dot:accent,width:'14px',scale:'matrix(0.875, 0, 0, 0.875, 0, 0)'};
+    // The theme tokens settle after the drawer is already open.
+    await wait(async()=>JSON.stringify(await readSelected())===JSON.stringify(expected));
     for(const [property, expected] of Object.entries({right:0,top:0,height:56,headerHeight:56,iconWidth:32})){
      assert.ok(Math.abs(drawer[property]-expected)<0.25,JSON.stringify(drawer));
     }
