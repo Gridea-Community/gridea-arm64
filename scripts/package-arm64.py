@@ -30,7 +30,7 @@ runtime=json.loads((root/'dist_electron/bundled/runtime-dependencies.json').read
 if not runtime or not all(name in pkg['dependencies'] for name in runtime):
  raise ValueError('Invalid runtime dependency manifest; rebuild the app before packaging')
 for name in runtime:copy(name,root)
-appMetadata={key:pkg[key] for key in ('name','version','description','main','license','productName','engines') if key in pkg}
+appMetadata={key:pkg[key] for key in ('name','version','arm64Build','upstreamBaseline','description','main','license','productName','engines') if key in pkg}
 appMetadata['dependencies']={name:pkg['dependencies'][name] for name in runtime}
 (dest/'package.json').write_text(json.dumps(appMetadata,indent=2))
 # Frontend libraries remain in the compiled renderer and need attribution too.
@@ -56,7 +56,7 @@ shutil.copy(root/'public/app-icons/gridea.icns',resources/'gridea.icns')
 shutil.copy(root/'public/app-icons/gridea.icns',resources/'electron.icns')
 shutil.copy(root/'LICENSE',resources/'LICENSE-Gridea')
 shutil.copytree(root/'licenses',resources/'third-party-licenses',dirs_exist_ok=True)
-plist=app/'Contents/Info.plist';d=plistlib.loads(plist.read_bytes());d.update(CFBundleName='Gridea for ARM64',CFBundleDisplayName='Gridea for ARM64',CFBundleIdentifier='dev.gridea.arm-preview',CFBundleShortVersionString='0.9.3',CFBundleVersion='0.9.3.38',CFBundleIconFile='gridea.icns');d.pop('CFBundleIconName',None);plist.write_bytes(plistlib.dumps(d))
+plist=app/'Contents/Info.plist';d=plistlib.loads(plist.read_bytes());d.update(CFBundleName='Gridea for ARM64',CFBundleDisplayName='Gridea for ARM64',CFBundleIdentifier='dev.gridea.arm-preview',CFBundleShortVersionString=pkg['version'].split('-')[0],CFBundleVersion=f"{pkg['version'].split('-')[0].rsplit('.',1)[0]}.{pkg['arm64Build']}",CFBundleIconFile='gridea.icns');d.pop('CFBundleIconName',None);plist.write_bytes(plistlib.dumps(d))
 defaultApp=resources/'default_app.asar'
 if defaultApp.exists():defaultApp.unlink()
 print(app);print('Production packages:',len(seen))

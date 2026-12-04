@@ -4,7 +4,7 @@
 
 Gridea for ARM64 is a community-maintained fork of Gridea for Apple Silicon Macs. It uses Electron, runs without Rosetta, keeps the familiar writing and publishing workflow, and lets you choose light mode, dark mode, or follow your Mac’s appearance.
 
-To install the app, download the latest stable release from GitHub. The build commands below apply to the source on this branch. `master` currently contains Beta 7 (Vue 2); v0.1.6 introduced Vue 3. To build a specific release, check out its Git tag and follow that version’s build instructions.
+The current stable release, v0.1.6, and the source on `master` both use Vue 3. For everyday use, download the latest stable release. To reproduce a specific release, check out its Git tag and follow that version’s build instructions.
 
 [Download the latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [Release history](https://github.com/Gridea-Community/gridea-arm64/releases) · [Installation and upgrade guide](docs/INSTALL.md) · [Roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
@@ -12,7 +12,7 @@ You can submit development requirements via Github Issues or [this page](https:/
 
 ## Build from source
 
-Requires Apple Silicon macOS 13+, Node.js 22.12+, pnpm 10.20.0 and Python 3. First installation needs network access for dependencies and Electron.
+Requires Apple Silicon macOS 13+, Node.js 22.22.2+ on the 22 line, 24.15.0+ on the 24 line, or 26+, pnpm 10.20.0 and Python 3. First installation needs network access for dependencies and Electron.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -31,11 +31,13 @@ You’ll find the app at `release/Gridea for ARM64.app`. The commands above use 
 
 ## Using an existing site
 
-Back up the complete source site and test a copy first. Do not edit the same site in upstream Gridea and this app simultaneously. Builds from the older source on `master` use `~/Library/Application Support/Gridea ARM Preview`; v0.1.6 uses `~/Library/Application Support/Gridea`. See the [installation and upgrade guide](docs/INSTALL.md) for app data and draft recovery locations.
+v0.1.6 uses `~/Library/Application Support/Gridea` for app data and its `draft-recovery/` folder for new recovery snapshots. Before upgrading, save drafts, quit upstream Gridea and older ARM64 builds, and back up app data and the entire site directory. Test a copy first.
 
-Use trusted themes only: Gridea themes retain Node/EJS capabilities. Full deployment-provider, upgrade/recovery, macOS-version and light/dark UI acceptance is incomplete.
+### v0.1.5 and earlier
 
-The source on `master` uses Vue 2, which has reached end of life. Two upstream version-based advisories remain; supported compiler paths have local mitigations, not a comprehensive upstream fix. See [patch scope](patches/README.md) and [security notes](SECURITY.md).
+Earlier ARM64 builds keep their app preferences and existing recovery snapshots in `~/Library/Application Support/Gridea ARM Preview` if the version supports recovery. If the new app data directory has no site configuration, v0.1.6 reuses the saved site path. The site files stay in place. If the older app cannot detect an update, download and install the latest stable release manually using the link above. See the [installation and upgrade guide](docs/INSTALL.md) for steps and verification coverage.
+
+Use trusted themes only. Isolated tests cover the bundled themes. Third-party themes, all supported macOS versions, production deployment, and full upgrades and rollbacks from older releases have yet to be fully tested. The Vue 3 templates are compiled at build time and the renderer is sandboxed. See the [security notes](SECURITY.md).
 
 ## License and provenance
 

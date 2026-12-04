@@ -1,24 +1,27 @@
 <template>
   <div class="loading-page">
-    <img class="img" src="@/assets/images/developing_code.svg" width="160px">
+    <img class="img" src="@/assets/images/developing_code.svg" width="160px" />
     {{ $t('inConfig') }}...
   </div>
 </template>
 
 <script lang="ts">
-import { Vue, Component } from 'vue-property-decorator'
+import { defineComponent, markRaw, type PropType } from 'vue'
 
-@Component({
+export default defineComponent({
   name: 'Loading',
-})
-export default class Loading extends Vue {
-  mounted() {
+  data() {
+    return {}
+  },
+  computed: {},
+  methods: {},
+  mounted(): any {
     setTimeout(() => {
       const { redirect } = this.$route.query
       this.$router.push(typeof redirect === 'string' ? redirect : '/articles')
     }, 1000)
-  }
-}
+  },
+})
 </script>
 
 <style lang="less" scoped>

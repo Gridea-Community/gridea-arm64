@@ -16,8 +16,8 @@ compiler.run((error, stats) => {
       if (module.modules) for (const child of module.modules) collect(child)
     }
     for (const module of stats.compilation.modules) collect(module)
-    const forbidden = [...resources].filter(file => /node_modules\/(?:@vue\/compiler-[^/]+|vue-template-compiler)\//.test(file) || /node_modules\/vue\/dist\/vue\.(?!runtime\.)/.test(file))
-    const runtimeOnly = [...resources].filter(file => file.endsWith('/vue/dist/vue.runtime.esm.js'))
+    const forbidden = [...resources].filter(file => /node_modules\/(?:@vue\/compiler-[^/]+|@vue\/compat|vue-template-compiler)\//.test(file) || /node_modules\/vue\/dist\/vue\.(?!runtime\.)/.test(file))
+    const runtimeOnly = [...resources].filter(file => file.endsWith('/vue/dist/vue.runtime.esm-bundler.js'))
     const monacoResources = [...resources].filter(file => file.includes('/monaco-editor/'))
     const invalidMonaco = monacoResources.filter(file => file.includes('/monaco-editor/min/') || file.includes('/external/monaco-lsp-client/') || file.includes('/languages/features/'))
     fs.writeFileSync(path.join(root, 'dist_electron/renderer-module-audit.json'), JSON.stringify({ runtimeOnly, forbidden, monacoResources, invalidMonaco }, null, 2))

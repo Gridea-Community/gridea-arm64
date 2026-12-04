@@ -7,27 +7,29 @@ import { ISetting } from '../interfaces/setting'
 
 export default class Setting extends Model {
   getSetting() {
-    const setting = this.$setting.get('config').value()
+    const setting = this.$setting.data.config
     return setting
   }
 
   getGitalkSetting() {
-    const setting = this.$setting.get('gitalk').value()
+    const setting = this.$setting.data.gitalk
     return setting
   }
 
   getCommentSetting() {
-    const setting = this.$setting.get('comment').value()
+    const setting = this.$setting.data.comment
     return setting
   }
 
   public async saveSetting(setting: ISetting) {
-    await this.$setting.set('config', setting).write()
+    this.$setting.data.config = setting
+    this.$setting.write()
     return true
   }
 
   public async saveCommentSetting(setting: ICommentSetting) {
-    await this.$setting.set('comment', setting).write()
+    this.$setting.data.comment = setting
+    this.$setting.write()
     return true
   }
 

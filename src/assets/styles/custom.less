@@ -29,6 +29,8 @@
   background: transparent;
 }
 .tool-container {
+  display: flex;
+  justify-content: flex-end;
   padding: 0px 16px 7px;
   margin-bottom: 16px;
   position: fixed;
@@ -193,12 +195,25 @@
   font-size: 12px;
 }
 
-.ant-message-notice-content {
+.ant-message .ant-message-notice .ant-message-notice-content {
   padding: 8px 16px;
   border-radius: 16px;
   box-shadow: 0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px 0 rgba(0,0,0,.06)!important;
   background: #000;
   color: #fafafa;
+
+  .ant-message-custom-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    > .anticon {
+      display: inline-flex;
+      flex: none;
+      margin: 0;
+      top: auto;
+    }
+  }
 }
 
 .ant-drawer-close-x {

@@ -6,8 +6,9 @@ Gridea for ARM64 is a community-maintained fork. A stable release is not a claim
 
 The technical notes below describe the source currently on `master`. For a published version, check the source and security notes at its release tag; its dependencies and Electron settings may differ.
 
-- `master` uses end-of-life Vue 2. Local pnpm patches cover supported compiler entry points; upstream version-based warnings remain. Do not remove the patches or bypass the required type and template checks. See [patch scope](patches/README.md).
-- On `master`, the renderer uses context isolation with Node integration disabled. The legacy Markdown preload still requires `sandbox: false`.
+- `master` uses Vue 3 with templates compiled at build time. The renderer bundle excludes the Vue compatibility runtime and template compilers. Keep the required type and template checks enabled. See [patch scope](patches/README.md).
+- On `master`, the renderer runs with sandboxing and context isolation enabled and Node integration disabled.
+- v0.1.5 and earlier use Vue 2, which has reached end of life. See each release tag for its compiler mitigations and renderer settings.
 - Themes retain Node/EJS capabilities. Install themes only from sources you trust. Back up complete site directories before upgrades or compatibility testing. Coverage across deployment providers, upgrade and recovery paths, macOS versions, and appearance settings is not exhaustive.
 
 ## Reporting a vulnerability

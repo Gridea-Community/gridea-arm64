@@ -1,5 +1,5 @@
 import path from 'path'
-import low from 'lowdb'
+import { LowSync } from 'lowdb'
 import AtomicJsonStore from '../helpers/atomic-json-store'
 import { assertDestination } from '../helpers/file-access'
 import { BrowserWindow } from 'electron'
@@ -10,11 +10,11 @@ export default class Model {
 
   buildDir: string
 
-  $setting: any
+  $setting!: LowSync<Record<string, any>>
 
-  $posts: any
+  $posts!: LowSync<Record<string, any>>
 
-  $theme: any
+  $theme!: LowSync<Record<string, any>>
 
   db: IApplicationDb
 
@@ -30,18 +30,19 @@ export default class Model {
   }
 
   private initDataStore(): void {
-    // @types/lowdb incorrectly includes a constructor on adapter instances.
-    // Our adapter implements the runtime read/write contract, verified in storage tests.
     const settingAdapter = new AtomicJsonStore(assertDestination(this.appDir, path.join(this.appDir, 'config/setting.json')))
-    const setting = low(settingAdapter as unknown as low.AdapterSync)
+    const setting = new LowSync<Record<string, any>>(settingAdapter, {})
+    setting.read()
     this.$setting = setting
 
     const postsAdapter = new AtomicJsonStore(assertDestination(this.appDir, path.join(this.appDir, 'config/posts.json')))
-    const posts = low(postsAdapter as unknown as low.AdapterSync)
+    const posts = new LowSync<Record<string, any>>(postsAdapter, {})
+    posts.read()
     this.$posts = posts
 
     const themeAdapter = new AtomicJsonStore(assertDestination(this.appDir, path.join(this.appDir, 'config/theme.json')))
-    const theme = low(themeAdapter as unknown as low.AdapterSync)
+    const theme = new LowSync<Record<string, any>>(themeAdapter, {})
+    theme.read()
     this.$theme = theme
   }
 }

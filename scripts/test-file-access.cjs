@@ -46,12 +46,12 @@ async function main() {
     fse.copySync(path.resolve(__dirname, '../public/default-files'), fixture)
     const Theme = require('../src/server/theme.ts').default
     const instanceTheme = new Theme({ appDir: fixture, db: { themeConfig: { themeName: 'notes' } } })
-    instanceTheme.$theme.set('customConfig', { keep: '中文 😀' }).write()
-    const configBefore = instanceTheme.$theme.get('config').value()
+    instanceTheme.$theme.data.customConfig = { keep: '中文 😀' }; instanceTheme.$theme.write()
+    const configBefore = instanceTheme.$theme.data.config
     await instanceTheme.saveThemeConfig({ ...configBefore, themeName: 'notes', siteName: 'Changed' })
-    assert.deepEqual(instanceTheme.$theme.get('customConfig').value(), { keep: '中文 😀' })
+    assert.deepEqual(instanceTheme.$theme.data.customConfig, { keep: '中文 😀' })
     await instanceTheme.saveThemeConfig({ ...configBefore, themeName: 'paper' })
-    assert.deepEqual(instanceTheme.$theme.get('customConfig').value(), {})
+    assert.deepEqual(instanceTheme.$theme.data.customConfig, {})
     await assert.rejects(instanceTheme.saveThemeConfig({ ...configBefore, themeName: '../escape' }))
     global.__non_webpack_require__ = require
     const App = require('../src/server/app.ts').default

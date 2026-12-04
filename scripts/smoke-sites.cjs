@@ -17,12 +17,17 @@ async function main() {
     if (!fs.existsSync(source)) throw new Error(`Missing fixture: ${name}`)
     fs.mkdirSync(blog, { recursive: true })
     fs.cpSync(source, blog, { recursive: true, filter: file => !['.git', 'output', 'node_modules'].includes(path.basename(file)) })
+    fs.mkdirSync(path.join(blog, 'post-images'), { recursive: true })
     const read = file => JSON.parse(fs.readFileSync(path.join(blog, 'config', file)))
     const theme = read('theme.json'), posts = read('posts.json'), setting = read('setting.json')
     if (!externalRoot) {
       theme.config.themeName = name
+      theme.config.dateFormat = '[date-contract] YYYY [Q]Q Do HH:mm:ss'
       setting.config.domain = 'https://example.invalid'
       posts.posts = [{ fileName: 'release-smoke', content: '# Heading\n\nHello **Gridea** 😀\n\n$x^2$\n\n$$\n\\frac{a}{b}\n$$', abstract: 'Hello Gridea', data: { title: 'Smoke test 中文 😀', date: '2026-01-01 12:00:00', tags: [], published: true, hideInList: false, isTop: false, feature: '' } }]
+      const postTemplate = path.join(blog, 'themes', name, 'templates/post.ejs')
+      fs.appendFileSync(postTemplate, '\n<!-- theme-clock:<%= site.utils.now %> -->\n' +
+        '<!-- theme-date:<%= site.utils.moment.parseZone("2026-01-01T12:00:00+08:00").utc().format("HH:mm Z") %> -->\n')
     }
     // Test copies do not retain deployment secrets.
     for (const key of ['token', 'password', 'privateKey', 'netlifyAccessToken']) setting.config[key] = ''
@@ -43,6 +48,9 @@ async function main() {
       assert.equal(fs.readFileSync(cssFile, 'utf8'), fs.readFileSync(require.resolve('katex/dist/katex.min.css'), 'utf8'))
       assert.ok(fs.readdirSync(path.join(instance.buildDir, 'assets/gridea-katex/fonts')).some(file => file.endsWith('.woff2')))
       const rendered = html.map(file => fs.readFileSync(file, 'utf8')).join('\n')
+      assert.ok(rendered.includes('date-contract 2026 Q1 1st 12:00:00'), name)
+      assert.ok(rendered.includes(`<!-- theme-clock:${renderer.utils.now} -->`), name)
+      assert.ok(rendered.includes('<!-- theme-date:04:00 +00:00 -->'), name)
       assert.ok(rendered.includes('http://localhost:4000/assets/gridea-katex/katex.min.css'))
       assert.ok(rendered.includes('class="katex"'))
       for (const file of html) {

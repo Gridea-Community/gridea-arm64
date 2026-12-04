@@ -1,11 +1,7 @@
-# Local Vue 2 compiler hardening
+# Local dependency patches
 
-The Vue 2.7.16 compiler patches are project-local mitigations, not official Vue releases or extended support. Upstream advisory version metadata is unchanged.
+The current Vue 3 build uses the matching native runtime and SFC compiler. The former Vue 2 compiler and vue-loader patches have been removed along with their dependencies.
 
-- Compiler AST elements use a null prototype, preventing inherited `staticClass`, `staticStyle`, `classBinding` and `styleBinding` strings from entering code generation.
-- Raw-text closing tags use a fixed-prefix search followed by one `>` scan, avoiding the unanchored wildcard expression's repeated backtracking. Existing valid and small malformed-template behavior is checked against pre-patch generated-output hashes.
-- Apply to `@vue/compiler-sfc` (the Vue loader's actual compiler), `@vue/compiler-vue2` (the template type checker), and `vue-template-compiler` (existing component peer dependency), including both distributed build/browser entries where present.
-- `scripts/test-vue-compiler-security.cjs` checks 60 baseline template cases, four prototype pollution properties and 1MB malformed input in isolated child processes. Do not regenerate the baseline without reviewing the compiler behavior changes.
-- `scripts/build-renderer.cjs` rejects full Vue or template compiler modules in the browser bundle. The Vue runtime distribution's unused full-compiler files are not rewritten by these patches; they are outside this application's supported browser build path.
+The pinned monaco-markdown patch registers its table formatter once per language, preserving formatting while preventing duplicate registrations when editors reopen. Its integrity is recorded in pnpm-lock.yaml.
 
-The earlier vue-loader patch only corrects CSS import code generation. All patches are pinned in package.json and pnpm-lock.yaml and included with their SHA-256 hashes in packaged BUILD-PATCHES.json.
+`pnpm test` includes native compiler checks, and every build performs full Vue/TypeScript validation plus a module audit that excludes Vue 2, the compatibility runtime and template compilers from the renderer.

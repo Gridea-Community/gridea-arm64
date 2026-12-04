@@ -9,14 +9,19 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component } from 'vue-property-decorator'
-import AppearanceSetting from './includes/AppearanceSetting.vue'
-import LanguageSetting from './includes/LanguageSetting.vue'
-import SourceFolderSetting from './includes/SourceFolderSetting.vue'
-import SoundSetting from './includes/SoundSetting.vue'
-import Version from './includes/Version.vue'
+import { defineComponent, markRaw, type PropType } from 'vue'
 
-@Component({
+import AppearanceSetting from './includes/AppearanceSetting.vue'
+
+import LanguageSetting from './includes/LanguageSetting.vue'
+
+import SourceFolderSetting from './includes/SourceFolderSetting.vue'
+
+import SoundSetting from './includes/SoundSetting.vue'
+
+import Version from './includes/Version.vue'
+export default defineComponent({
+  name: 'System',
   components: {
     AppearanceSetting,
     LanguageSetting,
@@ -24,11 +29,12 @@ import Version from './includes/Version.vue'
     SourceFolderSetting,
     Version,
   },
+  data() {
+    return {}
+  },
+  computed: {},
+  methods: {},
 })
-export default class System extends Vue {
-
-}
 </script>
 
-<style lang="less" scoped>
-</style>
+<style lang="less" scoped></style>

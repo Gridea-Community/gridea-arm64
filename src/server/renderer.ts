@@ -1,7 +1,6 @@
 import * as fs from 'fs'
 import path from 'node:path'
 import urlJoin from '../helpers/url-join'
-import Bluebird from 'bluebird'
 import * as fse from 'fs-extra'
 import ejs from 'ejs'
 import moment from 'moment'
@@ -20,7 +19,6 @@ import { DEFAULT_POST_PAGE_SIZE, DEFAULT_ARCHIVES_PAGE_SIZE } from '../helpers/c
 import markdown from './plugins/markdown'
 import { IMenu } from './interfaces/menu'
 
-Bluebird.promisifyAll(fs)
 const helper = new ContentHelper()
 
 export default class Renderer extends Model {
@@ -43,6 +41,7 @@ export default class Renderer extends Model {
     this.loadConfig()
 
     this.utils.now = Date.now()
+    // EJS themes can call Moment APIs directly through site.utils.moment.
     this.utils.moment = moment
   }
 
@@ -491,7 +490,7 @@ export default class Renderer extends Model {
     const lessString = fs.readFileSync(lessFilePath, 'utf8')
     let css: string
     try {
-      css = (await less.render(lessString, { filename: lessFilePath })).css
+      css = (await less.render(lessString, { filename: lessFilePath, math: 'always' })).css
     } catch (error) {
       const diagnostic = error as { filename?: string, line?: number, message?: string }
       const location = diagnostic.filename || lessFilePath

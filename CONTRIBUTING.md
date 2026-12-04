@@ -1,6 +1,6 @@
 # Contributing
 
-Use Node.js 22.12+ and the pinned pnpm version. Install with frozen-lockfile and keep local dependency patches. Run pnpm test, pnpm test:sftp, pnpm test:build, pnpm test:sites and pnpm build:arm64 before submitting changes. A macOS ARM64 machine is required for package checks.
+Use Node.js 22.22.2 LTS / 24.15+ LTS / 26+ and the pinned pnpm version. Install with frozen-lockfile and keep local dependency patches. Run pnpm test, pnpm test:sftp, pnpm test:build, pnpm test:sites and pnpm build:arm64 before submitting changes. A macOS ARM64 machine is required for package checks.
 
 Keep generated output, local profiles, third-party site backups and credentials out of Git. Use the public sample themes for tests. Report appearance changes with light/dark screenshots, and distinguish automated checks from actual application testing.
 
@@ -10,6 +10,21 @@ For Markdown or editor changes, run pnpm test:markdown and the packaged runtime 
 
 For interface resource changes, run pnpm test:ui-assets and the packaged runtime checks with GRIDEA_TEST_UI_RESOURCES=1. Verify font loading, icon mappings, emoji selection and light/dark styling, plus the existing transition timing.
 
-For Vue 2 component/decorator upgrades, run packaged runtime checks with GRIDEA_TEST_VUE2_BINDINGS=1 and GRIDEA_TEST_DRAFT_RECOVERY=1 separately to verify actual props, model events, watchers, settings persistence and recovery.
+For Vue 3 component changes, run packaged runtime checks with GRIDEA_TEST_VUE2_BINDINGS=1 and GRIDEA_TEST_DRAFT_RECOVERY=1 separately to verify actual props, model events, watchers, settings persistence and recovery.
 
 For preview/feed/URL dependency changes, run pnpm test:preview:http and pnpm test:publishing-deps. Preserve existing URL shapes and verify localhost, port retry, static-directory switching, Atom full text/excerpts, and ESM dependency loading in the packaged runtime.
+
+Dependency migration checks include `pnpm test`: legacy slug outputs, Less theme CSS hashes, lowdb JSON persistence and custom-card sorting. TypeScript 6 uses bundler resolution; Vue 3 template checks use the matching compiler and vue-tsc. The production renderer must not include Vue 2 or the compatibility runtime.
+
+## Security dependency review before GitHub releases
+
+For every public Beta or stable release, use the pinned pnpm version to run
+`pnpm outdated` and `pnpm audit --json` against the candidate lockfile. Check
+upstream release notes and advisories for Electron, Chromium, and other bundled
+runtime components, as package audits may miss binary security fixes.
+
+Include applicable low-impact security fixes and verify the updated lockfile,
+build, and affected features before publishing. Record security updates and
+any approved deferrals in the release notes. If a fix requires a major migration
+or may materially affect compatibility, explain the impact and trade-offs to
+the project owner and get approval before merging it into the release.
