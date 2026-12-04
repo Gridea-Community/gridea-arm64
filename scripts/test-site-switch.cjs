@@ -26,7 +26,7 @@ app.whenReady().then(async()=>{
   const win=BrowserWindow.getAllWindows()[0];
   const run=s=>win.webContents.executeJavaScript(s);
   const wait=async fn=>{for(let i=0;i<150;i++){try{if(await fn())return}catch{} await delay(100)}throw Error('Timed out waiting for site')};
-  await wait(()=>run("document.querySelector('#app')?.__vue__?.$store.state.site.appDir === "+JSON.stringify(process.env.GRIDEA_TEST_HOME+'/A')));
+  await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(process.env.GRIDEA_TEST_HOME+'/A')));
   for(const [route,name] of [['/theme','B'],['/setting','A'],['/theme','B']]){
    await run("document.querySelector('#app').__vue__.$router.push("+JSON.stringify(route)+").then(()=>true,()=>true)");
    target=process.env.GRIDEA_TEST_HOME+'/'+name;
@@ -34,8 +34,8 @@ app.whenReady().then(async()=>{
    const loaded=new Promise(resolve=>win.webContents.once('did-finish-load',resolve));
    await run("window.gridea.send('app-refresh')");
    await loaded;
-   await wait(()=>run("document.querySelector('#app')?.__vue__?.$store.state.site.appDir === "+JSON.stringify(target)));
-   const state=await run("(()=>{const vm=document.querySelector('#app').__vue__;return {route:vm.$route.path,name:vm.$store.state.site.themeConfig.siteName,posts:vm.$store.state.site.posts.length,themes:vm.$store.state.site.themes.length}})()");
+   await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(target)));
+   const state=await run("(()=>{const vm=document.querySelector('#app').__vue__;return {route:vm.$route.path,name:vm.$site.themeConfig.siteName,posts:vm.$site.posts.length,themes:vm.$site.themes.length}})()");
    assert.equal(state.route,route);assert.equal(state.name,'Fixture '+name);assert.ok(state.posts>0);assert.equal(state.themes,4);
    assert.equal(BrowserWindow.getAllWindows().length,1);
    console.log('PASS site switch',route,name);

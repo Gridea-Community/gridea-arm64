@@ -2,12 +2,22 @@
   <div class="mb-4 py-4 border-b border-gray-200">
     <div class="text-base font-medium mb-4">{{ $t('sourceFolder') }}</div>
     <a-form>
-      <a-form-item :labelCol="formLayout.label" :wrapperCol="formLayout.wrapper" :colon="false">
-        <a-input v-model="currentFolderPath" read-only>
-          <i slot="addonAfter" class="zwicon-folder-open px-2" @click="handleFolderSelect"></i>
+      <a-form-item
+        :labelCol="formLayout.label"
+        :wrapperCol="formLayout.wrapper"
+        :colon="false"
+      >
+        <a-input v-model:value="currentFolderPath" read-only>
+          <template #addonAfter
+            ><i class="zwicon-folder-open px-2" @click="handleFolderSelect"></i
+          ></template>
         </a-input>
       </a-form-item>
-      <a-form-item :labelCol="formLayout.label" :wrapperCol="formLayout.wrapper" :colon="false">
+      <a-form-item
+        :labelCol="formLayout.label"
+        :wrapperCol="formLayout.wrapper"
+        :colon="false"
+      >
         <a-button type="primary" @click="save">{{ $t('save') }}</a-button>
       </a-form-item>
     </a-form>
@@ -15,50 +25,54 @@
 </template>
 
 <script lang="ts">
-import {
-  ipcRenderer, IpcRendererEvent,
-} from '@/helpers/renderer-bridge'
-import { Vue, Component } from 'vue-property-decorator'
-import { State } from 'vuex-class'
+import { defineComponent, markRaw, type PropType } from 'vue'
 
-@Component
-export default class System extends Vue {
-  @State('site') site!: any
-
-  formLayout = {
-    label: { span: 5 },
-    wrapper: { span: 12 },
-  }
-
-  currentFolderPath = '-'
-
-  mounted() {
-    this.currentFolderPath = this.site.appDir
-  }
-
-  save() {
-    ipcRenderer.once('app-source-folder-set', (event: IpcRendererEvent, data: any) => {
-      if (data) {
-        this.$message.success(String(this.$t('saved')))
-        ipcRenderer.send('app-refresh')
-      } else {
-        this.$message.error(String(this.$t('saveError')))
-      }
-    })
-    ipcRenderer.send('app-source-folder-setting', this.currentFolderPath)
-  }
-
-  async handleFolderSelect() {
-    const res = await ipcRenderer.invoke('app-select-folder')
-    if (res.filePaths.length > 0) {
-      this.currentFolderPath = res.filePaths[0].replace(/\\/g, '/')
+import { ipcRenderer, IpcRendererEvent } from '@/helpers/renderer-bridge'
+export default defineComponent({
+  name: 'System',
+  data() {
+    const formLayout = {
+      label: { span: 5 },
+      wrapper: { span: 12 },
     }
-  }
-}
+    const currentFolderPath = '-'
+    return { formLayout, currentFolderPath }
+  },
+  computed: {
+    site(): any {
+      return this.$site
+    },
+  },
+  methods: {
+    save(): any {
+      ipcRenderer.once(
+        'app-source-folder-set',
+        (event: IpcRendererEvent, data: any) => {
+          if (data) {
+            this.$message.success(String(this.$t('saved')))
+            ipcRenderer.send('app-refresh')
+          } else {
+            this.$message.error(String(this.$t('saveError')))
+          }
+        },
+      )
+      ipcRenderer.send('app-source-folder-setting', this.currentFolderPath)
+    },
+    async handleFolderSelect(): Promise<any> {
+      const res = await ipcRenderer.invoke('app-select-folder')
+      if (res.filePaths.length > 0) {
+        this.currentFolderPath = res.filePaths[0].replace(/\\/g, '/')
+      }
+    },
+  },
+  mounted(): any {
+    this.currentFolderPath = this.site.appDir
+  },
+})
 </script>
 
 <style lang="less" scoped>
-/deep/ .ant-input-group-addon {
+:deep(.ant-input-group-addon) {
   padding: 0;
 }
 .folder-btn {

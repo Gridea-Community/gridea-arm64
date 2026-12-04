@@ -1,6 +1,4 @@
-import Vue from 'vue'
-import Router from 'vue-router'
-import macaddress from 'macaddress'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import Main from './components/Main.vue'
 // import ArticleUpdate from './views/article/ArticleUpdate.vue'
 import Articles from './views/article/Articles.vue'
@@ -11,10 +9,8 @@ import Setting from './views/setting/Index.vue'
 import Loading from './views/loading/Index.vue'
 import ga from './helpers/analytics'
 
-Vue.use(Router)
-
-const router = new Router({
-  base: process.env.BASE_URL,
+const router = createRouter({
+  history: createWebHashHistory(),
   routes: [
     {
       path: '/',
@@ -52,7 +48,7 @@ const router = new Router({
           component: Loading,
         },
         {
-          path: '*',
+          path: '/:pathMatch(.*)*',
           redirect: '/articles',
         },
       ],
@@ -61,7 +57,7 @@ const router = new Router({
 })
 
 router.afterEach((to, from) => {
-  ga.pageView(to.fullPath, to.name)
+  ga.pageView(to.fullPath, String(to.name || ''))
 })
 
 export default router

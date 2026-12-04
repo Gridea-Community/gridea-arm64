@@ -5,12 +5,11 @@
     "strict": true,
     "jsx": "preserve",
     "importHelpers": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "experimentalDecorators": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "sourceMap": true,
-    "baseUrl": ".",
     "skipLibCheck": true,
     "allowJs": true,
     "types": [
@@ -18,16 +17,16 @@
     ],
     "paths": {
       "@/*": [
-        "src/*"
-      ],
-      "*": [
-        "node_modules/*"
+        "./src/*"
       ],
       "monaco-editor": [
-        "node_modules/monaco-editor/esm/vs/editor/editor.api.d.ts"
+        "./node_modules/monaco-editor/esm/vs/editor/editor.api.d.ts"
       ],
       "monaco-editor/*": [
-        "node_modules/monaco-editor/esm/vs/*"
+        "./node_modules/monaco-editor/esm/vs/*"
+      ],
+      "vuex": [
+        "./node_modules/vuex/types/index.d.ts"
       ]
     },
     "lib": [
@@ -49,6 +48,6 @@
     "node_modules/gray-matter/gray-matter.d.ts"
   ],
   "vueCompilerOptions": {
-    "target": 2.7
+    "target": 3.5
   }
 }

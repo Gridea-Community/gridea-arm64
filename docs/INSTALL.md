@@ -2,24 +2,50 @@
 
 ## 简体中文
 
-要求 Apple Silicon（M 系列）Mac、macOS 13+，无需 Rosetta。从[最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest)下载 ZIP 或 DMG（如有提供），并下载同一发布页的 `SHA256SUMS.txt`。打开前核对所下载文件的 SHA-256：ZIP 解压后把 `Gridea for ARM64.app` 移到「应用程序」；DMG 打开后把应用拖到「应用程序」，再推出磁盘映像。当前是 ad-hoc 签名，尚无 Developer ID 与 Apple 公证，首次打开可能被 Gatekeeper 拦截。仅在确信来源可信、校验一致后，按 [Apple 官方说明](https://support.apple.com/en-us/102445)处理；不要关闭全局安全保护。提示损坏时先重新下载并核对校验和。
+### 安装 v0.1.6
 
-从 v0.1.6 起，应用资料保存在 `~/Library/Application Support/Gridea`，新建的草稿恢复快照位于其中的 `draft-recovery/`。旧 ARM64 版本已保存的快照及应用偏好仍保留在 `~/Library/Application Support/Gridea ARM Preview`。如果新目录尚未配置站点，应用会沿用旧 ARM64 版本保存的站点路径；站点文件不会移动，也不会自动导入原版站点。bundle identifier 仍为 `dev.gridea.arm-preview`。
+Gridea for ARM64 v0.1.6 使用 Vue 3，适用于搭载 Apple 芯片且运行 macOS 13 或以上版本的 Mac，无需 Rosetta。从[最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest)下载 DMG 或 ZIP 和同页的 `SHA256SUMS.txt`，核对校验值后再打开。DMG 中将应用拖到「应用程序」并推出磁盘映像。ZIP 解压后将 `Gridea for ARM64.app` 移到「应用程序」。
 
-使用前退出原版，完整备份每个站点，包括 config、posts、post-images、themes、static 等。先选择副本，测试编辑、图片、保存后重开、生成与预览；不要并行编辑同一目录。副本可能保留生产部署凭据，测试同步前必须改为独立测试目标并确认仓库、分支、域名。远程覆盖不能靠本地备份自动撤回。
+v0.1.6 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦截，先确认来源和 SHA-256，再参照 [Apple 官方说明](https://support.apple.com/en-us/102445)。如提示包已损坏，先重新下载并核对校验值。请保持系统安全保护开启。
 
-升级前先保存草稿，退出原版和旧版 Gridea，并备份上述两个应用资料目录（如存在）及整个站点目录。退出应用后替换 .app，首次启动后在设置中核对站点路径。回退时使用旧应用与升级前站点备份，不要覆盖唯一的数据副本。支持检查更新的版本会打开 GitHub 发布页供手动下载，不会自动替换应用。原 Beta 7 若无法识别新版，可在备份后直接从[最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest)手动下载安装。完整升级恢复与所有部署平台仍未验收。
+### 从 v0.1.5 或更早的 ARM64 版本升级
 
-反馈请附内部构建号、系统/芯片、主题及复现步骤。删除日志、截图中的令牌、密码、私钥和私人内容。仅使用可信主题。
+| 数据 | 位置与升级行为 |
+|---|---|
+| 应用资料和偏好 | v0.1.6 使用 `~/Library/Application Support/Gridea`。旧 ARM64 应用资料继续留在 `~/Library/Application Support/Gridea ARM Preview`，旧偏好不会整体搬入新目录 |
+| 草稿恢复快照 | v0.1.6 新快照写入新目录的 `draft-recovery/`。支持草稿恢复的旧版本已生成的快照留在旧目录的 `draft-recovery/`，需用对应旧版处理 |
+| 站点 | 新资料目录已有站点配置时沿用该配置。否则 v0.1.6 继承旧 ARM64 保存的站点路径（如有）。只复制站点路径配置，文章、图片和主题留在原目录 |
+
+1. 在旧应用保存现有草稿，然后退出旧 ARM64 版与原版 Gridea。备份两个应用资料目录（如存在），以及设置中指向的**整个站点目录**，包括 `config`、`posts`、`post-images`、`themes` 和 `static` 等。
+2. 从[最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest)下载并校验新包，再替换「应用程序」中的 .app。即使旧版没有「检查更新」或检测不到新版本，也可走这条手动路径。支持检查更新的版本会打开 GitHub 下载页，由你安装。
+3. 首次打开后在设置中核对站点路径。先用副本验证编辑、图片、保存后重开、生成和预览。同一站点目录应由一个应用实例编辑。若需要测试同步，使用隔离的发布目标，并先核对仓库、分支与域名。
+4. 如需回退，使用旧应用及升级前的备份，另存当前数据。站点如果仍在旧 `Gridea ARM Preview` 下，请保留该目录。
+
+### 验证范围
+
+本次源码同步在 Apple 芯片 Mac 的隔离资料中验证了全新初始化、旧站点路径继承和新目录已有配置的情况，并测试了新版本强制退出后的草稿恢复和四个内置主题。完整历史版本逐版升级与回退、真实站点部署、第三方主题和全部受支持的 macOS 版本尚未逐项实测。仅使用可信主题。反馈时请附构建号、系统版本、芯片、主题和复现步骤，并移除令牌、私钥和私人内容。
 
 ## English
 
-Requires an Apple Silicon Mac running macOS 13 or later. Rosetta is not required. Download the ZIP or DMG, if available, from the [latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest) and get `SHA256SUMS.txt` from the same page. Verify the SHA-256 checksum before opening your download. For a ZIP, extract it and move `Gridea for ARM64.app` to Applications. For a DMG, open it, drag the app to Applications, then eject the disk image. The build is ad-hoc signed, without Developer ID or Apple notarization, so Gatekeeper may block first launch. Only if you trust the source and have verified integrity, follow [Apple guidance](https://support.apple.com/en-us/102445). Do not disable system-wide protection. If reported as damaged, re-download and verify first.
+### Install v0.1.6
 
-Starting with v0.1.6, Gridea stores app data in `~/Library/Application Support/Gridea`. New draft recovery snapshots go in its `draft-recovery/` folder. Snapshots and preferences saved by earlier ARM64 builds remain in `~/Library/Application Support/Gridea ARM Preview`. If the new directory has no site configuration, Gridea reuses the site path saved by the earlier ARM64 build. Site files stay where they are, and upstream sites are not automatically imported. The bundle identifier remains `dev.gridea.arm-preview`.
+Gridea for ARM64 v0.1.6 uses Vue 3 and runs on Apple Silicon Macs with macOS 13 or later, without Rosetta. Download the DMG or ZIP and `SHA256SUMS.txt` from the [latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest). Verify the checksum before opening the download. For a DMG, drag the app to Applications and eject the disk image. For a ZIP, extract it and move `Gridea for ARM64.app` to Applications.
 
-Quit upstream Gridea and back up the entire source site, including config, posts, images, themes and static assets. Test copies first. Copies may retain production deployment credentials: change them to a disposable deployment destination before syncing, and verify repository, branch and domain. Local backups do not automatically undo remote overwrites.
+v0.1.6 is ad-hoc signed and has not been notarized by Apple. If Gatekeeper blocks it, verify the source and SHA-256 before following [Apple’s instructions](https://support.apple.com/en-us/102445). If macOS reports that the download is damaged, download it again and check its checksum. Keep system-wide protections enabled.
 
-Before upgrading, save drafts, quit upstream and older versions of Gridea, and back up both app data folders listed above (if present) and the entire site folder. Replace the .app only after quitting, and check the site path in Settings after first launch. To roll back, use the older app with a pre-upgrade site backup; preserve the current copy separately. Versions with update checking open the GitHub release page for manual download; they do not replace the app automatically. If the original Beta 7 does not detect a newer release, back up your data and install the [latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest) manually. Full deployment and upgrade/recovery validation is incomplete.
+### Upgrade from v0.1.5 or an earlier ARM64 release
 
-For reports include build number, macOS/chip, theme and reproduction steps. Remove tokens, passwords, private keys and personal content from logs/screenshots. Use trusted themes only.
+| Data | Location and upgrade behavior |
+|---|---|
+| App data and preferences | v0.1.6 uses `~/Library/Application Support/Gridea`. Earlier ARM64 app data remains in `~/Library/Application Support/Gridea ARM Preview`. The upgrade does not copy all preferences |
+| Draft recovery snapshots | v0.1.6 writes new snapshots to `draft-recovery/` in the new app data directory. Existing snapshots from older releases that support recovery stay in `draft-recovery/` under the old directory. Use the corresponding older app to recover them |
+| Site files | If the new app data directory already has a site configuration, v0.1.6 uses it. Otherwise it reuses the site path saved by the older ARM64 app, if present. Only the site path configuration is copied. Posts, images, and themes stay in place |
+
+1. Save drafts in the older app. Quit older ARM64 builds and upstream Gridea. Back up both app data directories, if present, and the **entire site directory** selected in Settings, including `config`, `posts`, `post-images`, `themes`, and `static`.
+2. Download and verify the [latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest), then replace the app in Applications. Use this manual path if the older app lacks update checking or cannot detect the release. Versions with update checking open the GitHub download page for you to install the app.
+3. Check the site path in Settings after the first launch. Test editing, images, reopening saved content, generation, and preview on a copy. Edit each site directory from only one app instance at a time. If you test syncing, use a disposable destination and verify its repository, branch, and domain.
+4. To roll back, use the older app with backups taken before upgrading and keep a separate copy of current data. Keep the old `Gridea ARM Preview` directory if it still contains your site.
+
+### Verification coverage
+
+This source sync was tested on an Apple Silicon Mac with isolated profiles. It covered clean initialization, reuse of a saved legacy site path, respect for an existing site configuration, draft recovery after a forced exit in the new version, and the four bundled themes. Full upgrades and rollbacks from each historical release, production deployments, third-party themes, and every supported macOS version have yet to be tested individually. Use trusted themes only. When reporting an issue, include the build number, macOS version, chip, theme, and steps to reproduce. Remove credentials and private content.

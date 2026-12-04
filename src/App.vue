@@ -1,101 +1,136 @@
 <template>
-  <div id="app">
-    <a-config-provider :locale="componentLocale">
+  <div id="gridea-root">
+    <a-config-provider :locale="componentLocale" :theme="componentTheme">
       <router-view />
     </a-config-provider>
   </div>
 </template>
 
 <script lang="ts">
+import { defineComponent, markRaw, type PropType } from 'vue'
+
+import { theme } from 'ant-design-vue'
 import shell from '@/helpers/renderer-link'
-import Vue from 'vue'
-import Component from 'vue-class-component'
+
 import { AppLanguage, isAppLanguage } from './helpers/app-language'
 
-const traditionalChinese = require('ant-design-vue/lib/locale-provider/zh_TW').default
+const traditionalChinese = require('ant-design-vue/lib/locale/zh_TW').default
+
 const componentLocales: Record<AppLanguage, any> = {
-  zhHans: require('ant-design-vue/lib/locale-provider/zh_CN').default,
+  zhHans: require('ant-design-vue/lib/locale/zh_CN').default,
   zh_TW: traditionalChinese,
-  zh_HK: traditionalChinese, // Ant Design Vue has no dedicated Hong Kong locale.
-  en: require('ant-design-vue/lib/locale-provider/en_US').default,
-  fr_FR: require('ant-design-vue/lib/locale-provider/fr_FR').default,
-  ru: require('ant-design-vue/lib/locale-provider/ru_RU').default,
-  ja_JP: require('ant-design-vue/lib/locale-provider/ja_JP').default,
+  zh_HK: require('ant-design-vue/lib/locale/zh_HK').default,
+  en: require('ant-design-vue/lib/locale/en_US').default,
+  fr_FR: require('ant-design-vue/lib/locale/fr_FR').default,
+  ru: require('ant-design-vue/lib/locale/ru_RU').default,
+  ja_JP: require('ant-design-vue/lib/locale/ja_JP').default,
 }
-
-@Component
-export default class App extends Vue {
-  get componentLocale() {
-    const language = this.$i18n.locale
-    return componentLocales[isAppLanguage(language) ? language : 'en']
-  }
-
-  mounted() {
+export default defineComponent({
+  name: 'App',
+  data() {
+    return { appearance: document.documentElement.dataset.theme || 'light' }
+  },
+  computed: {
+    componentTheme(): any {
+      return {
+        hashed: false,
+        algorithm:
+          this.appearance === 'dark'
+            ? theme.darkAlgorithm
+            : theme.defaultAlgorithm,
+        token: {
+          colorPrimary: this.appearance === 'dark' ? '#e8cc69' : '#1b1b18',
+          colorLink: '#1a5ccf',
+          borderRadius: 6,
+          controlHeight: 30,
+          fontSize: 14,
+          fontFamily:
+            'PingFang SC,-apple-system,SF UI Text,Lucida Grande,STheiti,Microsoft YaHei,sans-serif',
+        },
+      }
+    },
+    componentLocale(): any {
+      const language = this.$i18n.locale
+      return componentLocales[isAppLanguage(language) ? language : 'en']
+    },
+  },
+  methods: {
+    updateAppearance(): void {
+      this.appearance = document.documentElement.dataset.theme || 'light'
+    },
+  },
+  mounted(): any {
+    window.addEventListener('gridea-appearance-changed', this.updateAppearance)
     document.addEventListener('click', (event: any) => {
-      if (event.target.tagName === 'A' && event.target.href.startsWith('http')) {
+      if (
+        event.target.tagName === 'A' &&
+        event.target.href.startsWith('http')
+      ) {
         event.preventDefault()
         shell.openExternal(event.target.href)
       }
     })
-  }
-}
+  },
+})
 </script>
 
-<style lang="less" scoped>
-
-</style>
-
+<style lang="less" scoped></style>
 
 <style>
+/* Global CSS */
+body {
+  background: #fff;
+  color: #555;
+}
 
-  /* Global CSS */
-  body {
-    background: #fff;
-    color: #555;
-  }
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+  border-radius: 4px;
+  background-color: #fff;
+}
+/*滚动条两端的箭头*/
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scroll-track {
+  display: none;
+}
+::-webkit-scrollbar-track-piece {
+  display: none;
+}
 
-  ::-webkit-scrollbar{
-    width: 4px;
-    height: 4px;
-    border-radius: 4px;
-    background-color: #fff;
+::-webkit-scrollbar-thumb {
+  background-color: #eee;
+  opacity: 0.7;
+  border-radius: 4px;
+}
 
-  }
-    /*滚动条两端的箭头*/
-  ::-webkit-scrollbar-button{
-    display: none;
-  }
-  ::-webkit-scroll-track{
-    display: none;
-  }
-  ::-webkit-scrollbar-track-piece {
-    display: none;
-  }
+::-webkit-scrollbar-corner {
+  display: none;
+}
+::-webkit-resizer {
+  display: none;
+}
 
-  ::-webkit-scrollbar-thumb{
-    background-color: #eee;
-    opacity: 0.7;
-    border-radius: 4px;
-  }
+.github {
+  font-size: 16px;
+  margin-left: 16px;
+  cursor: pointer;
+}
 
-  ::-webkit-scrollbar-corner {
-    display: none;
-  }
-  ::-webkit-resizer{
-    display: none;
-  }
+.logo {
+  user-select: none;
+}
 
-  .github {
-    font-size: 16px;
-    margin-left: 16px;
-    cursor: pointer;
-  }
-
-  .logo {
-    user-select: none;
-  }
-
-  .application {
-    font-family: PingFang SC,-apple-system,SF UI Text,Lucida Grande,STheiti,Microsoft YaHei,sans-serif !important;
-  }
+.application {
+  font-family:
+    PingFang SC,
+    -apple-system,
+    SF UI Text,
+    Lucida Grande,
+    STheiti,
+    Microsoft YaHei,
+    sans-serif !important;
+}
 </style>

@@ -1,4 +1,4 @@
-import { ActionTree, Module, MutationTree } from 'vuex'
+import { defineStore } from 'pinia'
 import { IPost } from '../../interfaces/post'
 import { ITag } from '../../interfaces/tag'
 import { ITheme } from '../../interfaces/theme'
@@ -21,112 +21,94 @@ export interface Site {
   setting: ISetting
   commentSetting: ICommentSetting
 }
-const siteState: Site = {
-  appDir: '',
-  config: {},
-  posts: [],
-  tags: [],
-  menus: [],
-  themeConfig: {
-    themeName: '',
-    postPageSize: DEFAULT_POST_PAGE_SIZE,
-    archivesPageSize: DEFAULT_ARCHIVES_PAGE_SIZE,
-    siteName: '',
-    siteDescription: '',
-    footerInfo: 'Powered by Gridea',
-    showFeatureImage: true,
-    postUrlFormat: 'SLUG',
-    tagUrlFormat: 'SLUG',
-    dateFormat: 'YYYY-MM-DD',
-    feedCount: DEFAULT_FEED_COUNT,
-    feedFullText: true,
-    archivesPath: DEFAULT_ARCHIVES_PATH,
-    postPath: DEFAULT_POST_PATH,
-    tagPath: DEFAULT_TAG_PATH,
-  },
-  themeCustomConfig: {},
-  currentThemeConfig: {},
-  themes: [],
-  setting: {
-    platform: 'github',
-    domain: '',
-    repository: '',
-    branch: '',
-    username: '',
-    email: '',
-    tokenUsername: '',
-    token: '',
-    cname: '',
-    port: '22',
-    server: '',
-    password: '',
-    privateKey: '',
-    remotePath: '',
-    proxyPath: '',
-    proxyPort: '',
-    enabledProxy: 'direct',
-    netlifySiteId: '',
-    netlifyAccessToken: '',
-  },
-  commentSetting: {
-    showComment: false,
-    commentPlatform: 'gitalk',
-    gitalkSetting: {
-      clientId: '',
-      clientSecret: '',
+function initialSite(): Site {
+  return {
+    appDir: '',
+    config: {},
+    posts: [],
+    tags: [],
+    menus: [],
+    themeConfig: {
+      themeName: '',
+      postPageSize: DEFAULT_POST_PAGE_SIZE,
+      archivesPageSize: DEFAULT_ARCHIVES_PAGE_SIZE,
+      siteName: '',
+      siteDescription: '',
+      footerInfo: 'Powered by Gridea',
+      showFeatureImage: true,
+      postUrlFormat: 'SLUG',
+      tagUrlFormat: 'SLUG',
+      dateFormat: 'YYYY-MM-DD',
+      feedCount: DEFAULT_FEED_COUNT,
+      feedFullText: true,
+      archivesPath: DEFAULT_ARCHIVES_PATH,
+      postPath: DEFAULT_POST_PATH,
+      tagPath: DEFAULT_TAG_PATH,
+    },
+    themeCustomConfig: {},
+    currentThemeConfig: {},
+    themes: [],
+    setting: {
+      platform: 'github',
+      domain: '',
       repository: '',
-      owner: '',
+      branch: '',
+      username: '',
+      email: '',
+      tokenUsername: '',
+      token: '',
+      cname: '',
+      port: '22',
+      server: '',
+      password: '',
+      privateKey: '',
+      remotePath: '',
+      proxyPath: '',
+      proxyPort: '',
+      enabledProxy: 'direct',
+      netlifySiteId: '',
+      netlifyAccessToken: '',
     },
-    disqusSetting: {
-      api: '',
-      apikey: '',
-      shortname: '',
+    commentSetting: {
+      showComment: false,
+      commentPlatform: 'gitalk',
+      gitalkSetting: {
+        clientId: '',
+        clientSecret: '',
+        repository: '',
+        owner: '',
+      },
+      disqusSetting: {
+        api: '',
+        apikey: '',
+        shortname: '',
+      },
+    },
+  }
+}
+
+export const useSiteStore = defineStore('site', {
+  state: initialSite,
+  actions: {
+    updateSite(siteData: Site) {
+      this.appDir = siteData.appDir
+      this.posts = siteData.posts
+      this.tags = siteData.tags
+      this.menus = siteData.menus
+      this.config = siteData.config
+      this.themeConfig = siteData.themeConfig
+      this.themeConfig.postUrlFormat = siteData.themeConfig.postUrlFormat || 'SLUG'
+      this.themeConfig.tagUrlFormat = siteData.themeConfig.tagUrlFormat || 'SLUG'
+      this.themeConfig.dateFormat = siteData.themeConfig.dateFormat || 'YYYY-MM-DD'
+      this.themeConfig.postPageSize = siteData.themeConfig.postPageSize || DEFAULT_POST_PAGE_SIZE
+      this.themeConfig.archivesPageSize = siteData.themeConfig.archivesPageSize || DEFAULT_ARCHIVES_PAGE_SIZE
+      this.themeConfig.feedCount = siteData.themeConfig.feedCount || DEFAULT_FEED_COUNT
+      this.themeConfig.feedFullText = (typeof siteData.themeConfig.feedFullText) === 'undefined' ? true : siteData.themeConfig.feedFullText // from > 0.8.0
+      this.themes = siteData.themes
+      this.setting = siteData.setting
+      this.commentSetting = siteData.commentSetting
+      this.themeCustomConfig = siteData.themeCustomConfig
+      this.currentThemeConfig = siteData.currentThemeConfig
     },
   },
-}
-
-const mutations: MutationTree<Site> = {
-  updateSite(state, siteData: Site) {
-    console.log('data', siteData)
-    state.appDir = siteData.appDir
-    state.posts = siteData.posts
-    state.tags = siteData.tags
-    state.menus = siteData.menus
-    state.config = siteData.config
-    state.themeConfig = siteData.themeConfig
-    state.themeConfig.postUrlFormat = siteData.themeConfig.postUrlFormat || 'SLUG'
-    state.themeConfig.tagUrlFormat = siteData.themeConfig.tagUrlFormat || 'SLUG'
-    state.themeConfig.dateFormat = siteData.themeConfig.dateFormat || 'YYYY-MM-DD'
-    state.themeConfig.postPageSize = siteData.themeConfig.postPageSize || DEFAULT_POST_PAGE_SIZE
-    state.themeConfig.archivesPageSize = siteData.themeConfig.archivesPageSize || DEFAULT_ARCHIVES_PAGE_SIZE
-    state.themeConfig.feedCount = siteData.themeConfig.feedCount || DEFAULT_FEED_COUNT
-    state.themeConfig.feedFullText = (typeof siteData.themeConfig.feedFullText) === 'undefined' ? true : siteData.themeConfig.feedFullText // from > 0.8.0
-    state.themes = siteData.themes
-    state.setting = siteData.setting
-    state.commentSetting = siteData.commentSetting
-    state.themeCustomConfig = siteData.themeCustomConfig
-    state.currentThemeConfig = siteData.currentThemeConfig
-  },
-  updatePosts(state, posts: IPost[]) {
-    state.posts = posts
-  },
-}
-
-const actions: ActionTree<Site, any> = {
-  updatePosts({ commit }, posts: IPost[]) {
-    commit('updatePosts', posts)
-  },
-  updateSite({ commit }, siteData: Site) {
-    console.log('siteData:', siteData)
-    commit('updateSite', siteData)
-  },
-}
-
-const module: Module<Site, any> = {
-  namespaced: true,
-  state: siteState,
-  mutations,
-  actions,
-}
-
-export default module
+})

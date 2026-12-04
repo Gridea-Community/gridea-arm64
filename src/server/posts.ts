@@ -4,14 +4,11 @@ import * as fse from 'fs-extra'
 import * as path from 'path'
 import matter from 'gray-matter'
 import moment from 'moment'
-import Bluebird from 'bluebird'
 import { isNotJunk } from 'junk'
 import Model from './model'
 import { IPost, IPostDb } from './interfaces/post'
 import ContentHelper from '../helpers/content-helper'
 import { formatYamlString } from '../helpers/utils'
-
-Bluebird.promisifyAll(fs)
 
 export function assertPostName(value: string) {
   if (typeof value !== 'string' || !value || value === '.' || value === '..' || /[\\/\x00-\x1f]/.test(value)) {
@@ -32,15 +29,10 @@ export default class Posts extends Model {
 
   public async savePosts() {
     const resultList: any = []
-    const requestList: any = []
-    let files = await fse.readdir(this.postDir)
-
-    files = files.filter(item => isNotJunk(item) && item.endsWith('.md'))
-    files.forEach((item) => {
-      requestList.push(fs.readFileSync(path.join(this.postDir, item), 'utf8'))
-    })
-    const results = await Bluebird.all(requestList)
-    const fixedResults = JSON.parse(JSON.stringify(results))
+    const files = (await fse.readdir(this.postDir))
+      .filter(item => isNotJunk(item) && item.endsWith('.md'))
+    const results = files.map(file => fs.readFileSync(path.join(this.postDir, file), 'utf8'))
+    const fixedResults = [...results]
     /**
      * The format of the correction `tag` is changed from a string to an array, and the article source file is updated. from v0.7.6
      */
@@ -139,13 +131,14 @@ ${postMatter.content}`
 
     list.sort((a: any, b: any) => moment(b.data.date).unix() - moment(a.data.date).unix())
 
-    this.$posts.set('posts', list).write()
+    this.$posts.data.posts = list
+    this.$posts.write()
     return true
   }
 
   async list() {
     await this.savePosts()
-    const posts = await this.$posts.get('posts').value()
+    const posts = await this.$posts.data.posts
     const helper = new ContentHelper()
 
     const list = posts.map((post: IPostDb) => {

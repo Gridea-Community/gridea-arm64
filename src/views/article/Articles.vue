@@ -2,8 +2,15 @@
   <div class="articles-page">
     <div class="flex justify-between tool-container">
       <div class="flex items-center">
-        <div v-if="selectedPost.length > 0" @click="deleteSelectedPosts" class="flex items-center py-1 px-2 bg-gray-100 transition cursor-default hover:bg-gray-200 rounded-sm">
-          <i class="ri-delete-bin-3-line mr-2"></i><span class="text-sm">{{ $t('deleteSelected') }} {{ selectedPost.length }}</span>
+        <div
+          v-if="selectedPost.length > 0"
+          @click="deleteSelectedPosts"
+          class="flex items-center py-1 px-2 bg-gray-100 transition cursor-default hover:bg-gray-200 rounded-sm"
+        >
+          <i class="ri-delete-bin-3-line mr-2"></i
+          ><span class="text-sm"
+            >{{ $t('deleteSelected') }} {{ selectedPost.length }}</span
+          >
         </div>
       </div>
       <div class="flex">
@@ -12,17 +19,34 @@
           :placeholder="$t('searchArticle')"
           style="width: 200px"
           @search="onSearch"
-          v-model="keyword"
+          v-model:value="keyword"
           @blur="handleSearchInputBlur"
           v-if="searchInputVisible"
         />
         <a-tooltip placement="bottom" :title="$t('searchArticle')">
-          <div class="op-btn" role="button" :aria-label="String($t('searchArticle'))" tabindex="0" @keydown.enter.prevent="activateControl($event)" @keydown.space.prevent="activateControl($event)" @click="searchInputVisible = true" v-if="!keyword && !searchInputVisible">
+          <div
+            class="op-btn"
+            role="button"
+            :aria-label="String($t('searchArticle'))"
+            tabindex="0"
+            @keydown.enter.prevent="activateControl($event)"
+            @keydown.space.prevent="activateControl($event)"
+            @click="searchInputVisible = true"
+            v-if="!keyword && !searchInputVisible"
+          >
             <i class="zwicon-search"></i>
           </div>
         </a-tooltip>
         <a-tooltip placement="bottom" :title="$t('newArticle')">
-          <div class="op-btn" role="button" :aria-label="String($t('newArticle'))" tabindex="0" @keydown.enter.prevent="activateControl($event)" @keydown.space.prevent="activateControl($event)" @click="newArticle">
+          <div
+            class="op-btn"
+            role="button"
+            :aria-label="String($t('newArticle'))"
+            tabindex="0"
+            @keydown.enter.prevent="activateControl($event)"
+            @keydown.space.prevent="activateControl($event)"
+            @click="newArticle"
+          >
             <i class="zwicon-plus"></i>
           </div>
         </a-tooltip>
@@ -32,28 +56,51 @@
       <div class="pb-12">
         <div
           class="post-container flex mb-2 relative cursor-pointer transition-fast hover:bg-gray-100 overflow-hidden"
-          v-for="post in currentPostList" :key="post.fileName"
+          v-for="post in currentPostList"
+          :key="post.fileName"
           :class="{ 'is-selected': selectedPost.includes(post) }"
           @click="editPost(post)"
         >
           <div class="p-4 flex-1 flex">
             <div class="flex flex-shrink-0 items-center pr-4">
-              <a-checkbox :aria-label="String($t('select')) + ' ' + post.data.title" @click.stop="() => {}" :checked="selectedPost.includes(post)" @change="onSelectChange(post)"></a-checkbox>
+              <a-checkbox
+                :aria-label="String($t('select')) + ' ' + post.data.title"
+                @click.stop="() => {}"
+                :checked="selectedPost.includes(post)"
+                @change="onSelectChange(post)"
+              ></a-checkbox>
             </div>
             <div class="flex-1">
-              <a role="button" tabindex="0" @keydown.enter.prevent="activateControl($event)" @keydown.space.prevent="activateControl($event)" class="post-title block text-base text-gray-700 mb-2">{{ post.data.title }}</a>
+              <a
+                role="button"
+                tabindex="0"
+                @keydown.enter.prevent="activateControl($event)"
+                @keydown.space.prevent="activateControl($event)"
+                class="post-title block text-base text-gray-700 mb-2"
+                >{{ post.data.title }}</a
+              >
               <div class="text-xs flex items-center text-gray-300">
                 <div class="text-xs flex items-center mr-2">
-                  <div class="rounded-full w-1 h-1 mr-1" :class="{ 'bg-green-500': post.data.published, 'bg-gray-500': !post.data.published }"></div>
+                  <div
+                    class="rounded-full w-1 h-1 mr-1"
+                    :class="{
+                      'bg-green-500': post.data.published,
+                      'bg-gray-500': !post.data.published,
+                    }"
+                  ></div>
                   {{ post.data.published ? $t('published') : $t('draft') }}
                 </div>
                 <div class="flex items-center">
-                  <i class="ri-calendar-line mr-1"></i> {{ $moment(post.data.date).format('YYYY-MM-DD') }}
+                  <i class="ri-calendar-line mr-1"></i>
+                  {{ $moment(post.data.date).format('YYYY-MM-DD') }}
                 </div>
-                <div class="flex-1 flex flex-wrap items-center ml-2" v-if="(post.data.tags || []).length > 0">
+                <div
+                  class="flex-1 flex flex-wrap items-center ml-2"
+                  v-if="(post.data.tags || []).length > 0"
+                >
                   <i class="ri-price-tag-3-line"></i>
                   <div v-for="(tag, index) in post.data.tags" :key="index">
-                    <div class="text-xs ml-1 flex" v-if="index < 2">
+                    <div class="text-xs ml-1 flex" v-if="Number(index) < 2">
                       {{ tag }}
                     </div>
                   </div>
@@ -65,13 +112,24 @@
             </div>
           </div>
 
-          <img alt="" v-if="post.data.feature" :src="$localURL(post.data.feature)" class="feature-img" />
+          <img
+            alt=""
+            v-if="post.data.feature"
+            :src="$localURL(post.data.feature)"
+            class="feature-img"
+          />
 
           <div class="absolute right-0 top-0 -mt-px -mr-px flex">
-            <div v-if="post.data.hideInList" class="text-xs flex items-center px-2 rounded-b rounded-br-none bg-gray-800 text-white">
+            <div
+              v-if="post.data.hideInList"
+              class="text-xs flex items-center px-2 rounded-b rounded-br-none bg-gray-800 text-white"
+            >
               HIDE
             </div>
-            <div v-if="post.data.isTop" class="ml-2 text-xs flex items-center px-2 rounded-b rounded-br-none bg-yellow-400 text-gray-900">
+            <div
+              v-if="post.data.isTop"
+              class="ml-2 text-xs flex items-center px-2 rounded-b rounded-br-none bg-yellow-400 text-gray-900"
+            >
               TOP
             </div>
           </div>
@@ -79,7 +137,7 @@
       </div>
       <div class="pagination-container py-2" v-if="postList.length > pageSize">
         <a-pagination
-          v-model="currentPage"
+          v-model:current="currentPage"
           :pageSize="pageSize"
           :total="postList.length"
           @change="handlePageChanged"
@@ -100,143 +158,159 @@
 </template>
 
 <script lang="ts">
-import { ipcRenderer, IpcRendererEvent } from '@/helpers/renderer-bridge'
-import { Vue, Component, Watch } from 'vue-property-decorator'
-import { State } from 'vuex-class'
-import { FadeTransition } from 'vue2-transitions'
-import { IPost } from '../../interfaces/post'
-import ArticleUpdate from './ArticleUpdate.vue'
-import ga from '../../helpers/analytics'
+import { defineComponent, markRaw, type PropType } from 'vue'
 
-@Component({
+import { ipcRenderer, IpcRendererEvent } from '@/helpers/renderer-bridge'
+
+import FadeTransition from '@/components/FadeTransition.vue'
+
+import { IPost } from '../../interfaces/post'
+
+import ArticleUpdate from './ArticleUpdate.vue'
+
+import ga from '../../helpers/analytics'
+export default defineComponent({
+  name: 'Articles',
   components: {
     ArticleUpdate,
     FadeTransition,
   },
-})
-export default class Articles extends Vue {
-  activateControl(event: KeyboardEvent) {
-    if (event.repeat) return
-    const target = event.currentTarget
-    if (target instanceof HTMLElement) target.click()
-  }
-
-  @State('site') site!: any
-
-  articleUpdateVisible = false
-
-  currentArticleFileName = ''
-
-  selectedPost: any = []
-
-  keyword = ''
-
-  searchInputVisible = false
-
-  currentPage = 1
-
-  pageSize = 20
-
-  handleSearchInputBlur() {
-    if (!this.keyword) {
-      this.searchInputVisible = false
+  data() {
+    const articleUpdateVisible = false
+    const currentArticleFileName = ''
+    const selectedPost = [] as any
+    const keyword = ''
+    const searchInputVisible = false
+    const currentPage = 1
+    const pageSize = 20
+    return {
+      articleUpdateVisible,
+      currentArticleFileName,
+      selectedPost,
+      keyword,
+      searchInputVisible,
+      currentPage,
+      pageSize,
     }
-  }
+  },
+  computed: {
+    site(): any {
+      return this.$site
+    },
+    postList(): any[] {
+      return this.site.posts.filter((item: IPost) =>
+        item.data.title.toLowerCase().includes(this.keyword.toLowerCase()),
+      )
+    },
+    currentPostList(): any[] {
+      return this.postList.slice(
+        (this.currentPage - 1) * this.pageSize,
+        this.currentPage * this.pageSize,
+      )
+    },
+  },
+  methods: {
+    activateControl(event: KeyboardEvent): any {
+      if (event.repeat) return
+      const target = event.currentTarget
+      if (target instanceof HTMLElement) target.click()
+    },
+    handleSearchInputBlur(): any {
+      if (!this.keyword) {
+        this.searchInputVisible = false
+      }
+    },
+    onSelectChange(post: any): any {
+      const foundIndex = this.selectedPost.findIndex(
+        (item: any) => item === post,
+      )
+      if (foundIndex !== -1) {
+        this.selectedPost.splice(foundIndex, 1)
+      } else {
+        this.selectedPost.push(post)
+      }
+    },
+    handlePageChanged(page: number): any {
+      this.currentPage = page
+    },
+    close(): any {
+      this.articleUpdateVisible = false
+      this.currentArticleFileName = ''
+    },
+    newArticle(): any {
+      this.articleUpdateVisible = true
+      this.currentArticleFileName = ''
 
-  get postList() {
-    return this.site.posts.filter((item: IPost) => item.data.title.toLowerCase().includes(this.keyword.toLowerCase()))
-  }
+      ga.event('Post', 'Post - new', { evLabel: this.site.setting.domain })
+    },
+    editPost(post: IPost): any {
+      this.articleUpdateVisible = true
+      this.currentArticleFileName = post.fileName
+    },
+    async deletePost(post: IPost): Promise<any> {
+      this.$confirm({
+        title: `${this.$t('warning')}`,
+        content: `${this.$t('deleteWarning')}`,
+        okText: 'Yes',
+        okType: 'danger',
+        cancelText: 'No',
+        onOk: () => {
+          ipcRenderer.send('app-post-delete', post)
+          ipcRenderer.once(
+            'app-post-deleted',
+            (event: IpcRendererEvent, data: any) => {
+              if (data) {
+                this.$message.success(String(this.$t('articleDelete')))
+                this.$bus.$emit('site-reload')
+              }
+            },
+          )
+        },
+      })
+    },
+    async deleteSelectedPosts(): Promise<any> {
+      this.$confirm({
+        title: `${this.$t('warning')}`,
+        content: `${this.$t('deleteWarning')}`,
+        okText: 'Yes',
+        okType: 'danger',
+        cancelText: 'No',
+        onOk: () => {
+          ipcRenderer.send('app-post-list-delete', this.selectedPost)
+          ipcRenderer.once(
+            'app-post-list-deleted',
+            (event: IpcRendererEvent, data: any) => {
+              console.log(data)
+              if (data) {
+                this.$bus.$emit('snackbar-display', this.$t('articleDelete'))
+                this.$bus.$emit('site-reload')
 
-  get currentPostList() {
-    return this.postList.slice((this.currentPage - 1) * this.pageSize, this.currentPage * this.pageSize)
-  }
+                ga.event('Post', 'Post - delete', {
+                  evLabel: this.site.setting.domain,
+                  evValue: this.selectedPost.length,
+                })
 
-  onSelectChange(post: any) {
-    const foundIndex = this.selectedPost.findIndex((item: any) => item === post)
-    if (foundIndex !== -1) {
-      this.selectedPost.splice(foundIndex, 1)
-    } else {
-      this.selectedPost.push(post)
-    }
-  }
-
-  handlePageChanged(page: number) {
-    this.currentPage = page
-  }
-
-  mounted() {
+                this.selectedPost = []
+              }
+            },
+          )
+        },
+      })
+    },
+    onSearch(val: string): any {
+      this.keyword = val
+    },
+    handleKeywordChange(val: string): any {
+      this.currentPage = 1
+    },
+  },
+  watch: {
+    keyword: [{ handler: 'handleKeywordChange' }],
+  },
+  mounted(): any {
     this.$bus.$emit('site-reload')
-  }
-
-  close() {
-    this.articleUpdateVisible = false
-    this.currentArticleFileName = ''
-  }
-
-  newArticle() {
-    this.articleUpdateVisible = true
-    this.currentArticleFileName = ''
-
-    ga.event('Post', 'Post - new', { evLabel: this.site.setting.domain })
-  }
-
-  editPost(post: IPost) {
-    this.articleUpdateVisible = true
-    this.currentArticleFileName = post.fileName
-  }
-
-  async deletePost(post: IPost) {
-    this.$confirm({
-      title: `${this.$t('warning')}`,
-      content: `${this.$t('deleteWarning')}`,
-      okText: 'Yes',
-      okType: 'danger',
-      cancelText: 'No',
-      onOk: () => {
-        ipcRenderer.send('app-post-delete', post)
-        ipcRenderer.once('app-post-deleted', (event: IpcRendererEvent, data: any) => {
-          if (data) {
-            this.$message.success(String(this.$t('articleDelete')))
-            this.$bus.$emit('site-reload')
-          }
-        })
-      },
-    })
-  }
-
-  async deleteSelectedPosts() {
-    this.$confirm({
-      title: `${this.$t('warning')}`,
-      content: `${this.$t('deleteWarning')}`,
-      okText: 'Yes',
-      okType: 'danger',
-      cancelText: 'No',
-      onOk: () => {
-        ipcRenderer.send('app-post-list-delete', this.selectedPost)
-        ipcRenderer.once('app-post-list-deleted', (event: IpcRendererEvent, data: any) => {
-          console.log(data)
-          if (data) {
-            this.$bus.$emit('snackbar-display', this.$t('articleDelete'))
-            this.$bus.$emit('site-reload')
-
-            ga.event('Post', 'Post - delete', { evLabel: this.site.setting.domain, evValue: this.selectedPost.length })
-
-            this.selectedPost = []
-          }
-        })
-      },
-    })
-  }
-
-  onSearch(val: string) {
-    this.keyword = val
-  }
-
-  @Watch('keyword')
-  handleKeywordChange(val: string) {
-    this.currentPage = 1
-  }
-}
+  },
+})
 </script>
 
 <style lang="less" scoped>

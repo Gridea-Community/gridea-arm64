@@ -1,0 +1,5834 @@
+[
+  {
+    "text": "Hello World",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "hello-world"
+  },
+  {
+    "text": "Hello World",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Hello-World"
+  },
+  {
+    "text": "Hello World",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "hello-world"
+  },
+  {
+    "text": "Hello World",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "hello-world"
+  },
+  {
+    "text": "中文 标题",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "zhong-wen-biao-ti"
+  },
+  {
+    "text": "中文 标题",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Zhong-Wen-Biao-Ti"
+  },
+  {
+    "text": "中文 标题",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "zhong-wen-biao-ti"
+  },
+  {
+    "text": "中文 标题",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "zhong-wen-biao-ti"
+  },
+  {
+    "text": "繁體中文 香港 臺灣",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "fan-ti-zhong-wen-xiang-gang-tai-wan"
+  },
+  {
+    "text": "繁體中文 香港 臺灣",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Fan-Ti-Zhong-Wen-Xiang-Gang-Tai-Wan"
+  },
+  {
+    "text": "繁體中文 香港 臺灣",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "fan-ti-zhong-wen-xiang-gang-tai-wan"
+  },
+  {
+    "text": "繁體中文 香港 臺灣",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "fan-ti-zhong-wen-xiang-gang-tai-wan"
+  },
+  {
+    "text": "日本語のタイトル",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ri-ben-yu-notaitoru"
+  },
+  {
+    "text": "日本語のタイトル",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ri-Ben-Yu-notaitoru"
+  },
+  {
+    "text": "日本語のタイトル",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ri-ben-yu-notaitoru"
+  },
+  {
+    "text": "日本語のタイトル",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ri-ben-yu-notaitoru"
+  },
+  {
+    "text": "Русский текст",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "russkiy-tekst"
+  },
+  {
+    "text": "Русский текст",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Russkiy-tekst"
+  },
+  {
+    "text": "Русский текст",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "russkiy-tekst"
+  },
+  {
+    "text": "Русский текст",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "russkiy-tekst"
+  },
+  {
+    "text": "Français déjà vu",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "francais-deja-vu"
+  },
+  {
+    "text": "Français déjà vu",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Francais-deja-vu"
+  },
+  {
+    "text": "Français déjà vu",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "francais-deja-vu"
+  },
+  {
+    "text": "Français déjà vu",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "francais-deja-vu"
+  },
+  {
+    "text": "a.b_c~d",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab_c~d"
+  },
+  {
+    "text": "a.b_c~d",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "a.b_c~d"
+  },
+  {
+    "text": "a.b_c~d",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "a.b_c~d"
+  },
+  {
+    "text": "a.b_c~d",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "a.b_c~d"
+  },
+  {
+    "text": "a && b || c w/ d <3",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "a-and-b-or-c-with-d-love"
+  },
+  {
+    "text": "a && b || c w/ d <3",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "a-and-b-or-c-with-d-love"
+  },
+  {
+    "text": "a && b || c w/ d <3",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "a-and-b-or-c-with-d-love"
+  },
+  {
+    "text": "a && b || c w/ d <3",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "a-and-b-or-c-with-d-love"
+  },
+  {
+    "text": "a & b $ c % d",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "a-and-b-dollar-c-d"
+  },
+  {
+    "text": "a & b $ c % d",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "a-and-b-dollar-c-d"
+  },
+  {
+    "text": "a & b $ c % d",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "a-and-b-dollar-c-d"
+  },
+  {
+    "text": "a & b $ c % d",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "a-and-b-dollar-c-d"
+  },
+  {
+    "text": "😀",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": ""
+  },
+  {
+    "text": "😀",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": ""
+  },
+  {
+    "text": "😀",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": ""
+  },
+  {
+    "text": "😀",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": ""
+  },
+  {
+    "text": "  -Hello--World-  ",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "-hello-world-"
+  },
+  {
+    "text": "  -Hello--World-  ",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "-Hello-World-"
+  },
+  {
+    "text": "  -Hello--World-  ",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "-hello-world-"
+  },
+  {
+    "text": "  -Hello--World-  ",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "-hello-world-"
+  },
+  {
+    "text": "",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": ""
+  },
+  {
+    "text": "",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": ""
+  },
+  {
+    "text": "",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": ""
+  },
+  {
+    "text": "",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": ""
+  },
+  {
+    "text": "---",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "-"
+  },
+  {
+    "text": "---",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "-"
+  },
+  {
+    "text": "---",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "-"
+  },
+  {
+    "text": "---",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "-"
+  },
+  {
+    "text": "..",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": ""
+  },
+  {
+    "text": "..",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": ".."
+  },
+  {
+    "text": "..",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": ".."
+  },
+  {
+    "text": "..",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": ".."
+  },
+  {
+    "text": "foo/bar\\baz",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "foobarbaz"
+  },
+  {
+    "text": "foo/bar\\baz",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "foobarbaz"
+  },
+  {
+    "text": "foo/bar\\baz",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "foobarbaz"
+  },
+  {
+    "text": "foo/bar\\baz",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "foobarbaz"
+  },
+  {
+    "text": "C++ C# .NET",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "c-c-net"
+  },
+  {
+    "text": "C++ C# .NET",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "C-C-.NET"
+  },
+  {
+    "text": "C++ C# .NET",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "c-c-.net"
+  },
+  {
+    "text": "C++ C# .NET",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "c-c-.net"
+  },
+  {
+    "text": "Æ Ø ß € £ ¥ © ® ™",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ae-o-ss-eu-ps-y-c-r-tm"
+  },
+  {
+    "text": "Æ Ø ß € £ ¥ © ® ™",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AE-O-ss-EU-PS-Y-c-r-tm"
+  },
+  {
+    "text": "Æ Ø ß € £ ¥ © ® ™",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ae-o-ss-eu-ps-y-c-r-tm"
+  },
+  {
+    "text": "Æ Ø ß € £ ¥ © ® ™",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ae-o-ss-eu-ps-y-c-r-tm"
+  },
+  {
+    "text": "A B",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "a-b"
+  },
+  {
+    "text": "A B",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "A-B"
+  },
+  {
+    "text": "A B",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "a-b"
+  },
+  {
+    "text": "A B",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "a-b"
+  },
+  {
+    "text": "test?query=one#part",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "testqueryonepart"
+  },
+  {
+    "text": "test?query=one#part",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "testqueryonepart"
+  },
+  {
+    "text": "test?query=one#part",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "testqueryonepart"
+  },
+  {
+    "text": "test?query=one#part",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "testqueryonepart"
+  },
+  {
+    "text": "Ab CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab-CD"
+  },
+  {
+    "text": "Ab CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab!CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab!CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab!CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab!CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab\"CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab\"CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab\"CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab\"CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab#CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab#CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab#CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab#CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab$CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abdollarcd"
+  },
+  {
+    "text": "Ab$CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbdollarCD"
+  },
+  {
+    "text": "Ab$CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abdollarcd"
+  },
+  {
+    "text": "Ab$CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abdollarcd"
+  },
+  {
+    "text": "Ab%CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab%CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab%CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab%CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab&CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abandcd"
+  },
+  {
+    "text": "Ab&CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbandCD"
+  },
+  {
+    "text": "Ab&CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abandcd"
+  },
+  {
+    "text": "Ab&CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abandcd"
+  },
+  {
+    "text": "Ab'CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab'CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab'CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab'CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab(CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab(CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab(CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab(CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab)CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab)CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab)CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab)CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab*CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab*CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab*CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab*CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab+CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab+CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab+CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab+CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab,CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab,CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab,CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab,CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab-CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab-CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab-CD"
+  },
+  {
+    "text": "Ab-CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab-CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab.CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab.CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab.CD"
+  },
+  {
+    "text": "Ab.CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab.cd"
+  },
+  {
+    "text": "Ab.CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab.cd"
+  },
+  {
+    "text": "Ab/CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab/CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab/CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab/CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab0CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab0cd"
+  },
+  {
+    "text": "Ab0CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab0CD"
+  },
+  {
+    "text": "Ab0CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab0cd"
+  },
+  {
+    "text": "Ab0CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab0cd"
+  },
+  {
+    "text": "Ab1CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab1cd"
+  },
+  {
+    "text": "Ab1CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab1CD"
+  },
+  {
+    "text": "Ab1CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab1cd"
+  },
+  {
+    "text": "Ab1CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab1cd"
+  },
+  {
+    "text": "Ab2CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab2cd"
+  },
+  {
+    "text": "Ab2CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab2CD"
+  },
+  {
+    "text": "Ab2CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab2cd"
+  },
+  {
+    "text": "Ab2CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab2cd"
+  },
+  {
+    "text": "Ab3CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab3cd"
+  },
+  {
+    "text": "Ab3CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab3CD"
+  },
+  {
+    "text": "Ab3CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab3cd"
+  },
+  {
+    "text": "Ab3CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab3cd"
+  },
+  {
+    "text": "Ab4CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab4cd"
+  },
+  {
+    "text": "Ab4CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab4CD"
+  },
+  {
+    "text": "Ab4CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab4cd"
+  },
+  {
+    "text": "Ab4CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab4cd"
+  },
+  {
+    "text": "Ab5CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab5cd"
+  },
+  {
+    "text": "Ab5CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab5CD"
+  },
+  {
+    "text": "Ab5CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab5cd"
+  },
+  {
+    "text": "Ab5CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab5cd"
+  },
+  {
+    "text": "Ab6CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab6cd"
+  },
+  {
+    "text": "Ab6CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab6CD"
+  },
+  {
+    "text": "Ab6CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab6cd"
+  },
+  {
+    "text": "Ab6CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab6cd"
+  },
+  {
+    "text": "Ab7CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab7cd"
+  },
+  {
+    "text": "Ab7CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab7CD"
+  },
+  {
+    "text": "Ab7CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab7cd"
+  },
+  {
+    "text": "Ab7CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab7cd"
+  },
+  {
+    "text": "Ab8CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab8cd"
+  },
+  {
+    "text": "Ab8CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab8CD"
+  },
+  {
+    "text": "Ab8CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab8cd"
+  },
+  {
+    "text": "Ab8CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab8cd"
+  },
+  {
+    "text": "Ab9CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab9cd"
+  },
+  {
+    "text": "Ab9CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab9CD"
+  },
+  {
+    "text": "Ab9CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab9cd"
+  },
+  {
+    "text": "Ab9CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab9cd"
+  },
+  {
+    "text": "Ab:CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab:CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab:CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab:CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab;CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab;CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab;CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab;CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab<CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ablesscd"
+  },
+  {
+    "text": "Ab<CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AblessCD"
+  },
+  {
+    "text": "Ab<CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ablesscd"
+  },
+  {
+    "text": "Ab<CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ablesscd"
+  },
+  {
+    "text": "Ab=CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab=CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab=CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab=CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab>CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abgreatercd"
+  },
+  {
+    "text": "Ab>CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbgreaterCD"
+  },
+  {
+    "text": "Ab>CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abgreatercd"
+  },
+  {
+    "text": "Ab>CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abgreatercd"
+  },
+  {
+    "text": "Ab?CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab?CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab?CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab?CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab@CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab@CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab@CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab@CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbACD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbACD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbACD"
+  },
+  {
+    "text": "AbACD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbACD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbBCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abbcd"
+  },
+  {
+    "text": "AbBCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbBCD"
+  },
+  {
+    "text": "AbBCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abbcd"
+  },
+  {
+    "text": "AbBCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abbcd"
+  },
+  {
+    "text": "AbCCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "AbCCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCCD"
+  },
+  {
+    "text": "AbCCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "AbCCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abccd"
+  },
+  {
+    "text": "AbDCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbDCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbDCD"
+  },
+  {
+    "text": "AbDCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbDCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbECD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbECD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbECD"
+  },
+  {
+    "text": "AbECD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbECD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abecd"
+  },
+  {
+    "text": "AbFCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abfcd"
+  },
+  {
+    "text": "AbFCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbFCD"
+  },
+  {
+    "text": "AbFCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abfcd"
+  },
+  {
+    "text": "AbFCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abfcd"
+  },
+  {
+    "text": "AbGCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abgcd"
+  },
+  {
+    "text": "AbGCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbGCD"
+  },
+  {
+    "text": "AbGCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abgcd"
+  },
+  {
+    "text": "AbGCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abgcd"
+  },
+  {
+    "text": "AbHCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abhcd"
+  },
+  {
+    "text": "AbHCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbHCD"
+  },
+  {
+    "text": "AbHCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abhcd"
+  },
+  {
+    "text": "AbHCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abhcd"
+  },
+  {
+    "text": "AbICD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbICD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbICD"
+  },
+  {
+    "text": "AbICD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbICD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abicd"
+  },
+  {
+    "text": "AbJCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abjcd"
+  },
+  {
+    "text": "AbJCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbJCD"
+  },
+  {
+    "text": "AbJCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abjcd"
+  },
+  {
+    "text": "AbJCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abjcd"
+  },
+  {
+    "text": "AbKCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abkcd"
+  },
+  {
+    "text": "AbKCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbKCD"
+  },
+  {
+    "text": "AbKCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abkcd"
+  },
+  {
+    "text": "AbKCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abkcd"
+  },
+  {
+    "text": "AbLCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ablcd"
+  },
+  {
+    "text": "AbLCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbLCD"
+  },
+  {
+    "text": "AbLCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ablcd"
+  },
+  {
+    "text": "AbLCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ablcd"
+  },
+  {
+    "text": "AbMCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abmcd"
+  },
+  {
+    "text": "AbMCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbMCD"
+  },
+  {
+    "text": "AbMCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abmcd"
+  },
+  {
+    "text": "AbMCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abmcd"
+  },
+  {
+    "text": "AbNCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abncd"
+  },
+  {
+    "text": "AbNCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbNCD"
+  },
+  {
+    "text": "AbNCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abncd"
+  },
+  {
+    "text": "AbNCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abncd"
+  },
+  {
+    "text": "AbOCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbOCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbOCD"
+  },
+  {
+    "text": "AbOCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbOCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbPCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abpcd"
+  },
+  {
+    "text": "AbPCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbPCD"
+  },
+  {
+    "text": "AbPCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abpcd"
+  },
+  {
+    "text": "AbPCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abpcd"
+  },
+  {
+    "text": "AbQCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abqcd"
+  },
+  {
+    "text": "AbQCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbQCD"
+  },
+  {
+    "text": "AbQCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abqcd"
+  },
+  {
+    "text": "AbQCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abqcd"
+  },
+  {
+    "text": "AbRCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abrcd"
+  },
+  {
+    "text": "AbRCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbRCD"
+  },
+  {
+    "text": "AbRCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abrcd"
+  },
+  {
+    "text": "AbRCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abrcd"
+  },
+  {
+    "text": "AbSCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abscd"
+  },
+  {
+    "text": "AbSCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbSCD"
+  },
+  {
+    "text": "AbSCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abscd"
+  },
+  {
+    "text": "AbSCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abscd"
+  },
+  {
+    "text": "AbTCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abtcd"
+  },
+  {
+    "text": "AbTCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbTCD"
+  },
+  {
+    "text": "AbTCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abtcd"
+  },
+  {
+    "text": "AbTCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abtcd"
+  },
+  {
+    "text": "AbUCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbUCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbUCD"
+  },
+  {
+    "text": "AbUCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbUCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "AbVCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abvcd"
+  },
+  {
+    "text": "AbVCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbVCD"
+  },
+  {
+    "text": "AbVCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abvcd"
+  },
+  {
+    "text": "AbVCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abvcd"
+  },
+  {
+    "text": "AbWCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abwcd"
+  },
+  {
+    "text": "AbWCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbWCD"
+  },
+  {
+    "text": "AbWCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abwcd"
+  },
+  {
+    "text": "AbWCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abwcd"
+  },
+  {
+    "text": "AbXCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abxcd"
+  },
+  {
+    "text": "AbXCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbXCD"
+  },
+  {
+    "text": "AbXCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abxcd"
+  },
+  {
+    "text": "AbXCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abxcd"
+  },
+  {
+    "text": "AbYCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "AbYCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbYCD"
+  },
+  {
+    "text": "AbYCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "AbYCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abycd"
+  },
+  {
+    "text": "AbZCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abzcd"
+  },
+  {
+    "text": "AbZCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbZCD"
+  },
+  {
+    "text": "AbZCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abzcd"
+  },
+  {
+    "text": "AbZCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abzcd"
+  },
+  {
+    "text": "Ab[CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab[CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab[CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab[CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab\\CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab\\CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab\\CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab\\CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab]CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab]CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab]CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab]CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab^CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab^CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab^CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab^CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab_CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab_cd"
+  },
+  {
+    "text": "Ab_CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab_CD"
+  },
+  {
+    "text": "Ab_CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab_cd"
+  },
+  {
+    "text": "Ab_CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab_cd"
+  },
+  {
+    "text": "Ab`CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab`CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab`CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab`CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbaCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbaCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbaCD"
+  },
+  {
+    "text": "AbaCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbaCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abbcd"
+  },
+  {
+    "text": "AbbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbbCD"
+  },
+  {
+    "text": "AbbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abbcd"
+  },
+  {
+    "text": "AbbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abbcd"
+  },
+  {
+    "text": "AbcCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "AbcCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbcCD"
+  },
+  {
+    "text": "AbcCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "AbcCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abccd"
+  },
+  {
+    "text": "AbdCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbdCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbdCD"
+  },
+  {
+    "text": "AbdCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbdCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbeCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbeCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbeCD"
+  },
+  {
+    "text": "AbeCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbeCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abecd"
+  },
+  {
+    "text": "AbfCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abfcd"
+  },
+  {
+    "text": "AbfCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbfCD"
+  },
+  {
+    "text": "AbfCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abfcd"
+  },
+  {
+    "text": "AbfCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abfcd"
+  },
+  {
+    "text": "AbgCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abgcd"
+  },
+  {
+    "text": "AbgCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbgCD"
+  },
+  {
+    "text": "AbgCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abgcd"
+  },
+  {
+    "text": "AbgCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abgcd"
+  },
+  {
+    "text": "AbhCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abhcd"
+  },
+  {
+    "text": "AbhCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbhCD"
+  },
+  {
+    "text": "AbhCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abhcd"
+  },
+  {
+    "text": "AbhCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abhcd"
+  },
+  {
+    "text": "AbiCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbiCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbiCD"
+  },
+  {
+    "text": "AbiCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbiCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abicd"
+  },
+  {
+    "text": "AbjCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abjcd"
+  },
+  {
+    "text": "AbjCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbjCD"
+  },
+  {
+    "text": "AbjCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abjcd"
+  },
+  {
+    "text": "AbjCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abjcd"
+  },
+  {
+    "text": "AbkCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abkcd"
+  },
+  {
+    "text": "AbkCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbkCD"
+  },
+  {
+    "text": "AbkCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abkcd"
+  },
+  {
+    "text": "AbkCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abkcd"
+  },
+  {
+    "text": "AblCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ablcd"
+  },
+  {
+    "text": "AblCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AblCD"
+  },
+  {
+    "text": "AblCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ablcd"
+  },
+  {
+    "text": "AblCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ablcd"
+  },
+  {
+    "text": "AbmCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abmcd"
+  },
+  {
+    "text": "AbmCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbmCD"
+  },
+  {
+    "text": "AbmCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abmcd"
+  },
+  {
+    "text": "AbmCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abmcd"
+  },
+  {
+    "text": "AbnCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abncd"
+  },
+  {
+    "text": "AbnCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbnCD"
+  },
+  {
+    "text": "AbnCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abncd"
+  },
+  {
+    "text": "AbnCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abncd"
+  },
+  {
+    "text": "AboCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AboCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AboCD"
+  },
+  {
+    "text": "AboCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AboCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbpCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abpcd"
+  },
+  {
+    "text": "AbpCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbpCD"
+  },
+  {
+    "text": "AbpCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abpcd"
+  },
+  {
+    "text": "AbpCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abpcd"
+  },
+  {
+    "text": "AbqCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abqcd"
+  },
+  {
+    "text": "AbqCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbqCD"
+  },
+  {
+    "text": "AbqCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abqcd"
+  },
+  {
+    "text": "AbqCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abqcd"
+  },
+  {
+    "text": "AbrCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abrcd"
+  },
+  {
+    "text": "AbrCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbrCD"
+  },
+  {
+    "text": "AbrCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abrcd"
+  },
+  {
+    "text": "AbrCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abrcd"
+  },
+  {
+    "text": "AbsCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abscd"
+  },
+  {
+    "text": "AbsCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbsCD"
+  },
+  {
+    "text": "AbsCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abscd"
+  },
+  {
+    "text": "AbsCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abscd"
+  },
+  {
+    "text": "AbtCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abtcd"
+  },
+  {
+    "text": "AbtCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbtCD"
+  },
+  {
+    "text": "AbtCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abtcd"
+  },
+  {
+    "text": "AbtCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abtcd"
+  },
+  {
+    "text": "AbuCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbuCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbuCD"
+  },
+  {
+    "text": "AbuCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbuCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "AbvCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abvcd"
+  },
+  {
+    "text": "AbvCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbvCD"
+  },
+  {
+    "text": "AbvCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abvcd"
+  },
+  {
+    "text": "AbvCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abvcd"
+  },
+  {
+    "text": "AbwCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abwcd"
+  },
+  {
+    "text": "AbwCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbwCD"
+  },
+  {
+    "text": "AbwCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abwcd"
+  },
+  {
+    "text": "AbwCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abwcd"
+  },
+  {
+    "text": "AbxCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abxcd"
+  },
+  {
+    "text": "AbxCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbxCD"
+  },
+  {
+    "text": "AbxCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abxcd"
+  },
+  {
+    "text": "AbxCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abxcd"
+  },
+  {
+    "text": "AbyCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "AbyCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbyCD"
+  },
+  {
+    "text": "AbyCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "AbyCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abycd"
+  },
+  {
+    "text": "AbzCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abzcd"
+  },
+  {
+    "text": "AbzCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbzCD"
+  },
+  {
+    "text": "AbzCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abzcd"
+  },
+  {
+    "text": "AbzCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abzcd"
+  },
+  {
+    "text": "Ab{CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab{CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab{CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab{CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab|CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "aborcd"
+  },
+  {
+    "text": "Ab|CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AborCD"
+  },
+  {
+    "text": "Ab|CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "aborcd"
+  },
+  {
+    "text": "Ab|CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "aborcd"
+  },
+  {
+    "text": "Ab}CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab}CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab}CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab}CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab~CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab~cd"
+  },
+  {
+    "text": "Ab~CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab~CD"
+  },
+  {
+    "text": "Ab~CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab~cd"
+  },
+  {
+    "text": "Ab~CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab~cd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "AbCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab-CD"
+  },
+  {
+    "text": "Ab CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab¡CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¡CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab¡CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¡CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¢CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "Ab¢CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCCD"
+  },
+  {
+    "text": "Ab¢CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "Ab¢CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abccd"
+  },
+  {
+    "text": "Ab£CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abpscd"
+  },
+  {
+    "text": "Ab£CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbPSCD"
+  },
+  {
+    "text": "Ab£CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abpscd"
+  },
+  {
+    "text": "Ab£CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abpscd"
+  },
+  {
+    "text": "Ab¤CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abdollarcd"
+  },
+  {
+    "text": "Ab¤CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbdollarCD"
+  },
+  {
+    "text": "Ab¤CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abdollarcd"
+  },
+  {
+    "text": "Ab¤CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abdollarcd"
+  },
+  {
+    "text": "Ab¥CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "Ab¥CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbYCD"
+  },
+  {
+    "text": "Ab¥CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "Ab¥CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abycd"
+  },
+  {
+    "text": "Ab¦CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "aborcd"
+  },
+  {
+    "text": "Ab¦CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AborCD"
+  },
+  {
+    "text": "Ab¦CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "aborcd"
+  },
+  {
+    "text": "Ab¦CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "aborcd"
+  },
+  {
+    "text": "Ab§CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "absscd"
+  },
+  {
+    "text": "Ab§CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbSSCD"
+  },
+  {
+    "text": "Ab§CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "absscd"
+  },
+  {
+    "text": "Ab§CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "absscd"
+  },
+  {
+    "text": "Ab¨CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¨CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab¨CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¨CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab©CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "Ab©CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbcCD"
+  },
+  {
+    "text": "Ab©CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "Ab©CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abccd"
+  },
+  {
+    "text": "AbªCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbªCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbaCD"
+  },
+  {
+    "text": "AbªCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbªCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "Ab«CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ablesslesscd"
+  },
+  {
+    "text": "Ab«CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AblesslessCD"
+  },
+  {
+    "text": "Ab«CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ablesslesscd"
+  },
+  {
+    "text": "Ab«CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ablesslesscd"
+  },
+  {
+    "text": "Ab¬CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¬CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab¬CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¬CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab­CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab­CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab­CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab­CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab®CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abrcd"
+  },
+  {
+    "text": "Ab®CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbrCD"
+  },
+  {
+    "text": "Ab®CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abrcd"
+  },
+  {
+    "text": "Ab®CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abrcd"
+  },
+  {
+    "text": "Ab¯CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab¯CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab-CD"
+  },
+  {
+    "text": "Ab¯CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab¯CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab°CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abdegcd"
+  },
+  {
+    "text": "Ab°CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbdegCD"
+  },
+  {
+    "text": "Ab°CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abdegcd"
+  },
+  {
+    "text": "Ab°CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abdegcd"
+  },
+  {
+    "text": "Ab±CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab±CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab-CD"
+  },
+  {
+    "text": "Ab±CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab±CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab-cd"
+  },
+  {
+    "text": "Ab²CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab2cd"
+  },
+  {
+    "text": "Ab²CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab2CD"
+  },
+  {
+    "text": "Ab²CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab2cd"
+  },
+  {
+    "text": "Ab²CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab2cd"
+  },
+  {
+    "text": "Ab³CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab3cd"
+  },
+  {
+    "text": "Ab³CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab3CD"
+  },
+  {
+    "text": "Ab³CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab3cd"
+  },
+  {
+    "text": "Ab³CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab3cd"
+  },
+  {
+    "text": "Ab´CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab´CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab´CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab´CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbµCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbµCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbuCD"
+  },
+  {
+    "text": "AbµCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbµCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "Ab¶CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abpcd"
+  },
+  {
+    "text": "Ab¶CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbPCD"
+  },
+  {
+    "text": "Ab¶CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abpcd"
+  },
+  {
+    "text": "Ab¶CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abpcd"
+  },
+  {
+    "text": "Ab·CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab·CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab·CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab·CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¸CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¸CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab¸CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¸CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¹CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab1cd"
+  },
+  {
+    "text": "Ab¹CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab1CD"
+  },
+  {
+    "text": "Ab¹CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab1cd"
+  },
+  {
+    "text": "Ab¹CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab1cd"
+  },
+  {
+    "text": "AbºCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbºCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AboCD"
+  },
+  {
+    "text": "AbºCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbºCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "Ab»CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abgreatergreatercd"
+  },
+  {
+    "text": "Ab»CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbgreatergreaterCD"
+  },
+  {
+    "text": "Ab»CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abgreatergreatercd"
+  },
+  {
+    "text": "Ab»CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abgreatergreatercd"
+  },
+  {
+    "text": "Ab¼CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab14cd"
+  },
+  {
+    "text": "Ab¼CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab14CD"
+  },
+  {
+    "text": "Ab¼CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab14cd"
+  },
+  {
+    "text": "Ab¼CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab14cd"
+  },
+  {
+    "text": "Ab½CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab12cd"
+  },
+  {
+    "text": "Ab½CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab12CD"
+  },
+  {
+    "text": "Ab½CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab12cd"
+  },
+  {
+    "text": "Ab½CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab12cd"
+  },
+  {
+    "text": "Ab¾CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "ab34cd"
+  },
+  {
+    "text": "Ab¾CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "Ab34CD"
+  },
+  {
+    "text": "Ab¾CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "ab34cd"
+  },
+  {
+    "text": "Ab¾CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "ab34cd"
+  },
+  {
+    "text": "Ab¿CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¿CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab¿CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab¿CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbÀCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÀCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbACD"
+  },
+  {
+    "text": "AbÀCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÀCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÁCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÁCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbACD"
+  },
+  {
+    "text": "AbÁCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÁCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÂCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÂCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbACD"
+  },
+  {
+    "text": "AbÂCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÂCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÃCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÃCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbACD"
+  },
+  {
+    "text": "AbÃCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÃCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÄCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÄCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbACD"
+  },
+  {
+    "text": "AbÄCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÄCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÅCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÅCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbACD"
+  },
+  {
+    "text": "AbÅCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÅCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbÆCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abaecd"
+  },
+  {
+    "text": "AbÆCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbAECD"
+  },
+  {
+    "text": "AbÆCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abaecd"
+  },
+  {
+    "text": "AbÆCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abaecd"
+  },
+  {
+    "text": "AbÇCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "AbÇCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCCD"
+  },
+  {
+    "text": "AbÇCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "AbÇCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abccd"
+  },
+  {
+    "text": "AbÈCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbÈCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbECD"
+  },
+  {
+    "text": "AbÈCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbÈCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abecd"
+  },
+  {
+    "text": "AbÉCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbÉCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbECD"
+  },
+  {
+    "text": "AbÉCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbÉCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abecd"
+  },
+  {
+    "text": "AbÊCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbÊCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbECD"
+  },
+  {
+    "text": "AbÊCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbÊCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abecd"
+  },
+  {
+    "text": "AbËCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbËCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbECD"
+  },
+  {
+    "text": "AbËCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbËCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abecd"
+  },
+  {
+    "text": "AbÌCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÌCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbICD"
+  },
+  {
+    "text": "AbÌCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÌCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÍCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÍCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbICD"
+  },
+  {
+    "text": "AbÍCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÍCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÎCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÎCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbICD"
+  },
+  {
+    "text": "AbÎCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÎCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÏCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÏCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbICD"
+  },
+  {
+    "text": "AbÏCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÏCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abicd"
+  },
+  {
+    "text": "AbÐCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbÐCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbDCD"
+  },
+  {
+    "text": "AbÐCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbÐCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbÑCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abncd"
+  },
+  {
+    "text": "AbÑCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbNCD"
+  },
+  {
+    "text": "AbÑCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abncd"
+  },
+  {
+    "text": "AbÑCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abncd"
+  },
+  {
+    "text": "AbÒCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÒCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbOCD"
+  },
+  {
+    "text": "AbÒCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÒCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÓCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÓCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbOCD"
+  },
+  {
+    "text": "AbÓCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÓCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÔCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÔCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbOCD"
+  },
+  {
+    "text": "AbÔCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÔCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÕCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÕCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbOCD"
+  },
+  {
+    "text": "AbÕCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÕCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÖCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÖCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbOCD"
+  },
+  {
+    "text": "AbÖCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÖCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "Ab×CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abxcd"
+  },
+  {
+    "text": "Ab×CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbxCD"
+  },
+  {
+    "text": "Ab×CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abxcd"
+  },
+  {
+    "text": "Ab×CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abxcd"
+  },
+  {
+    "text": "AbØCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbØCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbOCD"
+  },
+  {
+    "text": "AbØCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbØCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbÙCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÙCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbUCD"
+  },
+  {
+    "text": "AbÙCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÙCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÚCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÚCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbUCD"
+  },
+  {
+    "text": "AbÚCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÚCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÛCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÛCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbUCD"
+  },
+  {
+    "text": "AbÛCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÛCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÜCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÜCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbUCD"
+  },
+  {
+    "text": "AbÜCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÜCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "AbÝCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "AbÝCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbYCD"
+  },
+  {
+    "text": "AbÝCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "AbÝCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abycd"
+  },
+  {
+    "text": "AbÞCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abthcd"
+  },
+  {
+    "text": "AbÞCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbThCD"
+  },
+  {
+    "text": "AbÞCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abthcd"
+  },
+  {
+    "text": "AbÞCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abthcd"
+  },
+  {
+    "text": "AbßCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "absscd"
+  },
+  {
+    "text": "AbßCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbssCD"
+  },
+  {
+    "text": "AbßCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "absscd"
+  },
+  {
+    "text": "AbßCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "absscd"
+  },
+  {
+    "text": "AbàCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbàCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbaCD"
+  },
+  {
+    "text": "AbàCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbàCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbáCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbáCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbaCD"
+  },
+  {
+    "text": "AbáCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbáCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbâCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbâCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbaCD"
+  },
+  {
+    "text": "AbâCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbâCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbãCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbãCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbaCD"
+  },
+  {
+    "text": "AbãCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbãCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbäCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbäCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbaCD"
+  },
+  {
+    "text": "AbäCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbäCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbåCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbåCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbaCD"
+  },
+  {
+    "text": "AbåCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abacd"
+  },
+  {
+    "text": "AbåCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abacd"
+  },
+  {
+    "text": "AbæCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abaecd"
+  },
+  {
+    "text": "AbæCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbaeCD"
+  },
+  {
+    "text": "AbæCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abaecd"
+  },
+  {
+    "text": "AbæCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abaecd"
+  },
+  {
+    "text": "AbçCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "AbçCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbcCD"
+  },
+  {
+    "text": "AbçCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abccd"
+  },
+  {
+    "text": "AbçCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abccd"
+  },
+  {
+    "text": "AbèCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbèCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbeCD"
+  },
+  {
+    "text": "AbèCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbèCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abecd"
+  },
+  {
+    "text": "AbéCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbéCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbeCD"
+  },
+  {
+    "text": "AbéCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbéCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abecd"
+  },
+  {
+    "text": "AbêCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbêCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbeCD"
+  },
+  {
+    "text": "AbêCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbêCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abecd"
+  },
+  {
+    "text": "AbëCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbëCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbeCD"
+  },
+  {
+    "text": "AbëCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abecd"
+  },
+  {
+    "text": "AbëCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abecd"
+  },
+  {
+    "text": "AbìCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbìCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbiCD"
+  },
+  {
+    "text": "AbìCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbìCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abicd"
+  },
+  {
+    "text": "AbíCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbíCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbiCD"
+  },
+  {
+    "text": "AbíCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbíCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abicd"
+  },
+  {
+    "text": "AbîCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbîCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbiCD"
+  },
+  {
+    "text": "AbîCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbîCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abicd"
+  },
+  {
+    "text": "AbïCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbïCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbiCD"
+  },
+  {
+    "text": "AbïCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abicd"
+  },
+  {
+    "text": "AbïCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abicd"
+  },
+  {
+    "text": "AbðCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbðCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbdCD"
+  },
+  {
+    "text": "AbðCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbðCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abdcd"
+  },
+  {
+    "text": "AbñCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abncd"
+  },
+  {
+    "text": "AbñCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbnCD"
+  },
+  {
+    "text": "AbñCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abncd"
+  },
+  {
+    "text": "AbñCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abncd"
+  },
+  {
+    "text": "AbòCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbòCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AboCD"
+  },
+  {
+    "text": "AbòCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbòCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbóCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbóCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AboCD"
+  },
+  {
+    "text": "AbóCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbóCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbôCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbôCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AboCD"
+  },
+  {
+    "text": "AbôCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbôCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbõCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbõCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AboCD"
+  },
+  {
+    "text": "AbõCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbõCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AböCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AböCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AboCD"
+  },
+  {
+    "text": "AböCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AböCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "Ab÷CD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab÷CD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbCD"
+  },
+  {
+    "text": "Ab÷CD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abcd"
+  },
+  {
+    "text": "Ab÷CD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abcd"
+  },
+  {
+    "text": "AbøCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbøCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AboCD"
+  },
+  {
+    "text": "AbøCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abocd"
+  },
+  {
+    "text": "AbøCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abocd"
+  },
+  {
+    "text": "AbùCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbùCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbuCD"
+  },
+  {
+    "text": "AbùCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbùCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "AbúCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbúCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbuCD"
+  },
+  {
+    "text": "AbúCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbúCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "AbûCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbûCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbuCD"
+  },
+  {
+    "text": "AbûCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbûCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "AbüCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbüCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbuCD"
+  },
+  {
+    "text": "AbüCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abucd"
+  },
+  {
+    "text": "AbüCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abucd"
+  },
+  {
+    "text": "AbýCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "AbýCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbyCD"
+  },
+  {
+    "text": "AbýCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "AbýCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abycd"
+  },
+  {
+    "text": "AbþCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abthcd"
+  },
+  {
+    "text": "AbþCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbthCD"
+  },
+  {
+    "text": "AbþCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abthcd"
+  },
+  {
+    "text": "AbþCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abthcd"
+  },
+  {
+    "text": "AbÿCD",
+    "filenameMode": false,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "AbÿCD",
+    "filenameMode": false,
+    "saveLowerChars": true,
+    "result": "AbyCD"
+  },
+  {
+    "text": "AbÿCD",
+    "filenameMode": true,
+    "saveLowerChars": false,
+    "result": "abycd"
+  },
+  {
+    "text": "AbÿCD",
+    "filenameMode": true,
+    "saveLowerChars": true,
+    "result": "abycd"
+  }
+]
