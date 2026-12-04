@@ -1,8 +1,37 @@
-# Source-release preparation
+# Release checklist
 
-Prepared 2026-11-03 from local preview baseline 0.9.3.8.
+Use this checklist for Gridea for ARM64 releases. Build from the intended release commit or branch, not from `master` by default. `master` and the published release tags can point to different code.
 
-## Verified locally
+## 1. Version and GitHub release
+
+- Confirm the community version in `package.json`, the Git tag, the release title and the app’s About screen. Keep the upstream baseline and internal build number separate from the community version.
+- For current stable releases, use `vX.Y.Z` for the tag (for example, `v0.1.6`) and leave GitHub’s pre-release flag off. Use the pre-release flag for public Beta builds. Retain historical tag names, including exceptions such as `v0.1.1.1`.
+- Verify that the intended tag points to the tested source commit. Do not move an already published tag to correct documentation.
+
+## 2. Packages and checksums
+
+- For a stable release, use `Gridea-for-ARM64_<version>.zip` and, if distributed, `Gridea-for-ARM64_<version>.dmg`, without the leading `v`. For a Beta or legacy build, verify the ZIP filename against that release’s update-checker rules. Do not rename already published assets just to make historical names consistent.
+- Add the exact filenames and SHA-256 digests for all distributed installers to `SHA256SUMS.txt`. After uploading, confirm that each download is present and matches its digest.
+- Verify ARM64 packaging, the app name and signing status. Say whether the build is ad-hoc signed or Apple-notarized. Stable release status does not imply notarization or a full security audit.
+
+## 3. Verify installation and upgrade
+
+- Record dependency, build and packaging checks for the exact release commit. Use a disposable macOS test profile, source-site copy and deployment target.
+- Verify clean installation from each supported package format and, when applicable, upgrades from the previous stable release and older preview builds. Check the site path, preservation of site files, and where new and old draft snapshots live.
+- Verify that the update checker recognizes the intended stable release and opens the correct download page. Do not call this automatic installation. Verify that any bridge build or legacy download link mentioned in the instructions is still available.
+- Check light/dark appearance and the relevant publishing paths. Inspect installers for local site data, private themes, local paths and credentials. Keep upstream attribution and third-party license notices.
+
+## 4. Publish bilingual notes
+
+- Write clear Chinese and English notes with Markdown bullets. Omit the final Chinese full stop (。) on bullet items; keep ordinary punctuation in English.
+- Call out any migration and backup steps and link to the maintained [installation and upgrade guide](INSTALL.md). Confirm that both READMEs, the guide and the release notes agree on where to download and how to upgrade.
+- Have the maintainer review both languages before publication.
+
+## Historical verification: November 2026
+
+These checks applied to the local 0.9.3.8 preview import, not to later releases.
+
+### Verified locally
 
 - Full Vue/TypeScript and webpack ARM64 build passed.
 - Security, persistence, file-access, preview and five compiler-entry-point regression checks passed.
@@ -13,30 +42,3 @@ Prepared 2026-11-03 from local preview baseline 0.9.3.8.
 - Limited scan for local home paths, personal identifiers, common GitHub/AWS token formats and private-key headers found no matches in the imported source snapshot. This is not a guarantee that every possible secret format is detected.
 
 Validation reused an existing pinned dependency installation via a temporary symlink. The symlink and generated build outputs were removed afterward. A fresh network installation in an unrelated checkout has not been repeated for this snapshot. Before public binary distribution, perform that check plus full application and downloaded-install acceptance.
-
-## Before GitHub hosting
-
-- Choose the owner/repository and add its URL to project metadata and documentation; keep upstream attribution.
-- Configure private vulnerability reporting and a contact.
-- Review the complete staged source and licensing notices. This fork preserves upstream history; private local development history is not imported.
-- Do not upload personal fixture directories, credentials, logs or node_modules.
-
-## Before a binary release
-
-Use `vX.Y.Z-arm64.N.alpha.Y` for numbered local test builds, `vX.Y.Z-arm64.N.beta.Y` for numbered GitHub previews, and `vX.Y.Z-arm64.N` for stable releases. `X.Y.Z` identifies the upstream Gridea version and `N` identifies the ARM64 release sequence. Increment `Y` for a new round in the same channel. For a small follow-up on the same round, append or increment `.Z`, for example `v0.9.3-arm64.1.alpha.2.1` after `v0.9.3-arm64.1.alpha.2`.
-
-Use package.json as the source for the full version without the leading `v`. Prefix it with `v` in the app, current-build references in both READMEs, Git tags, and GitHub Release titles. Name the ZIP `Gridea-for-ARM64-<version>.zip` using the package.json version and record the exact filename in `SHA256SUMS.txt`. Verify these names against the built app and archive before delivery. Keep the numeric macOS bundle version fields separate, and preserve historical version references and upstream dependency versions.
-
-Starting with beta.4 and subsequent local Alpha builds, the in-app display keeps `vX.Y.Z-arm64.N` intact and separates the alpha/beta channel and its revision from the baseline with spaces, preserving dots within the numeric revision, for example `v0.9.3-arm64.1 beta 4` or `v0.9.3-arm64.1 alpha 3.1`. Package versions, Git tags and archive names keep the dotted format. Omit this display-only change from release notes.
-
-Write the Chinese and English notes in natural language. List the changes with Markdown `-` bullets in each language, then close with a short introduction to Gridea for ARM64 based on the previous release. In Chinese release notes, omit the final full stop (。) from each list item. Keep punctuation between sentences within the same item. Share both drafts with the maintainer for approval before publishing. Use GitHub’s pre-release setting to identify test builds.
-
-- Record the version and dependency audit for the exact release build.
-- Complete Developer ID/Hardened Runtime signing and notarization, or explicitly label the download as an unnotarized test build.
-- Verify clean install, upgrade/recovery, appearance and deployment paths with disposable test destinations.
-- Compare the bundled sample site with the upstream default files. The only bundled themes must be fly, notes, paper and simple. Inspect the finished archive for local site data, custom themes, local paths and credential files before uploading.
-- Publish application archives, checksums and installation notes separately from the source.
-
-The visible application name is Gridea for ARM64. The old preview data folder and bundle identifier remain deliberately compatible. The public repository is https://github.com/Gridea-Community/gridea-arm64. Binary releases are explicitly marked as pre-releases until broader acceptance is complete.
-
-After the corresponding Beta release has been published and its uploaded assets verified, delete local Alpha build artifacts (App, ZIP and checksums). Preserve source history and shared dependencies.
