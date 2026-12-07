@@ -52,3 +52,30 @@ assert.ok(compareVersions(v('v0.10.0-Beta.1'), v('v0.9.0-Beta.9')) > 0)
 assert.ok(compareVersions(v('v0.1.0-Beta.9'), v('v0.1.0-Beta.8')) > 0)
 assert.equal(selectUpdate([release('v0.1.0', { assets: [{ name: 'Gridea-for-ARM64_0.1.0.zip' }] })], legacyBeta).version, 'v0.1.0')
 console.log('PASS transition to community tags and matching ARM64 ZIPs')
+
+const communityRelease = (version, extra = {}) => release(`v${version}`, {
+  assets: [{ name: `Gridea-for-ARM64_${version.replace(/-Beta\.([1-9])$/, '_Beta_$1')}.zip` }],
+  ...extra,
+})
+for (const [left, right] of [
+  ['0.1.1.1', '0.1.1'],
+  ['0.1.6.1', '0.1.6'],
+  ['0.1.6.1.2', '0.1.6.1'],
+  ['0.1.6.1.10', '0.1.6.1.2'],
+  ['0.1.6.1.0.0.1', '0.1.6.1'],
+  ['0.1.7', '0.1.6.99.99'],
+  ['0.1.6.1', '0.1.6.1-Beta.9'],
+]) assert.equal(compareVersions(v(left), v(right)), 1, `${left} > ${right}`)
+assert.equal(compareVersions(v('0.1.6.0.0'), v('0.1.6')), 0)
+for (const bad of ['v0.1', 'v0.1.6.', 'v0.1.6..1', 'v0.1.6.01', 'v0.1.6.1.9007199254740992', 'v0.1.6.1-Beta.10']) {
+  assert.equal(v(bad), null, bad)
+}
+const fourPart = communityRelease('0.1.6.1')
+const fivePart = communityRelease('0.1.6.1.2')
+const beta = communityRelease('0.1.7.1.1-Beta.1', { prerelease: true })
+assert.equal(selectUpdate([fivePart, fourPart, beta], '0.1.6').version, fivePart.tag_name)
+assert.equal(selectUpdate([fivePart, fourPart, beta], '0.1.6.1').version, fivePart.tag_name)
+assert.equal(selectUpdate([fivePart, fourPart, beta], '0.1.6.1.2'), null)
+assert.equal(selectUpdate([fivePart, fourPart, beta], '0.1.6-Beta.9').version, beta.tag_name)
+assert.equal(selectUpdate([communityRelease('0.1.6.1', { assets: [] })], '0.1.6'), null)
+console.log('PASS numeric release parts, update channels and matching ZIPs')

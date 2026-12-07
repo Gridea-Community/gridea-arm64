@@ -131,7 +131,7 @@ app.whenReady().then(async()=>{
    await wait(async()=>String(await status()).includes(await translated('noUpdateAvailable')));
    console.log('PASS update check no-update feedback');
    const [major, minor, patch] = ${JSON.stringify(appVersion)}.split('-')[0].split('.');
-   const nextVersion = [major, minor, Number(patch)+1].join('.');
+   const nextVersion = [major, minor, patch, 1, 2].join('.');
    const nextTag = 'v' + nextVersion;
    payload=[{tag_name:nextTag,prerelease:false,body:'- Fixture update <script>unsafe</script>',assets:[{name:'Gridea-for-ARM64_'+nextVersion+'.zip'}]}];
    await clickCheck();
@@ -142,7 +142,7 @@ app.whenReady().then(async()=>{
    await wait(()=>opened.length===1);
    assert.equal(opened[0],'https://github.com/Gridea-Community/gridea-arm64/releases/tag/'+nextTag);
    await run("document.querySelector('.release-notes').closest('.ant-modal').querySelector('.ant-modal-close').click()");
-   console.log('PASS Beta update dialog, safe release text and project release destination');
+   console.log('PASS five-part release update dialog, safe release text and project release destination');
    responseCode=403;payload={message:'Forbidden'};
    await clickCheck();await wait(async()=>String(await status()).includes(await translated('updateCheckFailed')));
    responseCode=403;payload={message:'API rate limit exceeded'};

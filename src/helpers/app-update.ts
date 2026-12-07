@@ -1,24 +1,45 @@
 const repository = 'https://github.com/Gridea-Community/gridea-arm64'
 export const releasesAPI = 'https://api.github.com/repos/Gridea-Community/gridea-arm64/releases'
 
-export function parseVersion(value: string): number[] | null {
-  if (value === 'v0.1.1.1' || value === '0.1.1.1') return [1, 0, 1, 1, 1, 2, 0]
-  const community = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-Beta\.([1-9]))?$/.exec(value)
+const channelRank = { alpha: 0, beta: 1, stable: 2 } as const
+
+type Version = {
+  scheme: 'community' | 'legacy'
+  numbers: number[]
+  channel: keyof typeof channelRank
+  revision: number[]
+}
+
+export function parseVersion(value: string): Version | null {
+  const community = /^v?((?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2,})(?:-Beta\.([1-9]))?$/.exec(value)
   if (community) {
-    const numbers = [1, ...community.slice(1, 4).map(Number), 0, community[4] ? 1 : 2, Number(community[4] || 0)]
-    return numbers.every(Number.isSafeInteger) ? numbers : null
+    const numbers = community[1].split('.').map(Number)
+    if (!numbers.every(Number.isSafeInteger)) return null
+    return { scheme: 'community', numbers, channel: community[2] ? 'beta' : 'stable', revision: community[2] ? [Number(community[2])] : [] }
   }
   const match = /^v?(\d+)\.(\d+)\.(\d+)-arm64\.(\d+)(?:\.(alpha|beta)\.(\d+(?:\.\d+)*))?$/.exec(value)
   if (!match) return null
-  const numbers = [0, ...match.slice(1, 5).map(Number), match[5] === 'alpha' ? 0 : match[5] === 'beta' ? 1 : 2, ...(match[6] || '').split('.').filter(Boolean).map(Number)]
-  return numbers.every(Number.isSafeInteger) ? numbers : null
+  const numbers = match.slice(1, 5).map(Number)
+  const revision = match[6] ? match[6].split('.').map(Number) : []
+  if (![...numbers, ...revision].every(Number.isSafeInteger)) return null
+  const channel = match[5] === 'alpha' ? 'alpha' : match[5] === 'beta' ? 'beta' : 'stable'
+  return { scheme: 'legacy', numbers, channel, revision }
 }
 
-export function compareVersions(a: number[], b: number[]): number {
+function compareNumbers(a: number[], b: number[]): number {
   for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
-    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0) ? 1 : -1
+    const left = a[i] ?? 0
+    const right = b[i] ?? 0
+    if (left !== right) return left > right ? 1 : -1
   }
   return 0
+}
+
+export function compareVersions(a: Version, b: Version): number {
+  if (a.scheme !== b.scheme) return a.scheme === 'community' ? 1 : -1
+  return compareNumbers(a.numbers, b.numbers)
+    || Math.sign(channelRank[a.channel] - channelRank[b.channel])
+    || compareNumbers(a.revision, b.revision)
 }
 
 export function selectUpdate(releases: any[], current: string): { version: string; body: string; url: string } | null {
@@ -30,9 +51,9 @@ export function selectUpdate(releases: any[], current: string): { version: strin
     if (!release || release.draft || typeof release.tag_name !== 'string') continue
     const candidate = parseVersion(release.tag_name)
     // Local Alpha builds are never offered. Stable builds stay on stable releases.
-    if (!candidate || candidate[5] === 0 || (installed[5] === 2 && (candidate[5] !== 2 || release.prerelease))) continue
+    if (!candidate || candidate.channel === 'alpha' || (installed.channel === 'stable' && (candidate.channel !== 'stable' || release.prerelease))) continue
     const version = release.tag_name.replace(/^v/, '')
-    const assetName = candidate[0] === 1
+    const assetName = candidate.scheme === 'community'
       ? `Gridea-for-ARM64_${version.replace(/-Beta\.([1-9])$/, '_Beta_$1')}.zip`
       : `Gridea-for-ARM64-${version}.zip`
     if (!Array.isArray(release.assets) || !release.assets.some((asset: any) => asset?.name === assetName)) continue
