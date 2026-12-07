@@ -3,6 +3,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), ts = requi
 require.extensions['.ts'] = (module, file) => module._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2019 } }).outputText, file)
 global.__non_webpack_require__ = require
 const Renderer = require('../src/server/renderer.ts').default
+const punctuationCases = require('./fixtures/markdown-cjk.cjs')
 const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gridea-arm64-sites-'))
 const externalRoot = process.env.GRIDEA_SITE_FIXTURES && path.resolve(process.env.GRIDEA_SITE_FIXTURES)
 const siteNames = externalRoot
@@ -25,6 +26,7 @@ async function main() {
       theme.config.dateFormat = '[date-contract] YYYY [Q]Q Do HH:mm:ss'
       setting.config.domain = 'https://example.invalid'
       posts.posts = [{ fileName: 'release-smoke', content: '# Heading\n\nHello **Gridea** 😀\n\n$x^2$\n\n$$\n\\frac{a}{b}\n$$', abstract: 'Hello Gridea', data: { title: 'Smoke test 中文 😀', date: '2026-01-01 12:00:00', tags: [], published: true, hideInList: false, isTop: false, feature: '' } }]
+      posts.posts[0].content += '\n\n' + punctuationCases.map(([source]) => source).join('\n\n')
       const postTemplate = path.join(blog, 'themes', name, 'templates/post.ejs')
       fs.appendFileSync(postTemplate, '\n<!-- theme-clock:<%= site.utils.now %> -->\n' +
         '<!-- theme-date:<%= site.utils.moment.parseZone("2026-01-01T12:00:00+08:00").utc().format("HH:mm Z") %> -->\n')
@@ -48,6 +50,10 @@ async function main() {
       assert.equal(fs.readFileSync(cssFile, 'utf8'), fs.readFileSync(require.resolve('katex/dist/katex.min.css'), 'utf8'))
       assert.ok(fs.readdirSync(path.join(instance.buildDir, 'assets/gridea-katex/fonts')).some(file => file.endsWith('.woff2')))
       const rendered = html.map(file => fs.readFileSync(file, 'utf8')).join('\n')
+      const postHtml = fs.readFileSync(path.join(instance.buildDir, 'post/release-smoke/index.html'), 'utf8')
+      for (const [source, expected] of punctuationCases) {
+        assert.ok(postHtml.includes(`<p>${expected}</p>`), `${name}: ${source}`)
+      }
       assert.ok(rendered.includes('date-contract 2026 Q1 1st 12:00:00'), name)
       assert.ok(rendered.includes(`<!-- theme-clock:${renderer.utils.now} -->`), name)
       assert.ok(rendered.includes('<!-- theme-date:04:00 +00:00 -->'), name)

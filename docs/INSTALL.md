@@ -2,11 +2,11 @@
 
 ## 简体中文
 
-### 安装 v0.1.6
+### 安装 v0.1.6.1
 
-Gridea for ARM64 v0.1.6 使用 Vue 3，适用于搭载 Apple 芯片且运行 macOS 13 或以上版本的 Mac，无需 Rosetta。从[最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest)下载 DMG 或 ZIP 和同页的 `SHA256SUMS.txt`，核对校验值后再打开。DMG 中将应用拖到「应用程序」并推出磁盘映像。ZIP 解压后将 `Gridea for ARM64.app` 移到「应用程序」。
+Gridea for ARM64 v0.1.6.1 使用 Vue 3，适用于搭载 Apple 芯片且运行 macOS 13 或以上版本的 Mac，无需 Rosetta。从[最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest)下载 DMG 或 ZIP 和同页的 `SHA256SUMS.txt`，核对校验值后再打开。DMG 中将应用拖到「应用程序」并推出磁盘映像。ZIP 解压后将 `Gridea for ARM64.app` 移到「应用程序」。
 
-v0.1.6 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦截，先确认来源和 SHA-256，再参照 [Apple 官方说明](https://support.apple.com/en-us/102445)。如提示包已损坏，先重新下载并核对校验值。请保持系统安全保护开启。
+v0.1.6.1 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦截，先确认来源和 SHA-256，再参照 [Apple 官方说明](https://support.apple.com/en-us/102445)。如提示包已损坏，先重新下载并核对校验值。请保持系统安全保护开启。
 
 ### 从 v0.1.5 或更早的 ARM64 版本升级
 
@@ -27,11 +27,11 @@ v0.1.6 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦截�
 
 ## English
 
-### Install v0.1.6
+### Install v0.1.6.1
 
-Gridea for ARM64 v0.1.6 uses Vue 3 and runs on Apple Silicon Macs with macOS 13 or later, without Rosetta. Download the DMG or ZIP and `SHA256SUMS.txt` from the [latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest). Verify the checksum before opening the download. For a DMG, drag the app to Applications and eject the disk image. For a ZIP, extract it and move `Gridea for ARM64.app` to Applications.
+Gridea for ARM64 v0.1.6.1 uses Vue 3 and runs on Apple Silicon Macs with macOS 13 or later, without Rosetta. Download the DMG or ZIP and `SHA256SUMS.txt` from the [latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest). Verify the checksum before opening the download. For a DMG, drag the app to Applications and eject the disk image. For a ZIP, extract it and move `Gridea for ARM64.app` to Applications.
 
-v0.1.6 is ad-hoc signed and has not been notarized by Apple. If Gatekeeper blocks it, verify the source and SHA-256 before following [Apple’s instructions](https://support.apple.com/en-us/102445). If macOS reports that the download is damaged, download it again and check its checksum. Keep system-wide protections enabled.
+v0.1.6.1 is ad-hoc signed and has not been notarized by Apple. If Gatekeeper blocks it, verify the source and SHA-256 before following [Apple’s instructions](https://support.apple.com/en-us/102445). If macOS reports that the download is damaged, download it again and check its checksum. Keep system-wide protections enabled.
 
 ### Upgrade from v0.1.5 or an earlier ARM64 release
 

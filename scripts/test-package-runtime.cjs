@@ -5,6 +5,7 @@ const build = path.resolve(process.argv[2], 'Contents/Resources/app/background.j
 const appMetadata = JSON.parse(fs.readFileSync(path.join(path.dirname(build), 'package.json'), 'utf8'))
 const appVersion = appMetadata.version
 const appDisplayVersion = `${appVersion.replace('-Beta.', ' Beta ')}（Build ${appMetadata.arm64Build}，Baseline ${appMetadata.upstreamBaseline}）`
+const punctuationCases = require('./fixtures/markdown-cjk.cjs')
 if (!fs.existsSync(build)) throw new Error('Complete pnpm build:arm64 before running the site-switch test')
 const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'gridea-site-switch-')))
 try {
@@ -97,6 +98,7 @@ app.whenReady().then(async()=>{
   await auditReady;
   assert.equal(win.webContents.getLastWebPreferences().sandbox,true);
   const run=s=>win.webContents.executeJavaScript('('+${JSON.stringify(require('./fixtures/vue3-test-tree.cjs').toString())}+')();'+s);
+  const setAppearance = mode => run("(() => { const mode = "+JSON.stringify(mode)+"; localStorage.setItem('appearance',mode); window.gridea.send('app-appearance',mode); document.documentElement.dataset.theme=mode; document.documentElement.style.colorScheme=mode; window.dispatchEvent(new Event('gridea-appearance-changed')); return document.querySelector('#app').__vue__.$nextTick().then(()=>true) })()");
   const wait=async fn=>{for(let i=0;i<150;i++){try{if(await fn())return}catch{} await delay(100)}throw Error('Timed out waiting for site')};
   if(process.env.GRIDEA_TEST_CLEAN_INSTALL){
    const profileCase = process.env.GRIDEA_TEST_CLEAN_INSTALL;
@@ -394,7 +396,7 @@ app.whenReady().then(async()=>{
   console.log('PASS preview succeeds after fixing the broken theme');
   if(process.env.GRIDEA_TEST_MIGRATION_PAGES){
    for(const mode of ['light','dark']){
-    await run("document.documentElement.dataset.theme="+JSON.stringify(mode));
+    await setAppearance(mode);
     assert.equal(await run("getComputedStyle(document.querySelector('.ant-message-notice-content')).borderTopLeftRadius"),'16px');
     const toast=await run("(()=>{ const message=document.querySelector('.ant-message-success'); const icon=message.querySelector('.anticon').getBoundingClientRect(), label=message.lastElementChild.getBoundingClientRect(); return { offset: icon.top+icon.height/2-label.top-label.height/2, display: getComputedStyle(message).display, alignment: getComputedStyle(message).alignItems, children:message.children.length } })()");
     assert.ok(Math.abs(toast.offset)<0.5,JSON.stringify(toast));
@@ -434,7 +436,7 @@ app.whenReady().then(async()=>{
     await wait(()=>run("!document.querySelector('.system-settings-drawer.ant-drawer-open')"));
     console.log('PASS original toast, sidebar and system drawer layout',mode);
    }
-   await run("document.documentElement.dataset.theme='light'");
+   await setAppearance('light');
   }
   if(process.platform==='darwin'){
    assert.deepEqual(previewSounds,[...Array(process.env.GRIDEA_TEST_LOCALIZATION ? 3 : 2).fill('/System/Library/Sounds/Basso.aiff'),'/System/Library/Sounds/Glass.aiff']);
@@ -462,7 +464,7 @@ app.whenReady().then(async()=>{
     await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
    };
    for(const mode of ['light','dark']){
-    await run("document.documentElement.dataset.theme="+JSON.stringify(mode));
+    await setAppearance(mode);
     for(const [icon,panel] of [['.zwicon-info-circle','.post-stats'],['.zwicon-smile','.emoji-card']]){
      await click('.right-tool-container '+icon);
      await wait(()=>run("Boolean(document.querySelector('.ant-popover:not(.ant-popover-hidden) "+panel+"'))"));
@@ -479,6 +481,14 @@ app.whenReady().then(async()=>{
     const popup = '.article-date-popup:not(.ant-picker-dropdown-hidden)';
     const day = popup+' .ant-picker-cell-in-view:not(.ant-picker-cell-selected) .ant-picker-cell-inner';
     const confirmDate = popup+' .ant-picker-ok button';
+    const assertDatePalette = async () => {
+     const colors = await run("(() => {const popup=document.querySelector('.article-date-popup:not(.ant-picker-dropdown-hidden)');" +
+      "const day=popup.querySelector('.ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner');" +
+      "const times=popup.querySelectorAll('.ant-picker-time-panel-cell-selected .ant-picker-time-panel-cell-inner');" +
+      "return [day,...times].map(cell=>{const style=getComputedStyle(cell);return [style.backgroundColor,style.color]})})()");
+     const expected = mode==='dark' ? ['rgb(232, 204, 105)','rgb(36, 33, 24)'] : ['rgb(27, 27, 24)','rgb(255, 255, 255)'];
+     assert.deepEqual(colors,[expected,expected,expected,expected],'Selected date, hour, minute and second colors in '+mode);
+    };
     await click(dateInput);
     await wait(()=>run("Boolean(document.querySelector("+JSON.stringify(day)+")?.getBoundingClientRect().width)"));
     await delay(350);
@@ -487,9 +497,7 @@ app.whenReady().then(async()=>{
     assert.equal(await dateValue(),originalDate,'Date input should stay unchanged on hover');
     await click(day);
     assert.notEqual(await dateValue(),originalDate,'Clicking a day should update the displayed date');
-    await delay(200);
-    const palette = await run("(()=>{const popup=document.querySelector('.article-date-popup:not(.ant-picker-dropdown-hidden)');return ['.ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner','.ant-picker-time-panel-cell-selected .ant-picker-time-panel-cell-inner'].map(selector=>{const style=getComputedStyle(popup.querySelector(selector));const canvas=document.createElement('canvas').getContext('2d');return [style.backgroundColor,style.color].map(color=>{canvas.fillStyle=color;return canvas.fillStyle})})})()");
-    assert.deepEqual(palette[1],palette[0],'Selected date and time colors should match '+mode);
+    await assertDatePalette();
     await click(dateGroup+' summary');
     assert.equal(await dateValue(),originalDate,'Dismissal should discard the unconfirmed date');
     await click(dateGroup+' summary');
@@ -504,6 +512,11 @@ app.whenReady().then(async()=>{
     await click(hour);
     const selection = await dateValue();
     assert.equal(Number(selection.slice(11,13)),nextHour,'Clicking the hour should update the displayed time');
+    await assertDatePalette();
+    if(process.env.GRIDEA_UI_SCREENSHOTS){
+     fs.mkdirSync(process.env.GRIDEA_UI_SCREENSHOTS,{recursive:true});
+     fs.writeFileSync(path.join(process.env.GRIDEA_UI_SCREENSHOTS,'date-picker-'+mode+'.png'),(await win.webContents.capturePage()).toPNG());
+    }
     await click(confirmDate);
     assert.equal(await dateValue(),selection,'Confirming should retain the selected date and time');
     await click(dateInput);
@@ -538,7 +551,7 @@ app.whenReady().then(async()=>{
   if(process.env.GRIDEA_TEST_MIGRATION_PAGES){
    await wait(()=>run("!document.querySelector('.article-update-page.is-entering') && !document.querySelector('.ant-message-notice')"));
    for(const mode of ['light','dark']){
-    await run("(() => { const mode = "+JSON.stringify(mode)+"; localStorage.setItem('appearance',mode); window.gridea.send('app-appearance',mode); document.documentElement.dataset.theme=mode; document.documentElement.style.colorScheme=mode; window.dispatchEvent(new Event('gridea-appearance-changed')); return true })()");
+    await setAppearance(mode);
     const state=await run(\`(() => {
      const header = document.querySelector('.article-update-page .page-title');
      const buttons = [...header.querySelectorAll('[role=button]')].map(button => {
@@ -602,8 +615,11 @@ app.whenReady().then(async()=>{
     }
     await run("Array.from(document.querySelectorAll('[aria-label]')).find(el=>el.getAttribute('aria-label')===document.querySelector('#app').__vue__.$t('insertEmoji')).click();true");
   }
-  await run("(()=>{function find(vm){if(typeof vm.previewPost==='function')return vm;for(const child of vm.$children){const found=find(child);if(found)return found}}const editor=find(document.querySelector('#app').__vue__);editor.form.content='**Bold** :smile:';editor.previewPost();return true})()");
+  const previewContent = ${JSON.stringify(['**Bold** :smile:', ...punctuationCases.map(([source]) => source)].join('\n\n'))};
+  await run("(()=>{function find(vm){if(typeof vm.previewPost==='function')return vm;for(const child of vm.$children){const found=find(child);if(found)return found}}const editor=find(document.querySelector('#app').__vue__);editor.form.content="+JSON.stringify(previewContent)+";editor.previewPost();return true})()");
   await wait(()=>run("Array.from(document.querySelectorAll('strong')).some(el=>el.textContent==='Bold' && el.parentElement.textContent.includes('😄'))"));
+  assert.deepEqual(await run("Array.from(document.querySelectorAll('.preview-container p')).slice(1).map(el=>el.innerHTML)"), ${JSON.stringify(punctuationCases.map(([, expected]) => expected))});
+  console.log('PASS Chinese punctuation in the packaged editor preview');
   assert.equal(await run("window.gridea.localURL('file:///tmp/A%20B.png?v=42')"),'app-media://file/image?path=%2Ftmp%2FA%20B.png&v=42');
   assert.equal(await run("window.gridea.filePath(new File(['test'], 'sample.png'))"),'');
   console.log('PASS packaged Markdown preview, local image URLs and Monaco editor');

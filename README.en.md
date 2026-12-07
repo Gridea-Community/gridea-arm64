@@ -4,7 +4,7 @@
 
 Gridea for ARM64 is a community-maintained fork of Gridea for Apple Silicon Macs. It uses Electron, runs without Rosetta, keeps the familiar writing and publishing workflow, and lets you choose light mode, dark mode, or follow your Mac’s appearance.
 
-The current stable release, v0.1.6, and the source on `master` both use Vue 3. For everyday use, download the latest stable release. To reproduce a specific release, check out its Git tag and follow that version’s build instructions.
+The current stable release, v0.1.6.1, and the source on `master` both use Vue 3. For everyday use, download the latest stable release. To reproduce a release package, check out the build commit specified in its release notes or the corresponding Git tag.
 
 [Download the latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [Release history](https://github.com/Gridea-Community/gridea-arm64/releases) · [Installation and upgrade guide](docs/INSTALL.md) · [Roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
@@ -31,7 +31,7 @@ You’ll find the app at `release/Gridea for ARM64.app`. The commands above use 
 
 ## Using an existing site
 
-v0.1.6 uses `~/Library/Application Support/Gridea` for app data and its `draft-recovery/` folder for new recovery snapshots. Before upgrading, save drafts, quit upstream Gridea and older ARM64 builds, and back up app data and the entire site directory. Test a copy first.
+Since v0.1.6, app data has been stored in `~/Library/Application Support/Gridea`, and new recovery snapshots are saved in its `draft-recovery/` folder. Before upgrading, save drafts, quit upstream Gridea and older ARM64 builds, and back up app data and the entire site directory. Test a copy first.
 
 ### v0.1.5 and earlier
 

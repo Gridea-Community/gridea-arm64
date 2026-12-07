@@ -4,7 +4,7 @@
 
 Gridea for ARM64 是原版 Gridea 的社区维护版本，可以在搭载 Apple 芯片的 Mac 上直接运行，无需 Rosetta。它基于 Electron，沿用原版的写作、主题和发布流程，支持浅色、深色和跟随系统三种外观。
 
-当前正式版 v0.1.6 和 `master` 源码均使用 Vue 3。日常安装请下载最新正式版。要复现某个发行版，请检出对应的 Git 标签并按该版本的说明构建。
+当前正式版 v0.1.6.1 和 `master` 源码均使用 Vue 3。日常安装请下载最新正式版。要复现发行包，请检出发布说明标明的构建提交或对应的 Git 标签。
 
 [下载最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [历史版本](https://github.com/Gridea-Community/gridea-arm64/releases) · [安装与升级指南](docs/INSTALL.md) · [开发路线图](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
@@ -31,7 +31,7 @@ python3 scripts/verify-arm64-package.py
 
 ## 使用现有站点
 
-v0.1.6 使用 `~/Library/Application Support/Gridea`，新草稿恢复快照位于其中的 `draft-recovery/`。升级前请保存草稿、退出原版和旧版应用，备份应用资料与整个站点目录，并先测试站点副本。
+自 v0.1.6 起，应用资料保存在 `~/Library/Application Support/Gridea`，新草稿恢复快照位于其中的 `draft-recovery/`。升级前请保存草稿、退出原版和旧版应用，备份应用资料与整个站点目录，并先测试站点副本。
 
 ### v0.1.5 及更早版本
 

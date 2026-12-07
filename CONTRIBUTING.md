@@ -16,6 +16,16 @@ For preview/feed/URL dependency changes, run pnpm test:preview:http and pnpm tes
 
 Dependency migration checks include `pnpm test`: legacy slug outputs, Less theme CSS hashes, lowdb JSON persistence and custom-card sorting. TypeScript 6 uses bundler resolution; Vue 3 template checks use the matching compiler and vue-tsc. The production renderer must not include Vue 2 or the compatibility runtime.
 
+## Light and dark UI regression
+
+For changes affecting colors or other theme-dependent styling, run the full light and dark UI regression on the packaged App before submitting. Check the main pages, editor tools, and the affected controls in both modes, including applicable hover, focus, selection and popup states. Capture screenshots in both modes. Run the existing specialized color checks when they apply to the controls being changed.
+
+```sh
+GRIDEA_TEST_MIGRATION_PAGES=1 GRIDEA_TEST_EDITOR_TOOLS=1 GRIDEA_TEST_MONACO=1 \
+  GRIDEA_UI_SCREENSHOTS=/tmp/gridea-appearance \
+  node scripts/test-package-runtime.cjs "/path/to/Gridea for ARM64.app"
+```
+
 ## Security dependency review before GitHub releases
 
 For every public Beta or stable release, use the pinned pnpm version to run

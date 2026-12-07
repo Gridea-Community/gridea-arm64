@@ -18,6 +18,10 @@ const snapshot = path.join(__dirname, 'fixtures/markdown-compat.json')
 if (process.env.GRIDEA_CAPTURE_MARKDOWN === '1') { fs.mkdirSync(path.dirname(snapshot), {recursive:true}); fs.writeFileSync(snapshot, JSON.stringify(actual,null,2)+'\n') }
 else for (const key of Object.keys(cases).filter(key => key !== 'math')) assert.equal(actual[key].replace(/task-item-\d+/g, 'task-item-ID'), JSON.parse(fs.readFileSync(snapshot))[key].replace(/task-item-\d+/g, 'task-item-ID'), key)
 
+for (const [source, expected] of require('./fixtures/markdown-cjk.cjs')) {
+  assert.equal(mod.exports.default.renderInline(source), expected, source)
+}
+
 // KaTeX HTML internals change across versions; preserve the formula semantics and wrappers.
 const { JSDOM } = require('jsdom')
 const math = new JSDOM(actual.math).window.document

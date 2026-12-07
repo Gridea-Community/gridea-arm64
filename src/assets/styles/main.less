@@ -28,9 +28,15 @@ html .ant-picker-dropdown { z-index: 3300; }
 html .article-date-popup {
   --article-date-selected-text: #fff;
 
+  // Date and time cells must switch highlights together when selection moves.
+  .ant-picker-date-panel .ant-picker-cell-inner,
+  .ant-picker-time-panel .ant-picker-time-panel-cell-inner {
+    transition: none !important;
+  }
+
   .ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner,
   .ant-picker-time-panel-cell-selected .ant-picker-time-panel-cell-inner {
-    background: var(--gridea-accent, #1b1b18) !important;
+    background-color: var(--gridea-accent, #1b1b18) !important;
     color: var(--article-date-selected-text) !important;
   }
 }

@@ -19,7 +19,7 @@ Use this checklist for Gridea for ARM64 releases. Build from the intended releas
 - Record dependency, build and packaging checks for the exact release commit. Use a disposable macOS test profile, source-site copy and deployment target.
 - Verify clean installation from each supported package format and, when applicable, upgrades from the previous stable release and older preview builds. Check the site path, preservation of site files, and where new and old draft snapshots live.
 - Verify that the update checker recognizes the intended stable release and opens the correct download page. Do not call this automatic installation. Verify that any bridge build or legacy download link mentioned in the instructions is still available.
-- Check light/dark appearance and the relevant publishing paths. Inspect installers for local site data, private themes, local paths and credentials. Keep upstream attribution and third-party license notices.
+- Check light and dark appearance and the relevant publishing paths. For releases with appearance changes, record the results of the [full light and dark UI regression](../CONTRIBUTING.md#light-and-dark-ui-regression) and keep screenshots from both modes. Inspect installers for local site data, private themes, local paths and credentials. Keep upstream attribution and third-party license notices.
 
 ## 4. Publish bilingual notes
 

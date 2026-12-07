@@ -16,6 +16,31 @@ const markdownIt = new MarkdownIt({
   breaks: true,
 })
 
+const InlineState = markdownIt.inline.State
+const hanBefore = /\p{Script=Han}$/u
+const hanAfter = /^\p{Script=Han}/u
+const chineseOpeningPunctuation = '「『（《〈【〔〖〘〚［｛“‘'
+const chineseClosingPunctuation = '」』）》〉】〕〗〙〛］｝”’、。，！？；：…'
+
+// Allow Chinese punctuation inside formatting next to Han text. Keep the
+// parser's pairing, escaping, and code span rules and leave the source intact.
+markdownIt.inline.State = class extends InlineState {
+  scanDelims(start: number, canSplitWord: boolean) {
+    const result = super.scanDelims(start, canSplitWord)
+    const marker = this.src[start]
+    const end = start + result.length
+    if (!'*_~='.includes(marker) || start === 0 || end >= this.posMax) return result
+
+    if (!result.can_open && chineseOpeningPunctuation.includes(this.src[end])) {
+      result.can_open = hanBefore.test(this.src.slice(Math.max(0, start - 2), start))
+    }
+    if (!result.can_close && chineseClosingPunctuation.includes(this.src[start - 1])) {
+      result.can_close = hanAfter.test(this.src.slice(end, Math.min(end + 2, this.posMax)))
+    }
+    return result
+  }
+}
+
 // Compatibility for legacy plugins on markdown-it 15.
 ;(markdownIt.utils as any).assign = Object.assign
 

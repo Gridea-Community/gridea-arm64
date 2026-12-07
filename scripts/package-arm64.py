@@ -56,7 +56,11 @@ shutil.copy(root/'public/app-icons/gridea.icns',resources/'gridea.icns')
 shutil.copy(root/'public/app-icons/gridea.icns',resources/'electron.icns')
 shutil.copy(root/'LICENSE',resources/'LICENSE-Gridea')
 shutil.copytree(root/'licenses',resources/'third-party-licenses',dirs_exist_ok=True)
-plist=app/'Contents/Info.plist';d=plistlib.loads(plist.read_bytes());d.update(CFBundleName='Gridea for ARM64',CFBundleDisplayName='Gridea for ARM64',CFBundleIdentifier='dev.gridea.arm-preview',CFBundleShortVersionString=pkg['version'].split('-')[0],CFBundleVersion=f"{pkg['version'].split('-')[0].rsplit('.',1)[0]}.{pkg['arm64Build']}",CFBundleIconFile='gridea.icns');d.pop('CFBundleIconName',None);plist.write_bytes(plistlib.dumps(d))
+# macOS bundle version fields use up to three numbers. The app uses the full community version.
+version_parts = pkg['version'].split('-')[0].split('.')
+bundle_short_version = '.'.join(version_parts[:3])
+bundle_build = '.'.join([*version_parts[:2], str(pkg['arm64Build'])])
+plist=app/'Contents/Info.plist';d=plistlib.loads(plist.read_bytes());d.update(CFBundleName='Gridea for ARM64',CFBundleDisplayName='Gridea for ARM64',CFBundleIdentifier='dev.gridea.arm-preview',CFBundleShortVersionString=bundle_short_version,CFBundleVersion=bundle_build,CFBundleIconFile='gridea.icns');d.pop('CFBundleIconName',None);plist.write_bytes(plistlib.dumps(d))
 defaultApp=resources/'default_app.asar'
 if defaultApp.exists():defaultApp.unlink()
 print(app);print('Production packages:',len(seen))
