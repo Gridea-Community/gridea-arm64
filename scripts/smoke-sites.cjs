@@ -1,5 +1,6 @@
 // Render only disposable copies. Never deploy or instantiate the deployment client.
 const fs = require('fs'), path = require('path'), os = require('os'), ts = require('typescript')
+const assert = require('node:assert/strict')
 require.extensions['.ts'] = (module, file) => module._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2019 } }).outputText, file)
 global.__non_webpack_require__ = require
 const Renderer = require('../src/server/renderer.ts').default
@@ -10,6 +11,74 @@ const siteNames = externalRoot
   ? fs.readdirSync(externalRoot, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name)
   : ['fly', 'notes', 'paper', 'simple']
 if (!siteNames.length) throw new Error('No site fixtures found')
+
+async function testSitemap(renderer) {
+  const { appDir, outputDir, db } = renderer
+  const domain = 'https://blog.example.invalid/site&notes/'
+  const xmlDomain = domain.replace('&', '&amp;')
+  const output = path.join(outputDir, 'sitemap.xml')
+  const readSitemap = () => fs.readFileSync(output, 'utf8')
+  const seed = db.posts[0]
+  db.posts = [
+    { ...seed, fileName: '中文札记', data: { ...seed.data, tags: ['Public'] } },
+    { ...seed, fileName: 'abc123', data: { ...seed.data, tags: ['Public'] } },
+    { ...seed, fileName: 'unlisted', data: { ...seed.data, tags: ['Public', 'Hidden'], hideInList: true, date: '2025-01-01' } },
+    { ...seed, fileName: 'draft', data: { ...seed.data, tags: [], published: false } },
+  ]
+  db.tags = [
+    { name: 'Public', slug: 'topics', used: true },
+    { name: 'Hidden', slug: 'hidden-only', used: true },
+  ]
+  db.setting.domain = domain
+  Object.assign(db.themeConfig, { postPageSize: 1, archivesPageSize: 1, archivesPath: 'writing', tagPath: 'topic' })
+  const templates = path.join(appDir, 'themes', db.themeConfig.themeName, 'templates')
+  fs.writeFileSync(path.join(templates, 'projects.ejs'), '<h1>Projects</h1>')
+  fs.writeFileSync(path.join(templates, '404.ejs'), '<h1>404</h1>')
+
+  const assertSitemap = postPath => {
+    const sitemap = readSitemap()
+    assert.ok(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'))
+    const locations = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1])
+    const routes = [
+      '', 'page/2/', 'writing/', 'writing/page/2/', 'tags/', 'topic/topics/', 'topic/topics/page/2/',
+      `${postPath}${encodeURIComponent('中文札记')}/`, `${postPath}abc123/`, 'projects/',
+    ]
+    assert.deepEqual(locations.sort(), routes.map(route => xmlDomain + route).sort())
+    for (const route of routes) assert.ok(fs.existsSync(path.join(outputDir, decodeURIComponent(route), 'index.html')), route)
+    assert.ok(fs.existsSync(path.join(outputDir, postPath, 'unlisted/index.html')))
+    assert.ok(fs.existsSync(path.join(outputDir, 'topic/hidden-only/index.html')))
+    assert.ok(fs.existsSync(path.join(outputDir, '404.html')))
+  }
+  await renderer.preview(4000)
+  assertSitemap('post/')
+  assert.ok(readSitemap().includes('https://') && !readSitemap().includes('localhost'))
+
+  db.themeConfig.postPath = ''
+  db.themeConfig.domain = domain
+  await renderer.renderAll()
+  assertSitemap('')
+
+  const staticPath = path.join(appDir, 'static')
+  fs.mkdirSync(staticPath, { recursive: true })
+  const custom = '<?xml version="1.0"?>\r\n<!-- User-maintained sitemap -->\r\n'
+  fs.writeFileSync(path.join(staticPath, 'sitemap.xml'), custom)
+  await renderer.renderAll()
+  assert.equal(readSitemap(), custom)
+
+  fs.unlinkSync(output)
+  const reservedName = path.join(outputDir, 'sitemap-gridea-1.xml')
+  fs.writeFileSync(reservedName, custom)
+  renderer.sitemapPages = new Set(Array.from({ length: 50_001 }, (_, index) => `post-${index}`))
+  await renderer.buildSitemap()
+  const index = readSitemap()
+  assert.ok(index.includes('<sitemapindex'))
+  assert.ok(index.includes(`<loc>${xmlDomain}sitemap-gridea-2.xml</loc>`))
+  assert.ok(index.includes(`<loc>${xmlDomain}sitemap-gridea-3.xml</loc>`))
+  assert.equal(fs.readFileSync(reservedName, 'utf8'), custom)
+  assert.equal(fs.readFileSync(path.join(outputDir, 'sitemap-gridea-2.xml'), 'utf8').match(/<loc>/g).length, 50_000)
+  assert.equal(fs.readFileSync(path.join(outputDir, 'sitemap-gridea-3.xml'), 'utf8').match(/<loc>/g).length, 1)
+}
+
 async function main() {
   const results = []
   for (const name of siteNames) {
@@ -45,7 +114,6 @@ async function main() {
     walk(instance.buildDir)
     if (!fs.existsSync(path.join(instance.buildDir, 'index.html')) || !html.length) throw new Error(`${name}: missing generated homepage`)
     if (!externalRoot) {
-      const assert = require('node:assert/strict')
       const cssFile = path.join(instance.buildDir, 'assets/gridea-katex/katex.min.css')
       assert.equal(fs.readFileSync(cssFile, 'utf8'), fs.readFileSync(require.resolve('katex/dist/katex.min.css'), 'utf8'))
       assert.ok(fs.readdirSync(path.join(instance.buildDir, 'assets/gridea-katex/fonts')).some(file => file.endsWith('.woff2')))
@@ -65,6 +133,10 @@ async function main() {
       }
       assert.ok(!rendered.includes('/KaTeX/0.10.0/katex.min.css'))
       assert.deepEqual(fs.readFileSync(path.join(blog, 'themes', name, 'config.json')), fs.readFileSync(path.join(source, 'themes', name, 'config.json')))
+      if (name === siteNames[0]) {
+        await testSitemap(renderer)
+        results.push({ test: 'generated-sitemap-visibility-routes-and-manual-override', status: 'passed' })
+      }
     }
     results.push({ site: name, theme: theme.config.themeName, posts: posts.posts.length, html: html.length, status: 'passed' })
     // Invalid LESS must reject instead of leaving the render pending or throwing later.

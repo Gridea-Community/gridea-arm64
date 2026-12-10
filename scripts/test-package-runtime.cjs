@@ -15,6 +15,10 @@ try {
   const file=path.join(dir,'config/theme.json'), json=JSON.parse(fs.readFileSync(file))
   json.config.siteName='Fixture '+name
   fs.writeFileSync(file,JSON.stringify(json))
+  const settingsFile=path.join(dir,'config/setting.json')
+  const settings=JSON.parse(fs.readFileSync(settingsFile))
+  settings.config.domain='https://example.invalid/blog'
+  fs.writeFileSync(settingsFile,JSON.stringify(settings))
  }
  if(process.env.GRIDEA_TEST_MONACO){
   for(const file of fs.readdirSync(path.join(temp,'A','posts')).filter(name=>name.endsWith('.md'))) fs.appendFileSync(path.join(temp,'A','posts',file),'\n\n$x^2$\n');
@@ -83,6 +87,7 @@ if(process.env.GRIDEA_TEST_CLEAN_INSTALL){
  require(process.env.GRIDEA_SWITCH_BUILD);
 }
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const articleWorkflow=require(${JSON.stringify(require.resolve('./fixtures/article-workflow-runtime.cjs'))});
 app.whenReady().then(async()=>{
  try{
   const win=BrowserWindow.getAllWindows()[0];
@@ -116,16 +121,25 @@ app.whenReady().then(async()=>{
   await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(process.env.GRIDEA_TEST_HOME+'/A')));
   if(process.env.GRIDEA_TEST_UPDATE){
    let payload=[],responseCode=200,requests=0;
+   const manifestURL=process.env.GRIDEA_TEST_UPDATE_MANIFEST_URL || 'https://raw.githubusercontent.com/Gridea-Community/gridea-arm64/refs/heads/master/updates.json';
+   let manifestPayload=null,manifestRequests=0;
    const debug=win.webContents.debugger;
    debug.on('message',(_event,method,params)=>{
     if(method==='Fetch.requestPaused'){
-     requests++;
-     debug.sendCommand('Fetch.fulfillRequest',{requestId:params.requestId,responseCode,responseHeaders:[{name:'Content-Type',value:'application/json'},{name:'Access-Control-Allow-Origin',value:'*'}],body:Buffer.from(JSON.stringify(payload)).toString('base64')}).catch(console.error);
+     const isManifest=params.request.url===manifestURL;
+     if(isManifest) manifestRequests++;
+     else requests++;
+     const statusCode=isManifest ? (manifestPayload ? 200 : 404) : responseCode;
+     const responseBody=isManifest ? manifestPayload : payload;
+     debug.sendCommand('Fetch.fulfillRequest',{requestId:params.requestId,responseCode:statusCode,responseHeaders:[{name:'Content-Type',value:isManifest ? 'text/plain; charset=utf-8' : 'application/json'},{name:'Access-Control-Allow-Origin',value:'*'}],body:Buffer.from(JSON.stringify(responseBody)).toString('base64')}).catch(console.error);
     }
    });
-   await debug.sendCommand('Fetch.enable',{patterns:[{urlPattern:'https://api.github.com/repos/Gridea-Community/gridea-arm64/releases*'}]});
+   const patterns=[{urlPattern:'https://api.github.com/repos/Gridea-Community/gridea-arm64/releases*'}];
+   if(manifestURL) patterns.push({urlPattern:manifestURL});
+   await debug.sendCommand('Fetch.enable',{patterns});
    await run("document.querySelector('.ri-equalizer-line').click()");
-   const clickCheck=()=>run("Array.from(document.querySelectorAll('button')).find(el=>el.textContent.trim()===document.querySelector('#app').__vue__.$t('checkUpdates')).click()");
+   await run("(() => { const now = Date.now.bind(Date); window.updateTestClock = 0; Date.now = () => now() + window.updateTestClock })()");
+   const clickCheck=(advance=true)=>run("window.updateTestClock+="+(advance ? 300000 : 0)+";Array.from(document.querySelectorAll('button')).find(el=>el.textContent.trim()===document.querySelector('#app').__vue__.$t('checkUpdates')).click()");
    const status=()=>run("Array.from(document.querySelectorAll('[role=status]')).map(el=>el.textContent).join(' ')");
    const translated=key=>run("document.querySelector('#app').__vue__.$t("+JSON.stringify(key)+")");
    await wait(()=>run("Array.from(document.querySelectorAll('button')).some(el=>el.textContent.trim()===document.querySelector('#app').__vue__.$t('checkUpdates'))"));
@@ -135,16 +149,62 @@ app.whenReady().then(async()=>{
    const [major, minor, patch] = ${JSON.stringify(appVersion)}.split('-')[0].split('.');
    const nextVersion = [major, minor, patch, 1, 2].join('.');
    const nextTag = 'v' + nextVersion;
-   payload=[{tag_name:nextTag,prerelease:false,body:'- Fixture update <script>unsafe</script>',assets:[{name:'Gridea-for-ARM64_'+nextVersion+'.zip'}]}];
+   payload=[{tag_name:nextTag,prerelease:false,body:'## Changes\\n\\n- **Fixture update**\\n\\n<base href="https://example.test/">\\n<script>unsafe</script>',assets:[{name:'Gridea-for-ARM64_'+nextVersion+'.zip'}]}];
+   if(manifestURL){
+    assert.equal(manifestRequests,1);
+    manifestPayload={schemaVersion:1,releases:payload};
+    payload=[];
+   }
+   await clickCheck(false);
+   assert.equal(requests,1);
    await clickCheck();
-   await wait(()=>run("Array.from(document.querySelectorAll('.ant-modal h3')).some(el=>el.textContent==="+JSON.stringify(nextTag)+")"));
-   assert.equal(await run("Boolean(document.querySelector('.release-notes script'))"),false);
+   await wait(()=>run("Array.from(document.querySelectorAll('.ant-modal .release-version')).some(el=>el.textContent==="+JSON.stringify(nextTag)+")"));
+   if(manifestURL){
+    assert.equal(manifestRequests,2);
+    assert.equal(requests,1);
+    manifestPayload=null;
+    console.log('PASS configured HTTPS manifest takes priority and GitHub fallback handles missing file');
+   }
+   assert.equal(await run("document.querySelector('.release-notes h2').textContent"),'Changes');
+   assert.equal(await run("document.querySelector('.release-notes li strong').textContent"),'Fixture update');
+   assert.equal(await run("Boolean(document.querySelector('.release-notes script, .release-notes base'))"),false);
+   for(const mode of ['light','dark']){
+    await setAppearance(mode);
+    await delay(350);
+    const layout=await run(\`(() => {
+     const row=document.querySelector('.update-actions'), [check,link]=row.children;
+     const notes=document.querySelector('.release-notes'), modal=notes.closest('.ant-modal');
+     const button=modal.querySelector('.ant-modal-footer button');
+     const a=check.getBoundingClientRect(), b=link.getBoundingClientRect();
+     return {
+      mode:document.documentElement.dataset.theme,
+      aligned:Math.abs(a.top+a.height/2-b.top-b.height/2)<1,
+      gap:b.left-a.right,
+      buttonBelow:button.getBoundingClientRect().top>=notes.getBoundingClientRect().bottom,
+      background:getComputedStyle(modal.querySelector('.ant-modal-content')).backgroundColor,
+      headingColor:getComputedStyle(notes.querySelector('h2')).color,
+      bodyColor:getComputedStyle(notes).color,
+      versionColor:getComputedStyle(modal.querySelector('.release-version')).color,
+      listMarker:getComputedStyle(notes.querySelector('li')).listStyleType,
+     };
+    })()\`);
+    assert.equal(layout.mode,mode);
+    assert.ok(layout.aligned && layout.gap>0 && layout.buttonBelow,JSON.stringify(layout));
+    assert.equal(layout.background,mode==='dark'?'rgb(27, 27, 30)':'rgb(255, 255, 255)');
+    assert.equal(layout.headingColor,layout.bodyColor);
+    assert.equal(layout.versionColor,layout.bodyColor);
+    assert.equal(layout.listMarker,'disc');
+    if(process.env.GRIDEA_UI_SCREENSHOTS){
+     fs.mkdirSync(process.env.GRIDEA_UI_SCREENSHOTS,{recursive:true});
+     fs.writeFileSync(path.join(process.env.GRIDEA_UI_SCREENSHOTS,'update-'+mode+'.png'),(await win.webContents.capturePage()).toPNG());
+    }
+   }
    const opened=[];shell.openExternal=async url=>{opened.push(url)};
-   await run("document.querySelector('.release-notes').parentElement.querySelector('button').click()");
+   await run("document.querySelector('.release-notes').closest('.ant-modal').querySelector('.ant-modal-footer button').click()");
    await wait(()=>opened.length===1);
    assert.equal(opened[0],'https://github.com/Gridea-Community/gridea-arm64/releases/tag/'+nextTag);
    await run("document.querySelector('.release-notes').closest('.ant-modal').querySelector('.ant-modal-close').click()");
-   console.log('PASS five-part release update dialog, safe release text and project release destination');
+   console.log('PASS five-part release update dialog, Markdown release notes and project release destination');
    responseCode=403;payload={message:'Forbidden'};
    await clickCheck();await wait(async()=>String(await status()).includes(await translated('updateCheckFailed')));
    responseCode=403;payload={message:'API rate limit exceeded'};
@@ -153,7 +213,7 @@ app.whenReady().then(async()=>{
    await clickCheck();await wait(async()=>String(await status()).includes(await translated('updateCheckLimited')));
    responseCode=500;payload={message:'failure'};
    await clickCheck();await wait(async()=>String(await status()).includes(await translated('updateCheckFailed')));
-   assert.equal(requests,6);
+   assert.equal(requests,manifestURL ? 5 : 6);
    console.log('PASS update rate limit and network failure feedback; retry remains available');
    clearTimeout(watchdog);app.quit();return;
   }
@@ -295,6 +355,102 @@ app.whenReady().then(async()=>{
    for(const item of help.submenu.items) item.click();
    assert.deepEqual(opened,['https://github.com/Gridea-Community/gridea-arm64','https://github.com/getgridea/gridea']);
    console.log('PASS both Help menu destinations');
+   await run("document.querySelector('.system-settings-drawer .ant-drawer-close').click()");
+   await wait(()=>run("!document.querySelector('.system-settings-drawer.ant-drawer-open')"));
+   const shortcutLabels={
+    zhHans:['保存文章','复制'],zh_HK:['儲存文章','複製'],zh_TW:['儲存文章','拷貝'],
+    en:['Save post','Copy'],fr_FR:['Enregistrer l’article','Copier'],
+    ja_JP:['記事を保存','コピー'],ru:['Сохранить запись','Копировать'],
+   };
+   const switchLocale=key=>run("(()=>{const root=document.querySelector('#app').__vue__;root.$i18n.locale="+JSON.stringify(key)+";return root.$nextTick().then(()=>true)})()");
+   for(const mode of ['light','dark']){
+    await setAppearance(mode);
+    for(const [key] of languages){
+     await switchLocale(key);
+     const layout=await run(\`(() => {
+      const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+      const room = selector => {
+       const outer = bounds(selector), inner = bounds(selector + ' .sidebar-action-content');
+       return [inner.left - outer.left, outer.right - inner.right];
+      };
+      const labels = Array.from(document.querySelectorAll('.sider .nav-text'));
+      return {
+       spacing: labels.map(el => getComputedStyle(el).letterSpacing),
+       labels: labels.map(el => el.textContent.trim()),
+       sync: document.querySelector('.sync-btn .sidebar-action-content span').textContent.trim(),
+       margins: ['.preview-btn','.sync-btn'].map(room),
+      };
+     })()\`);
+     for(const [left,right] of layout.margins){
+      assert.ok(left>=7 && right>=7 && Math.abs(left-right)<1,JSON.stringify({key,mode,layout}));
+     }
+     if(key==='ja_JP') assert.equal(layout.sync,'同期');
+     if(key==='ru') assert.equal(layout.sync,'Синхронизация');
+     if(key==='zh_HK' || key==='zh_TW'){
+      assert.deepEqual(layout.labels,['文章','選單','標籤','主題','遠程']);
+      assert.ok(parseFloat(layout.spacing[0])>0 && layout.spacing.every(value=>value===layout.spacing[0]));
+     }
+    }
+    await run("document.querySelector('#app').__vue__.$router.push('/articles').then(()=>true,()=>true)");
+    await run("Array.from(document.querySelectorAll('.articles-page [role=button]')).find(el=>el.getAttribute('aria-label')===document.querySelector('#app').__vue__.$t('newArticle')).click()");
+    await wait(()=>run("Boolean(document.querySelector('.right-bottom-tool-container .zwicon-keyboard'))"));
+    await run("document.querySelector('.right-bottom-tool-container .zwicon-keyboard').closest('[role=button]').click()");
+    for(const [key, , , , edit] of languages){
+     await switchLocale(key);
+     await wait(()=>run("Boolean(document.querySelector('.ant-popover:not(.ant-popover-hidden) .keyboard-container'))"));
+     const shortcuts=await run(\`(() => {
+      const panel=document.querySelector('.ant-popover:not(.ant-popover-hidden) .keyboard-container');
+      const root=document.querySelector('#app').__vue__;
+      const rows=Array.from(panel.querySelectorAll('.list-item'));
+      const names=rows.map(row=>row.querySelector('.list-item-title').textContent.trim());
+      const order=['savePost',null,null,null,'decreaseHeading','increaseHeading','bold','inlineCode','italic','list',null,null,'strikethrough','formatDocument'];
+      return {
+       names, group:panel.querySelector('.keyboard-group-title').textContent.trim(),
+       hint:panel.querySelector('.keyboard-tip').textContent.trim(),
+       expectedHint:root.$t('shortcuts.hint'),
+       translated:order.every((key,index)=>!key||names[index].startsWith(root.$t('shortcuts.'+key))),
+       fits:rows.every(row=>row.querySelector('.list-item-title').getBoundingClientRect().right<=row.querySelector('.shortcut-combination').getBoundingClientRect().left+1),
+      };
+     })()\`);
+     assert.equal(shortcuts.names.length,14);
+     assert.deepEqual([shortcuts.names[0],shortcuts.names[2]],shortcutLabels[key]);
+     assert.equal(shortcuts.group,edit);
+     assert.equal(shortcuts.hint,shortcuts.expectedHint);
+     assert.ok(shortcuts.translated && shortcuts.fits,JSON.stringify({key,mode,shortcuts}));
+    }
+    const keyboardButton=".right-bottom-tool-container [role=button]:has(.zwicon-keyboard)";
+    const settingsButton=".right-bottom-tool-container .editor-settings-toggle";
+    const visiblePanel=".ant-popover:not(.ant-popover-hidden) ";
+    const panelPlacement=(trigger,content)=>run("(() => {const button=document.querySelector("+JSON.stringify(trigger)+").getBoundingClientRect();const popup=document.querySelector("+JSON.stringify(visiblePanel+content)+").closest('.ant-popover');const box=popup.querySelector('.ant-popover-inner').getBoundingClientRect();const toolbar=document.querySelector('.right-tool-container').getBoundingClientRect();return {above:button.top-box.bottom,toolbarGap:toolbar.left-box.right,top:box.top};})()");
+    await switchLocale('ja_JP');
+    await delay(350);
+    const shortcutPlacement=await panelPlacement(keyboardButton,'.keyboard-container');
+    await run("document.querySelector("+JSON.stringify(keyboardButton)+").click()");
+    await run("document.querySelector("+JSON.stringify(settingsButton)+").click()");
+    await wait(()=>run("Boolean(document.querySelector('.ant-popover:not(.ant-popover-hidden) .editor-settings-row'))"));
+    await delay(350);
+    const settingsPlacement=await panelPlacement(settingsButton,'.editor-settings-row');
+    assert.ok(shortcutPlacement.above>0 && shortcutPlacement.top>=0 && shortcutPlacement.toolbarGap>0,JSON.stringify({mode,shortcutPlacement}));
+    assert.ok(Math.abs(shortcutPlacement.above-settingsPlacement.above)<=4,JSON.stringify({mode,shortcutPlacement,settingsPlacement}));
+    await run("document.querySelector("+JSON.stringify(settingsButton)+").click()");
+    await switchLocale('ru');
+    const footer=".footer-info .link";
+    const footerState=()=>run("(() => {const link=document.querySelector("+JSON.stringify(footer)+");const style=getComputedStyle(link);return {color:style.color,textColor:getComputedStyle(link.parentElement).color,decoration:style.textDecorationLine};})()");
+    await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:350,y:120});
+    await wait(async()=>{const state=await footerState();return state.color===state.textColor && state.decoration==='none'});
+    const footerPoint=await run("(() => {const box=document.querySelector("+JSON.stringify(footer)+").getBoundingClientRect();return {x:Math.round(box.left+box.width/2),y:Math.round(box.top+box.height/2)};})()");
+    await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',...footerPoint});
+    const hoverColor=mode==='dark'?'rgb(237, 237, 240)':'rgb(16, 16, 16)';
+    await wait(async()=>{const state=await footerState();return state.decoration==='none' && state.color===hoverColor});
+    const openCount=opened.length;
+    await run("document.querySelector("+JSON.stringify(footer)+").click()");
+    await wait(()=>opened.length===openCount+1);
+    assert.equal(opened.at(-1),'https://github.com/getgridea/gridea');
+    await run("document.querySelector('.article-update-page .zwicon-arrow-left').closest('[role=button]').click()");
+    await wait(()=>run("!document.querySelector('.article-update-page')"));
+    console.log('PASS localized shortcut panel, popover placement, footer link and sidebar layout',mode);
+   }
+   await setAppearance('light');
   }
   for(const [route,name] of [['/theme','B'],['/setting','A'],['/theme','B']]){
    await run("document.querySelector('#app').__vue__.$router.push("+JSON.stringify(route)+").then(()=>true,()=>true)");
@@ -319,6 +475,12 @@ app.whenReady().then(async()=>{
     assert.ok((await response.text()).includes(siteName));
     const atom=await fetch('http://localhost:'+result.port+'/atom.xml');assert.equal(atom.status,200);
     const atomXML=await atom.text();assert.ok(atomXML.includes('http://www.w3.org/2005/Atom'));assert.ok(atomXML.includes(siteName));
+    const sitemap=await fetch('http://localhost:'+result.port+'/sitemap.xml');
+    assert.equal(sitemap.status,200);
+    const sitemapXML=await sitemap.text();
+    assert.ok(sitemapXML.includes('<loc>https://example.invalid/blog/</loc>'));
+    assert.ok(!sitemapXML.includes('localhost'));
+    console.log('PASS packaged HTTP sitemap uses configured public URLs',theme);
     console.log('PASS packaged HTTP preview and Atom feed',theme);
     if(process.env.GRIDEA_TEST_MONACO){
       const mathAssets=path.join(process.env.GRIDEA_TEST_HOME,'.gridea/output/assets/gridea-katex');
@@ -445,6 +607,57 @@ app.whenReady().then(async()=>{
   if(process.env.GRIDEA_TEST_MONACO) await run("window.__grideaWorkerCheck={started:[],ready:[],errors:[]};window.Worker=class extends Worker{constructor(...args){super(...args);window.__grideaWorkerCheck.started.push(args[1]?.name||String(args[0]));this.addEventListener('message',event=>{if(event.data?.type==='vscode-worker-ready')window.__grideaWorkerCheck.ready.push(args[1]?.name)});this.addEventListener('error',event=>window.__grideaWorkerCheck.errors.push(event.message||'Worker failed'))}};true");
   await run("document.querySelector('#app').__vue__.$router.push('/articles').then(()=>true,()=>true)");
   assert.equal(await run("document.querySelector('.articles-page .post-title').getAttribute('role')"),'button');
+  if(process.env.GRIDEA_TEST_ARTICLE_WORKFLOW) await articleWorkflow.testSearchAndPagination(run,wait,assert,path.join(await run("document.querySelector('#app').__vue__.$site.appDir"),'posts'));
+   const click=async (selector, hoverOnly=false)=>{
+    let point;
+    try{
+     await wait(async()=>{
+      point=await run("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el)return null;const r=el.getBoundingClientRect(),x=Math.round(r.x+r.width/2),y=Math.round(r.y+r.height/2);return {x,y,hit:el.contains(document.elementFromPoint(x,y)),target:document.elementFromPoint(x,y)?.className}})()");
+      return point?.hit;
+     });
+    }catch(error){
+     throw Error('Cannot reach '+selector+' '+JSON.stringify(point),{cause:error});
+    }
+    const {x,y}=point;
+    const debug=win.webContents.debugger;
+    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+    if(hoverOnly) return;
+    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
+    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
+   };
+  if(process.env.GRIDEA_TEST_ARTICLE_WORKFLOW){
+   const checkbox = '.post-select-checkbox';
+   const readCheckbox = () => run(\`(() => {
+    const input = document.querySelector('.post-select-checkbox');
+    const style = getComputedStyle(input);
+    const tick = getComputedStyle(input, '::after');
+    return {
+     checked: input.checked,
+     selected: input.closest('.post-container').classList.contains('is-selected'),
+     radius: style.borderRadius,
+     background: style.backgroundColor,
+     border: style.borderColor,
+     tick: tick.borderRightColor,
+    };
+   })()\`);
+   for(const mode of ['light','dark']){
+    await setAppearance(mode);
+    assert.equal((await readCheckbox()).radius,'4px');
+    await click(checkbox);
+    const hovered = await readCheckbox();
+    assert.equal(hovered.checked,true);
+    assert.equal(hovered.selected,true);
+    assert.equal(hovered.radius,'4px');
+    assert.equal(hovered.background,mode==='light'?'rgb(255, 255, 255)':'rgb(232, 204, 105)');
+    assert.notEqual(hovered.tick,hovered.background);
+    await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:300,y:30});
+    assert.deepEqual(await readCheckbox(),hovered,'Selection appearance after pointer exit in '+mode);
+    await click(checkbox);
+    assert.equal((await readCheckbox()).selected,false);
+    console.log('PASS article checkbox mouse interaction and styling',mode);
+   }
+   await setAppearance('light');
+  }
   await run("Array.from(document.querySelectorAll('.articles-page [role=button]')).find(el=>el.getAttribute('aria-label')===document.querySelector('#app').__vue__.$t('newArticle')).click()");
   await wait(()=>run("!!document.querySelector('.monaco-editor [role=textbox][aria-label]')"));
   assert.equal(await run("document.querySelector('.article-update-page .save-btn').getAttribute('aria-disabled')"),'true');
@@ -453,22 +666,21 @@ app.whenReady().then(async()=>{
   assert.equal(await run("document.querySelector('[role=status][aria-live=polite]').textContent"),await run("document.querySelector('#app').__vue__.$t('renderSuccess')"));
   console.log('PASS named article/editor controls, unavailable save state and preview live announcement');
   if(process.env.GRIDEA_TEST_EDITOR_TOOLS){
-   const click=async (selector, hoverOnly=false)=>{
-    const point=await run("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el)return null;const r=el.getBoundingClientRect(),x=Math.round(r.x+r.width/2),y=Math.round(r.y+r.height/2);return {x,y,hit:el.contains(document.elementFromPoint(x,y)),target:document.elementFromPoint(x,y)?.className}})()");
-    assert.ok(point?.hit,selector+' '+JSON.stringify(point));
-    const {x,y}=point;
-    const debug=win.webContents.debugger;
-    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
-    if(hoverOnly) return;
-    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
-    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
-   };
    for(const mode of ['light','dark']){
     await setAppearance(mode);
     for(const [icon,panel] of [['.zwicon-info-circle','.post-stats'],['.zwicon-smile','.emoji-card']]){
-     await click('.right-tool-container '+icon);
+     const trigger = '.right-tool-container '+icon;
+     const label = await run("document.querySelector("+JSON.stringify(trigger)+").closest('[role=button]').ariaLabel");
+     const tooltipText = () => run("Array.from(document.querySelectorAll('.ant-tooltip:not(.ant-tooltip-hidden) .ant-tooltip-inner'), el=>el.textContent)");
+     await click(trigger,true);
+     await wait(async () => (await tooltipText()).includes(label));
+     await click(trigger);
      await wait(()=>run("Boolean(document.querySelector('.ant-popover:not(.ant-popover-hidden) "+panel+"'))"));
      assert.equal(await run("Boolean(document.querySelector('.ant-popover:not(.ant-popover-hidden) "+panel+"').closest('.ant-popover').querySelector('.ant-popover-arrow'))"),false);
+     if(panel==='.post-stats'){
+      assert.equal(await run("getComputedStyle(document.querySelector('.ant-popover:not(.ant-popover-hidden) .post-stats .number')).fontFamily"),await run("getComputedStyle(document.querySelector('.editor-wrapper input.post-title')).fontFamily"));
+     }
+     await wait(async () => !(await tooltipText()).includes(label));
     }
     await click('.right-tool-container .zwicon-cog');
     await wait(()=>run("Boolean(document.querySelector('.article-settings-drawer.ant-drawer-open .post-settings-form'))"));
@@ -539,7 +751,34 @@ app.whenReady().then(async()=>{
     await click('.article-settings-drawer .ant-drawer-close');
     await wait(()=>run("!document.querySelector('.article-settings-drawer.ant-drawer-open')"));
     await delay(350);
-    await click('.right-tool-container .zwicon-eye');
+    const eye = '.right-tool-container .zwicon-eye';
+    await click(eye,true);
+    await wait(() => run("Boolean(document.querySelector('.ant-tooltip:not(.ant-tooltip-hidden) .editor-preview-shortcut'))"));
+    await delay(350);
+    const shortcut = await run(\`(() => {
+     const text = document.querySelector('.ant-tooltip:not(.ant-tooltip-hidden) .editor-preview-shortcut');
+     const inner = text.closest('.ant-tooltip-inner');
+     const bounds = text.getBoundingClientRect();
+     const box = inner.getBoundingClientRect();
+     return {
+      text: text.textContent,
+      fits: bounds.width > 0 && bounds.left >= box.left - 1 && bounds.right <= box.right + 1,
+      textBounds: bounds.toJSON(),
+      boxBounds: box.toJSON(),
+      arrow: Boolean(text.closest('.ant-tooltip').querySelector('.ant-tooltip-arrow')),
+     };
+    })()\`);
+    assert.ok(shortcut.text.endsWith('[Ctrl + P]') && shortcut.fits && !shortcut.arrow,JSON.stringify(shortcut));
+    const colors = selector => run("(() => { const style=getComputedStyle(document.querySelector("+JSON.stringify(selector)+")); return [style.backgroundColor,style.color]; })()");
+    const eyeColors = await colors('.right-tool-container .op-btn:has(.zwicon-eye)');
+    await click('.split-preview-toggle');
+    await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:300,y:30});
+    await delay(350);
+    assert.deepEqual(await colors('.split-preview-toggle'),eyeColors);
+    assert.equal(await run("document.querySelector('.split-preview-toggle').getAttribute('aria-pressed')"),'true');
+    assert.equal(await run("getComputedStyle(document.querySelector('.split-preview-toggle')).outlineStyle"),'none');
+    await click('.split-preview-toggle');
+    await click(eye);
     await wait(()=>run("Boolean(document.querySelector('.article-preview-drawer.ant-drawer-open .preview-container'))"));
     await delay(350);
     await click('.article-preview-drawer .ant-drawer-close');
@@ -575,6 +814,14 @@ app.whenReady().then(async()=>{
    }
   }
 
+  if(process.env.GRIDEA_TEST_ARTICLE_WORKFLOW){
+   const screenshot=async name=>{
+    if(!process.env.GRIDEA_UI_SCREENSHOTS) return;
+    fs.mkdirSync(process.env.GRIDEA_UI_SCREENSHOTS,{recursive:true});
+    fs.writeFileSync(path.join(process.env.GRIDEA_UI_SCREENSHOTS,name+'.png'),(await win.webContents.capturePage()).toPNG());
+   };
+   await articleWorkflow.testSplitPreview(run,wait,assert,setAppearance,win,path.join(await run("document.querySelector('#app').__vue__.$site.appDir"),'post-images','hello-gridea.png'),screenshot);
+  }
   if(process.env.GRIDEA_TEST_MONACO) console.log(await run(${JSON.stringify('(' + require('./fixtures/monaco-runtime.cjs').toString() + ')()')}));
   if(process.env.GRIDEA_TEST_SHORTCUT_COLORS){
     const cssDebug=win.webContents.debugger;await cssDebug.sendCommand('DOM.enable');await cssDebug.sendCommand('CSS.enable');
@@ -633,6 +880,38 @@ app.whenReady().then(async()=>{
   if(process.env.GRIDEA_TEST_VUE2_BINDINGS) console.log(await run(${JSON.stringify('(' + require('./fixtures/vue2-bindings-runtime.cjs').toString() + ')()')}));
 
   if(process.env.GRIDEA_TEST_MIGRATION_PAGES){
+   await run("document.querySelector('.article-preview-drawer.ant-drawer-open .ant-drawer-close')?.click()");
+   await wait(()=>run("!document.querySelector('.article-preview-drawer.ant-drawer-open')"));
+   const debug=win.webContents.debugger;
+   const remoteItem='.sider .ant-menu-item:has(.ri-server-line)';
+   const background=selector=>run("getComputedStyle(document.querySelector("+JSON.stringify(selector)+")).backgroundColor");
+   for(const mode of ['light','dark']){
+    await setAppearance(mode);
+    await run("document.querySelector('#app').__vue__.$router.push('/menu').then(()=>true,()=>true)");
+    const selected='.sider .ant-menu-item-selected';
+    await wait(()=>run("!document.querySelector("+JSON.stringify(remoteItem)+").matches('.ant-menu-item-selected')"));
+    let point;
+    await wait(async()=>{
+     point=await run("(()=>{const item=document.querySelector("+JSON.stringify(remoteItem)+");const box=item.getBoundingClientRect();const x=Math.round(box.left+box.width/2),y=Math.round(box.top+box.height/2);return {x,y,hit:item.contains(document.elementFromPoint(x,y))}})()");
+     return point.hit;
+    });
+    const {x,y}=point;
+    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+    await delay(350);
+    const hovered=await background(remoteItem);
+    const previous=await background(selected);
+    await debug.sendCommand('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
+    try{
+     assert.ok(await run("document.querySelector("+JSON.stringify(remoteItem)+").matches(':active')"));
+     await delay(350);
+     assert.equal(await background(remoteItem),hovered,'Sidebar press should keep the hover color in '+mode);
+     assert.equal(await background(selected),previous,'Sidebar selection before mouse release in '+mode);
+    }finally{
+     await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
+    }
+    await wait(()=>run("document.querySelector("+JSON.stringify(remoteItem)+").matches('.ant-menu-item-selected')"));
+    console.log('PASS sidebar press, hover and route selection',mode);
+   }
    const dir=${JSON.stringify(process.env.GRIDEA_UI_SCREENSHOTS || path.resolve(root, '../logs/vue3-pages'))};fs.mkdirSync(dir,{recursive:true});
    for(const mode of ['light','dark']) for(const page of ['articles','basic','menu','tags','setting','custom']){
     const state=await run(${JSON.stringify('(' + require('./fixtures/migration-pages-runtime.cjs').toString() + ')')}+'('+JSON.stringify(mode)+','+JSON.stringify(page)+')');

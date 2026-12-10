@@ -1,73 +1,36 @@
-export default [
-  {
-    name: '编辑',
-    list: [
-      {
-        title: '保存文章',
-        keyboard: ['⌘', 'S'],
-      },
-      {
-        title: '剪切',
-        keyboard: ['⌘', 'X'],
-      },
-      {
-        title: '复制',
-        keyboard: ['⌘', 'C'],
-      },
-      {
-        title: '粘贴',
-        keyboard: ['⌘', 'V'],
-      },
-    ],
-  },
-  {
-    name: 'Markdown',
-    list: [
-      {
-        title: '标题降级 (# -)',
-        keyboard: ['⌃', '⇧', '['],
-      },
-      {
-        title: '标题升级 (# +)',
-        keyboard: ['⌃', '⇧', ']'],
-      },
-      {
-        title: '加粗 (**)',
-        keyboard: ['⌘', 'B'],
-      },
-      {
-        title: '行内 Code(`)',
-        keyboard: ['⌘', '`'],
-      },
-      {
-        title: '斜体 (*)',
-        keyboard: ['⌘', 'I'],
-      },
-      {
-        title: '列表 (-)',
-        keyboard: ['⌘', 'L'],
-      },
-      {
-        title: 'LaTeX ($)',
-        keyboard: ['⌘', 'M'],
-      },
-      {
-        title: 'LaTeX ($$)',
-        keyboard: ['⇧', '⌘', 'M'],
-      },
-      {
-        title: '删除线 (~~)',
-        keyboard: ['⌥', 'S'],
-      },
-    ],
-  },
-  {
-    name: '其他',
-    list: [
-      {
-        title: '格式化文档',
-        keyboard: ['⇧', '⌥', 'F'],
-      },
-    ],
-  },
-]
+import menuLabels from '../assets/locales-menu'
+import { isAppLanguage, menuLocaleByLanguage } from './app-language'
+
+export default function shortcutKeys(locale: string, translate: (key: string) => string) {
+  const native = menuLabels[isAppLanguage(locale) ? menuLocaleByLanguage[locale] : 'en']
+  const label = (key: string) => translate(`shortcuts.${key}`)
+  return [
+    {
+      name: native.edit,
+      list: [
+        { title: label('savePost'), keyboard: ['⌘', 'S'] },
+        { title: native.cut, keyboard: ['⌘', 'X'] },
+        { title: native.copy, keyboard: ['⌘', 'C'] },
+        { title: native.paste, keyboard: ['⌘', 'V'] },
+      ],
+    },
+    {
+      name: 'Markdown',
+      list: [
+        { title: label('decreaseHeading'), syntax: '# −', keyboard: ['⌃', '⇧', '['] },
+        { title: label('increaseHeading'), syntax: '# +', keyboard: ['⌃', '⇧', ']'] },
+        { title: label('bold'), syntax: '**', keyboard: ['⌘', 'B'] },
+        { title: label('inlineCode'), syntax: '`', keyboard: ['⌘', '`'] },
+        { title: label('italic'), syntax: '*', keyboard: ['⌘', 'I'] },
+        { title: label('list'), syntax: '-', keyboard: ['⌘', 'L'] },
+        { title: 'LaTeX', syntax: '$', keyboard: ['⌘', 'M'] },
+        { title: 'LaTeX', syntax: '$$', keyboard: ['⇧', '⌘', 'M'] },
+        { title: label('strikethrough'), syntax: '~~', keyboard: ['⌥', 'S'] },
+      ],
+    },
+    {
+      name: label('other'),
+      list: [{ title: label('formatDocument'), keyboard: ['⇧', '⌥', 'F'] }],
+    },
+  ]
+}

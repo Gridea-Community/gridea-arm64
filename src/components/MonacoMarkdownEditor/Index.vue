@@ -1,9 +1,10 @@
 <template>
   <div
     id="monaco-markdown-editor"
-    style="max-width: 728px; min-height: calc(100vh - 176px); margin: 0 auto"
+    style="max-width: 728px; margin: 0 auto"
     :style="{
-      width: isPostPage ? '728px' : 'auto',
+      width: fluid ? '100%' : isPostPage ? '728px' : 'auto',
+      minHeight: fluid ? '0' : 'calc(100vh - 176px)',
     }"
   ></div>
 </template>
@@ -24,15 +25,34 @@ export default defineComponent({
   name: 'MonacoMarkdownEditor',
   props: {
     isPostPage: { type: Boolean, default: false },
+    fluid: { type: Boolean, default: false },
     value: { type: String, default: '' },
   },
   data() {
     const editor = null as any
     const placeholderTimer = null as ReturnType<typeof setTimeout> | null
-    return { editor, placeholderTimer }
+    return { editor, placeholderTimer, applyingScrollProgress: false }
   },
   computed: {},
   methods: {
+    getScrollProgress(): number | null {
+      if (!this.editor) return null
+      const range = this.editor.getScrollHeight() - this.editor.getLayoutInfo().height
+      return range > 0 ? this.editor.getScrollTop() / range : null
+    },
+    setScrollProgress(progress: number) {
+      if (!this.editor) return
+      const range = this.editor.getScrollHeight() - this.editor.getLayoutInfo().height
+      if (range <= 0) return
+      const top = Math.round(progress * range)
+      if (Math.abs(this.editor.getScrollTop() - top) < 1) return
+      this.applyingScrollProgress = true
+      try {
+        this.editor.setScrollTop(top, monaco.editor.ScrollType.Immediate)
+      } finally {
+        this.applyingScrollProgress = false
+      }
+    },
     updateAppearance(): any {
       monaco.editor.setTheme(
         document.documentElement.dataset.theme === 'dark'
@@ -152,6 +172,11 @@ export default defineComponent({
     })
     this.editor.onKeyDown(() => {
       this.$emit('keydown')
+    })
+    this.editor.onDidScrollChange((event: { scrollTopChanged: boolean }) => {
+      if (!this.fluid || this.applyingScrollProgress || !event.scrollTopChanged) return
+      const progress = this.getScrollProgress()
+      if (progress !== null) this.$emit('scroll-progress', progress)
     })
   },
 })

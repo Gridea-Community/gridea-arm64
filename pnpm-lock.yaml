@@ -195,8 +195,8 @@ importers:
         specifier: 7.1.5
         version: 7.1.5(webpack@5.113.0(postcss@8.5.32))
       electron:
-        specifier: 45.6.1
-        version: 45.6.1
+        specifier: 45.7.0
+        version: 45.7.0
       html-webpack-plugin:
         specifier: 5.6.8
         version: 5.6.8(webpack@5.113.0(postcss@8.5.32))
@@ -945,8 +945,8 @@ packages:
   electron-to-chromium@1.5.471:
     resolution: {integrity: sha512-Lo7jyyneHRYUQYM3WZ2rBEei9FcUIwValFPLifTbr4NTpc6oyUB+nN2rrOtbn3CE5pgz930mYxRJeD+glR7d6Q==}
 
-  electron@45.6.1:
-    resolution: {integrity: sha512-HgOQLBBGC7adDbgrU/d75XczdR/MFledQootE+nLeXieizOCKaY32LmSb5yzz8MD7R4ILv8FF4ygkl8YmXk8Lw==}
+  electron@45.7.0:
+    resolution: {integrity: sha512-NLIUxheb2Q0rw7f046PrNmL/ZcS16PVq3baFNS2qBkfnvB6W2KQc6vYxaUlbmWHHlQI7zagLGajCxzaXRwCxxw==}
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -3107,7 +3107,7 @@ snapshots:
 
   electron-to-chromium@1.5.471: {}
 
-  electron@45.6.1:
+  electron@45.7.0:
     dependencies:
       '@electron-internal/extract-zip': 1.0.8
       '@electron/get': 5.1.0

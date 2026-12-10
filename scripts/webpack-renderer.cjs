@@ -3,6 +3,13 @@ const webpack = require('webpack')
 const { VueLoaderPlugin } = require('vue-loader')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 const root = path.resolve(__dirname, '..')
+const updateManifestURL = process.env.GRIDEA_UPDATE_MANIFEST_URL?.trim() || ''
+if (updateManifestURL) {
+  const url = new URL(updateManifestURL)
+  if (url.protocol !== 'https:' || url.username || url.password || url.hash) {
+    throw new Error('GRIDEA_UPDATE_MANIFEST_URL must be an HTTPS URL without credentials or a fragment')
+  }
+}
 const styles = [
   'style-loader',
   { loader: 'css-loader', options: { esModule: true, importLoaders: 1 } },
@@ -28,7 +35,14 @@ module.exports = {
     }),
     new VueLoaderPlugin(),
     new HtmlWebpackPlugin({ template: path.join(root, 'public/index.html'), templateParameters: { BASE_URL: './' }, scriptLoading: 'defer', minify: false }),
-    new webpack.DefinePlugin({ __VUE_OPTIONS_API__: true, __VUE_PROD_DEVTOOLS__: false, __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false, 'process.env.NODE_ENV': JSON.stringify('production'), 'process.env.BASE_URL': JSON.stringify('./') }),
+    new webpack.DefinePlugin({
+      __VUE_OPTIONS_API__: true,
+      __VUE_PROD_DEVTOOLS__: false,
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false,
+      'process.env.NODE_ENV': JSON.stringify('production'),
+      'process.env.BASE_URL': JSON.stringify('./'),
+      'process.env.GRIDEA_UPDATE_MANIFEST_URL': JSON.stringify(updateManifestURL),
+    }),
   ],
   optimization: { splitChunks: { chunks: 'all' } },
   performance: false,

@@ -170,7 +170,12 @@ html[data-theme='dark'] {
   .ant-upload-text, .ant-empty-description { color: var(--gridea-muted); }
   .ant-table-placeholder, .ant-table-thead > tr > th { background: #252528 !important; border-color: var(--gridea-border) !important; }
   .ant-table-tbody > tr:hover > td, .ant-table-row-selected > td { background: #333338 !important; }
-  .op-btn:hover, .op-btn:focus { background: #37373d !important; color: #fff !important; }
+  --gridea-editor-tool-hover-bg: #37373d;
+  --gridea-editor-tool-hover-text: #fff;
+  .op-btn:hover, .op-btn:focus {
+    background: var(--gridea-editor-tool-hover-bg) !important;
+    color: var(--gridea-editor-tool-hover-text) !important;
+  }
   .op-btn.save-btn:hover { background: #31513e !important; color: #b8e7c7 !important; }
   .ant-drawer-close-x { background: var(--gridea-raised); color: var(--gridea-text); }
   .ant-drawer-close:hover .ant-drawer-close-x { background: #414149; }
@@ -266,7 +271,7 @@ html[data-theme='dark'] {
 }
 
 // Rendered Markdown has its own heading/link rules and must opt into the dark palette.
-html[data-theme='dark'] .article-preview-drawer {
+html[data-theme='dark'] .article-preview {
   .preview-container h1, .preview-container h2, .preview-container h3,
   .preview-container h4, .preview-container h5, .preview-container h6,
   .preview-container strong, .preview-container table th { color: var(--gridea-text) !important; }
@@ -277,7 +282,7 @@ html[data-theme='dark'] .article-preview-drawer {
 }
 
 // Prism's default light theme has a white text shadow; override it in dark previews.
-html[data-theme='dark'] .article-preview-drawer .preview-container {
+html[data-theme='dark'] .article-preview .preview-container {
   pre[class*='language-'], code[class*='language-'] {
     color: #e5e5ee !important;
     text-shadow: none !important;

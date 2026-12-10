@@ -85,7 +85,7 @@
         </a-tooltip>
       </div>
     </div>
-    <div class="page-content">
+    <div class="page-content" :class="{ 'has-split-preview': splitPreview }">
       <div class="editor-wrapper">
         <a-input
           :aria-label="String($t('title'))"
@@ -100,58 +100,71 @@
           ref="monacoMarkdownEditor"
           v-model:value="form.content"
           @keydown="handleInputKeydown"
+          @scroll-progress="syncPreviewScroll"
           :isPostPage="true"
+          :fluid="splitPreview"
           class="post-editor"
         ></monaco-markdown-editor>
-        <div class="footer-info">
-          {{ $t('writingIn') }}
-          <a @click.prevent="openPage('https://gridea.dev')" class="link"
-            >Gridea</a
-          >
-        </div>
-
         <div class="right-tool-container">
-          <a-popover placement="left" trigger="click" :arrow="false">
-            <template #content>
-              <div class="post-stats">
-                <div class="item">
-                  <h4>{{ $t('words') }}</h4>
-                  <div class="number">{{ postStats.wordsNumber }}</div>
+          <a-tooltip
+            placement="left"
+            :arrow="false"
+            :trigger="['hover', 'focus']"
+            :title="postInfoVisible ? '' : $t('postInfo')"
+          >
+            <div class="editor-tool-trigger">
+              <a-popover v-model:open="postInfoVisible" placement="left" trigger="click" :arrow="false">
+                <template #content>
+                  <div class="post-stats">
+                    <div class="item">
+                      <h4>{{ $t('words') }}</h4>
+                      <div class="number">{{ postStats.wordsNumber }}</div>
+                    </div>
+                    <div class="item">
+                      <h4>{{ $t('readingTime') }}</h4>
+                      <div class="number">{{ postStats.formatTime }}</div>
+                    </div>
+                  </div>
+                </template>
+                <div
+                  class="op-btn"
+                  @click="handleInfoClick"
+                  role="button"
+                  :aria-label="String($t('postInfo'))"
+                  tabindex="0"
+                  @keydown.enter.prevent="activateControl($event)"
+                  @keydown.space.prevent="activateControl($event)"
+                >
+                  <i class="zwicon-info-circle"></i>
                 </div>
-                <div class="item">
-                  <h4>{{ $t('readingTime') }}</h4>
-                  <div class="number">{{ postStats.formatTime }}</div>
+              </a-popover>
+            </div>
+          </a-tooltip>
+          <a-tooltip
+            placement="left"
+            :arrow="false"
+            :trigger="['hover', 'focus']"
+            :title="emojiPickerVisible ? '' : $t('insertEmoji')"
+          >
+            <div class="editor-tool-trigger">
+              <a-popover v-model:open="emojiPickerVisible" placement="left" trigger="click" :arrow="false">
+                <template #content>
+                  <EmojiCard @select="handleEmojiSelect" />
+                </template>
+                <div
+                  class="op-btn"
+                  @click="handleEmojiClick"
+                  role="button"
+                  :aria-label="String($t('insertEmoji'))"
+                  tabindex="0"
+                  @keydown.enter.prevent="activateControl($event)"
+                  @keydown.space.prevent="activateControl($event)"
+                >
+                  <i class="zwicon-smile"></i>
                 </div>
-              </div>
-            </template>
-            <div
-              class="op-btn"
-              @click="handleInfoClick"
-              role="button"
-              :aria-label="String($t('postInfo'))"
-              tabindex="0"
-              @keydown.enter.prevent="activateControl($event)"
-              @keydown.space.prevent="activateControl($event)"
-            >
-              <i class="zwicon-info-circle"></i>
+              </a-popover>
             </div>
-          </a-popover>
-          <a-popover placement="left" trigger="click" :arrow="false">
-            <template #content>
-              <EmojiCard @select="handleEmojiSelect" />
-            </template>
-            <div
-              class="op-btn"
-              @click="handleEmojiClick"
-              role="button"
-              :aria-label="String($t('insertEmoji'))"
-              tabindex="0"
-              @keydown.enter.prevent="activateControl($event)"
-              @keydown.space.prevent="activateControl($event)"
-            >
-              <i class="zwicon-smile"></i>
-            </div>
-          </a-popover>
+          </a-tooltip>
           <a-tooltip placement="left" :title="$t('insertImage')">
             <div
               class="op-btn"
@@ -191,7 +204,10 @@
               <i class="zwicon-cog"></i>
             </div>
           </a-tooltip>
-          <a-tooltip placement="left" :title="`${$t('preview')} [Ctrl + P]`">
+          <a-tooltip placement="left" :arrow="false">
+            <template #title>
+              <span class="editor-preview-shortcut">{{ $t('preview') }} [Ctrl + P]</span>
+            </template>
             <div
               class="op-btn"
               v-shortkey="['ctrl', 'p']"
@@ -206,12 +222,44 @@
               <i class="zwicon-eye"></i>
             </div>
           </a-tooltip>
+          <a-tooltip placement="left" :title="$t('splitPreview')">
+            <button
+              type="button"
+              class="op-btn split-preview-toggle"
+              :aria-label="String($t('splitPreview'))"
+              :aria-pressed="splitPreview"
+              @click="splitPreview = !splitPreview"
+            >
+              <i class="zwicon-half-v" aria-hidden="true"></i>
+            </button>
+          </a-tooltip>
         </div>
         <div class="right-bottom-tool-container">
-          <a-popover placement="leftBottom" trigger="click" :arrow="false">
+          <a-popover v-model:open="editorSettingsVisible" placement="topRight" trigger="click" :arrow="false">
             <template #content>
-              <div class="keyboard-tip">💁‍♂️ 编辑区域右键能弹出快捷菜单哦</div>
+              <label class="editor-settings-row">
+                <span>{{ $t('syncSplitPreviewScroll') }}</span>
+                <a-switch
+                  :checked="syncSplitPreviewScroll"
+                  :aria-label="String($t('syncSplitPreviewScroll'))"
+                  @update:checked="setSyncSplitPreviewScroll"
+                />
+              </label>
+            </template>
+            <button
+              type="button"
+              class="op-btn editor-settings-toggle"
+              :aria-label="String($t('editorSettings'))"
+              :title="editorSettingsVisible ? undefined : String($t('editorSettings'))"
+              :aria-expanded="editorSettingsVisible"
+            >
+              <i class="zwicon-slider-circle-h" aria-hidden="true"></i>
+            </button>
+          </a-popover>
+          <a-popover placement="leftBottom" :align="{ offset: [-4, -40] }" trigger="click" :arrow="false">
+            <template #content>
               <div class="keyboard-container">
+                <div class="keyboard-tip">{{ $t('shortcuts.hint') }}</div>
                 <div
                   class="item"
                   v-for="(item, index) in shortcutKeys"
@@ -226,8 +274,10 @@
                       v-for="(listItem, listIndex) in item.list"
                       :key="listIndex"
                     >
-                      <div class="list-item-title">{{ listItem.title }}</div>
-                      <div>
+                      <div class="list-item-title">
+                        {{ listItem.title }}<template v-if="'syntax' in listItem"> ({{ listItem.syntax }})</template>
+                      </div>
+                      <div class="shortcut-combination">
                         <span
                           v-for="(keyCode, keyIndex) in listItem.keyboard"
                           :key="keyIndex"
@@ -259,6 +309,17 @@
         </div>
       </div>
 
+      <section
+        v-if="splitPreview"
+        ref="splitPreviewPane"
+        class="split-preview-pane"
+        :aria-label="String($t('preview'))"
+        tabindex="0"
+        @scroll.passive="syncEditorScroll"
+      >
+        <article-preview :title="form.title" :content="form.content" />
+      </section>
+
       <a-drawer
         :open="previewVisible"
         @close="previewVisible = false"
@@ -268,28 +329,7 @@
         :bodyStyle="{ overflowY: 'auto' }"
         title=" "
       >
-        <img
-          class="preview-feature-image"
-          v-if="featureType === 'DEFAULT' && form.featureImage.path"
-          :src="$localURL(form.featureImage.path)"
-          alt=""
-        />
-        <img
-          class="preview-feature-image"
-          v-if="featureType === 'EXTERNAL' && form.featureImagePath"
-          :src="form.featureImagePath"
-          alt=""
-        />
-        <h1 class="preview-title">{{ form.title }}</h1>
-        <div class="preview-date">
-          {{ formattedPostDate }}
-        </div>
-        <div class="preview-tags">
-          <span class="tag" v-for="(tag, index) in form.tags" :key="index">
-            {{ tag }}
-          </span>
-        </div>
-        <div class="preview-container" ref="previewContainer"></div>
+        <article-preview v-if="previewVisible" v-bind="previewArticle" />
       </a-drawer>
 
       <a-drawer
@@ -435,6 +475,10 @@
 
       <span class="save-tip">{{ postStatusTip }}</span>
     </div>
+    <footer class="footer-info">
+      {{ $t('writingIn') }}
+      <a href="https://github.com/getgridea/gridea" class="link">Gridea</a>
+    </footer>
   </div>
 </template>
 
@@ -444,9 +488,7 @@ import { useInjectPanel, useProvidePanel } from 'ant-design-vue/es/vc-picker/Pan
 
 import shell from '@/helpers/renderer-link'
 
-import localFilePath, { localAssetURL } from '@/helpers/local-file'
-
-import previewHTML from '@/helpers/preview-html'
+import localFilePath from '@/helpers/local-file'
 
 import { ipcRenderer, IpcRendererEvent } from '@/helpers/renderer-bridge'
 
@@ -463,11 +505,9 @@ import {
 
 import * as monaco from 'monaco-editor'
 
-import Prism from '@/helpers/prism'
+import ArticlePreview from '@/components/ArticlePreview.vue'
 
 import { wordCount, timeCalc } from '../../helpers/words-count'
-
-import { markdown } from '@/helpers/renderer-bridge'
 
 import MonacoMarkdownEditor from '../../components/MonacoMarkdownEditor/Index.vue'
 
@@ -498,6 +538,7 @@ export default defineComponent({
   name: 'ArticleUpdate',
   components: {
     MonacoMarkdownEditor,
+    ArticlePreview,
     EmojiCard,
   },
   props: {
@@ -506,11 +547,12 @@ export default defineComponent({
   },
   data() {
     const postSettingsVisible = false
+    const postInfoVisible = false
+    const emojiPickerVisible = false
     const previewVisible = false
-    const previewPostHTML = ''
+    const splitPreview = false
     const changedAfterLastSave = false
     const entering = false
-    const shortcutKeys = shortcutDefinitions
     const form = {
       title: '',
       fileName: '',
@@ -540,11 +582,15 @@ export default defineComponent({
     const fileNameChanged = false
     return {
       postSettingsVisible,
+      postInfoVisible,
+      emojiPickerVisible,
       previewVisible,
-      previewPostHTML,
+      splitPreview,
+      editorSettingsVisible: false,
+      syncSplitPreviewScroll: localStorage.getItem('syncSplitPreviewScroll') === 'true',
+      syncedPreviewTop: null as number | null,
       changedAfterLastSave,
       entering,
-      shortcutKeys,
       form,
       featureType,
       recoveryDraft,
@@ -559,6 +605,9 @@ export default defineComponent({
     }
   },
   computed: {
+    shortcutKeys() {
+      return shortcutDefinitions(this.$i18n.locale, key => String(this.$t(key)))
+    },
     formattedPostDate(): string {
       return moment(this.form.date.toDate()).format(this.site.themeConfig.dateFormat)
     },
@@ -626,6 +675,18 @@ export default defineComponent({
     tags(): any {
       return this.site.tags.map((tag: any) => tag.name)
     },
+    previewArticle() {
+      const image = this.featureType === 'EXTERNAL'
+        ? this.form.featureImagePath
+        : this.form.featureImage.path ? this.$localURL(this.form.featureImage.path) : ''
+      return {
+        title: this.form.title,
+        date: this.formattedPostDate,
+        tags: this.form.tags,
+        image,
+        content: this.form.content,
+      }
+    },
     postStats(): any {
       const reading = timeCalc(this.form.content)
       const second = Number(
@@ -645,6 +706,35 @@ export default defineComponent({
     },
   },
   methods: {
+    setSyncSplitPreviewScroll(checked: boolean) {
+      this.syncSplitPreviewScroll = checked
+      this.syncedPreviewTop = null
+      localStorage.setItem('syncSplitPreviewScroll', String(checked))
+      if (!checked) return
+      const editor = this.$refs.monacoMarkdownEditor as InstanceType<typeof MonacoMarkdownEditor> | undefined
+      const progress = editor?.getScrollProgress()
+      if (progress != null) this.syncPreviewScroll(progress)
+    },
+    syncPreviewScroll(progress: number) {
+      if (!this.syncSplitPreviewScroll) return
+      const pane = this.$refs.splitPreviewPane as HTMLElement | undefined
+      if (!pane) return
+      const top = progress * (pane.scrollHeight - pane.clientHeight)
+      if (Math.abs(pane.scrollTop - top) < 1) return
+      pane.scrollTop = top
+      // The browser dispatches the resulting scroll asynchronously.
+      this.syncedPreviewTop = pane.scrollTop
+    },
+    syncEditorScroll(event: Event) {
+      const pane = event.currentTarget as HTMLElement
+      const fromEditor = this.syncedPreviewTop === pane.scrollTop
+      this.syncedPreviewTop = null
+      if (!this.syncSplitPreviewScroll || fromEditor) return
+      const range = pane.scrollHeight - pane.clientHeight
+      if (range <= 0) return
+      const editor = this.$refs.monacoMarkdownEditor as InstanceType<typeof MonacoMarkdownEditor> | undefined
+      editor?.setScrollProgress(pane.scrollTop / range)
+    },
     renderDatePanel(panel: VNode): VNode {
       return h(DatePanelWithoutHoverPreview, null, () => panel)
     },
@@ -1047,36 +1137,6 @@ export default defineComponent({
     },
     previewPost(): any {
       this.previewVisible = true
-      setTimeout(() => {
-        ;(
-          this.$refs as unknown as {
-            uploadInput: any
-            image: any
-            articlePage: HTMLElement
-            monacoMarkdownEditor: any
-            previewContainer: HTMLElement
-            pageTitle: HTMLElement
-          }
-        ).previewContainer.innerHTML = previewHTML(
-          markdown.render(this.form.content),
-        )
-        ;(
-          this.$refs as unknown as {
-            uploadInput: any
-            image: any
-            articlePage: HTMLElement
-            monacoMarkdownEditor: any
-            previewContainer: HTMLElement
-            pageTitle: HTMLElement
-          }
-        ).previewContainer
-          .querySelectorAll('img')
-          .forEach((image) => {
-            image.src = localAssetURL(image.getAttribute('src') || '')
-          })
-        Prism.highlightAll()
-      }, 1)
-
       ga.event('Post', 'Post - click-preview-post', {})
     },
     shortPreviewPost(event: any): any {
@@ -1111,9 +1171,6 @@ export default defineComponent({
     handlePageMousemove(): any {
       this.entering = false
     },
-    openPage(url: string): any {
-      shell.openExternal(url)
-    },
   },
   beforeUnmount(): any {
     window.clearTimeout(this.recoveryTimer)
@@ -1146,6 +1203,8 @@ export default defineComponent({
 </script>
 
 <style lang="less" scoped>
+@import '~@/assets/styles/var.less';
+
 .draft-recovery-diff {
   max-height: 50vh;
   overflow: auto;
@@ -1271,6 +1330,26 @@ export default defineComponent({
     overflow: scroll;
   }
 
+  .page-content.has-split-preview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 0;
+    padding-inline-end: 50px;
+    overflow: hidden;
+
+    .editor-wrapper {
+      min-width: 0;
+      min-height: 0;
+      padding: 0 24px;
+    }
+    .post-title { width: 100%; }
+    .post-editor { min-height: 0; }
+    .post-editor :deep(.monaco-editor .scrollbar) {
+      position: absolute !important;
+      top: 0 !important;
+    }
+  }
+
   &.is-entering {
     .page-title,
     .right-tool-container,
@@ -1349,18 +1428,20 @@ export default defineComponent({
   }
 }
 .footer-info {
+  flex-shrink: 0;
   text-align: center;
   color: #666;
   font-size: 12px;
   font-weight: lighter;
   -webkit-font-smoothing: antialiased;
-  padding-top: 6px;
-  margin-top: 8px;
+  padding: 6px 0 3px;
   border-top: 1px solid #e8e8e88a;
   .link {
-    color: #666;
-    &:hover {
-      color: #101010;
+    color: inherit;
+    text-decoration: none;
+    &:hover,
+    &:focus-visible {
+      color: var(--gridea-text, #101010);
     }
   }
 }
@@ -1399,6 +1480,10 @@ export default defineComponent({
   &:hover {
     color: #4a5568;
   }
+  .editor-tool-trigger {
+    display: flex;
+    flex-direction: column;
+  }
   .op-btn {
     font-size: 18px;
     margin-top: 8px;
@@ -1407,8 +1492,8 @@ export default defineComponent({
     line-height: 1;
     transition: all 0.3s;
     &:hover {
-      background: #efefef;
-      color: #515457;
+      background: var(--gridea-editor-tool-hover-bg, #efefef);
+      color: var(--gridea-editor-tool-hover-text, #515457);
     }
   }
 }
@@ -1418,8 +1503,68 @@ export default defineComponent({
   transform: translateY(50%);
 }
 
+.split-preview-toggle,
+.editor-settings-toggle {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--gridea-muted, #515457);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
+    background: var(--gridea-editor-tool-hover-bg, #efefef);
+    color: var(--gridea-editor-tool-hover-text, #515457);
+  }
+}
+
+.editor-preview-shortcut {
+  white-space: nowrap;
+}
+
+.split-preview-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border-inline-start: 1px solid var(--gridea-border, #e8e8e8);
+  padding: 20px 24px;
+  background: var(--gridea-bg, #fff);
+
+  :deep(.preview-title) {
+    margin: 0 0 16px;
+    line-height: 1.35;
+  }
+}
+
+@media (max-width: 760px) {
+  .article-update-page .page-content.has-split-preview {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .split-preview-pane {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--gridea-border, #e8e8e8);
+  }
+}
+
 .right-bottom-tool-container {
   bottom: 2px;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.editor-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 .post-title-container {
@@ -1436,282 +1581,12 @@ export default defineComponent({
   bottom: 0;
 }
 
-.preview-container {
-  width: 100%;
-  flex-shrink: 0;
-  font-family:
-    'Noto Serif', 'PingFang SC', 'Hiragino Sans GB', 'Droid Sans Fallback',
-    'Microsoft YaHei', sans-serif;
-  font-size: 15px;
-
-  :deep(a) {
-    color: rgba(0, 0, 0, 0.98);
-    word-wrap: break-word;
-    text-decoration: none;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.26);
-    &:hover {
-      color: #000;
-      border-bottom: 1px solid #000;
-    }
-  }
-  :deep(img) {
-    display: block;
-    max-width: 100%;
-    border-radius: 2px;
-    margin: 24px auto;
-  }
-
-  :deep(p) {
-    line-height: 1.62;
-    margin-bottom: 1.12em;
-    font-size: 15px;
-    letter-spacing: 0.05em;
-    hyphens: auto;
-  }
-
-  :deep(p, :deep li) {
-    line-height: 1.62;
-    code {
-      font-family:
-        'Source Code Pro', Consolas, Menlo, Monaco, 'Courier New', monospace;
-      line-height: initial;
-      word-wrap: break-word;
-      border-radius: 0;
-      background-color: #fff5f5;
-      color: #c53030;
-      padding: 0.2em 0.33333333em;
-      font-size: 0.875rem;
-      margin-left: 0.125em;
-      margin-right: 0.125em;
-    }
-  }
-
-  :deep(pre) {
-    background: #f7f6f3;
-    padding: 16px;
-    border-radius: 2px;
-    code {
-      color: #000;
-      font-family:
-        'Source Code Pro', Consolas, Menlo, Monaco, 'Courier New', monospace;
-    }
-  }
-
-  :deep(blockquote) {
-    color: #9a9a9a;
-    position: relative;
-    padding: 0.4em 0 0 2.2em;
-    font-size: 0.96em;
-    &:before {
-      position: absolute;
-      top: -4px;
-      left: 0;
-      content: '\201c';
-      font: 700 62px/1 serif;
-      color: rgba(0, 0, 0, 0.1);
-    }
-  }
-
-  :deep(table) {
-    border-collapse: collapse;
-    margin: 1rem 0;
-    width: 100%;
-    tr {
-      border-top: 1px solid #dfe2e5;
-      &:nth-child(2n) {
-        background-color: #f6f8fa;
-      }
-    }
-    td,
-    th {
-      border: 1px solid #dfe2e5;
-      padding: 0.6em 1em;
-    }
-  }
-
-  :deep(ul, :deep ol) {
-    padding-left: 35px;
-    line-height: 1.62;
-    margin-bottom: 16px;
-  }
-
-  :deep(ol) {
-    list-style: decimal !important;
-  }
-
-  :deep(ul) {
-    list-style-type: square !important;
-  }
-
-  :deep(h1, h2, h3, h4, h5, h6) {
-    margin: 16px 0;
-    font-weight: 700;
-    padding-top: 16px;
-  }
-  :deep(h1) {
-    font-size: 1.8em;
-  }
-  :deep(h2) {
-    font-size: 1.42em;
-  }
-  :deep(h3) {
-    font-size: 1.17em;
-  }
-  :deep(h4) {
-    font-size: 1em;
-  }
-  :deep(h5) {
-    font-size: 1em;
-  }
-  :deep(h6) {
-    font-size: 1em;
-    font-weight: 500;
-  }
-  :deep(hr) {
-    display: block;
-    border: 0;
-    margin: 2.24em auto 2.86em;
-    &:before {
-      color: rgba(0, 0, 0, 0.2);
-      font-size: 1.1em;
-      display: block;
-      content: '* * *';
-      text-align: center;
-    }
-  }
-
-  :deep(.footnotes) {
-    margin-left: auto;
-    margin-right: auto;
-    max-width: 760px;
-    padding-left: 18px;
-    padding-right: 18px;
-    &:before {
-      content: '';
-      display: block;
-      border-top: 4px solid rgba(0, 0, 0, 0.1);
-      width: 50%;
-      max-width: 100px;
-      margin: 40px 0 20px;
-    }
-  }
-
-  :deep(.contains-task-list) {
-    list-style-type: none;
-    padding-left: 30px;
-  }
-  :deep(.task-list-item) {
-    position: relative;
-  }
-  :deep(.task-list-item-checkbox) {
-    position: absolute;
-    cursor: pointer;
-    width: 16px;
-    height: 16px;
-    margin: 4px 0 0;
-    top: -1px;
-    left: -22px;
-    transform-origin: center;
-    transform: rotate(-90deg);
-    transition: all 0.2s ease;
-    &:checked {
-      transform: rotate(0);
-      &:before {
-        border: transparent;
-        background-color: #9ae6b4;
-      }
-      &:after {
-        transform: rotate(-45deg) scale(1);
-      }
-      + .task-list-item-label {
-        color: #999;
-        text-decoration: line-through;
-      }
-    }
-    &:before {
-      content: '';
-      width: 16px;
-      height: 16px;
-      box-sizing: border-box;
-      display: inline-block;
-      border: 1px solid #9ae6b4;
-      border-radius: 2px;
-      background-color: #fff;
-      position: absolute;
-      top: 0;
-      left: 0;
-      transition: all 0.2s ease;
-    }
-    &:after {
-      content: '';
-      transform: rotate(-45deg) scale(0);
-      width: 9px;
-      height: 5px;
-      border: 1px solid #22543d;
-      border-top: none;
-      border-right: none;
-      position: absolute;
-      display: inline-block;
-      top: 4px;
-      left: 4px;
-      transition: all 0.2s ease;
-    }
-  }
-
-  :deep(.markdownIt-TOC) {
-    list-style: none;
-    background: #f7fafc;
-    padding: 1.5rem;
-    border-radius: 0.5rem;
-    color: #4a5568;
-  }
-
-  :deep(.markdownIt-TOC ul) {
-    list-style: none;
-    padding-left: 16px;
-  }
-
-  :deep(mark) {
-    background: #faf089;
-    color: #744210;
-  }
-}
-
-.preview-title {
-  font-size: 24px;
-  font-weight: bold;
-  font-family:
-    'Noto Serif', 'PingFang SC', 'Hiragino Sans GB', 'Droid Sans Fallback',
-    'Microsoft YaHei', sans-serif;
-}
-
-.preview-date {
-  font-size: 13px;
-  color: #718096;
-  margin-bottom: 16px;
-}
-
-.preview-tags {
-  font-size: 12px;
-  margin-bottom: 16px;
-  .tag {
-    display: inline-block;
-    margin: 0 8px 8px 0;
-    padding: 4px 8px;
-    background: #f7fafc;
-    color: #4a5568;
-    border-radius: 20px;
-  }
-}
-
-.preview-feature-image {
-  max-width: 100%;
-  margin-bottom: 16px;
-  border-radius: 2px;
-}
-
 .keyboard-container {
-  width: 200px;
+  width: max-content;
+  min-width: min(200px, calc(100vw - 72px));
+  max-width: min(320px, calc(100vw - 72px));
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
   .keyboard-group-title {
     margin: 8px 0;
     font-size: 12px;
@@ -1720,6 +1595,8 @@ export default defineComponent({
     .list-item {
       display: flex;
       justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
       font-size: 12px;
       padding: 4px;
       border-radius: 2px;
@@ -1741,6 +1618,7 @@ export default defineComponent({
 }
 
 .post-stats {
+  font-family: @font-family;
   display: flex;
   .item {
     width: 50%;
@@ -1752,7 +1630,6 @@ export default defineComponent({
     }
     .number {
       font-size: 18px;
-      font-family: 'Noto Serif';
     }
   }
 }
@@ -1760,5 +1637,10 @@ export default defineComponent({
 .keyboard-tip {
   font-size: 12px;
   color: #909090;
+}
+
+.shortcut-combination {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 </style>

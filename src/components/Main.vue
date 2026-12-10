@@ -27,7 +27,7 @@
                       currentRouter === menu.router ? '#f9d757' : 'inherit',
                   }"
                 ></i>
-                <span class="nav-text">{{ menu.text }}</span>
+                <span class="nav-text">{{ sidebarLabel(menu.text) }}</span>
               </div>
               <span class="number">{{ menu.count }}</span>
             </div>
@@ -42,8 +42,10 @@
           :disabled="publishLoading"
           @click="preview"
         >
-          <i class="zwicon-eye"></i>
-          {{ $t('preview') }}
+          <span class="sidebar-action-content">
+            <i class="zwicon-eye" aria-hidden="true"></i>
+            <span>{{ $t('preview') }}</span>
+          </span>
         </a-button>
         <a-button
           class="sync-btn"
@@ -54,8 +56,10 @@
           @click="publish"
         >
           <template v-if="!publishLoading">
-            <i class="zwicon-deploy"></i>
-            {{ $t('syncSite') }}
+            <span class="sidebar-action-content">
+              <i class="zwicon-deploy" aria-hidden="true"></i>
+              <span>{{ $t('syncSite') }}</span>
+            </span>
           </template>
         </a-button>
         <div class="version-container">
@@ -247,6 +251,9 @@ export default defineComponent({
     },
   },
   methods: {
+    sidebarLabel(text: string): string {
+      return this.$i18n.locale.startsWith('zh') ? text.replace(/ /g, '') : text
+    },
     updateSite(value: any): any {
       return this.$site.updateSite(value)
     },
@@ -494,6 +501,14 @@ export default defineComponent({
   border-inline-end: none;
 }
 
+.sider :deep(.ant-menu-inline:not(.ant-menu-horizontal) .ant-menu-item:not(.ant-menu-item-selected):active) {
+  background-color: transparent;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+  }
+}
+
 :deep(.ant-layout-sider-children) {
   display: flex;
   flex-direction: column;
@@ -502,9 +517,28 @@ export default defineComponent({
 
 .bottom-container {
   padding: 24px 32px 8px;
-  button {
-    margin: 8px 0;
+  &:lang(ru) {
+    padding-inline: 22px;
   }
+  .ant-btn {
+    margin: 8px 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding-inline: 8px;
+  }
+}
+
+.sidebar-action-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// Ant treats Japanese labels made of two kanji as two Chinese characters.
+.bottom-container .ant-btn > .sidebar-action-content {
+  margin-inline: 0;
+  letter-spacing: normal;
 }
 
 .right-container {
@@ -579,6 +613,9 @@ export default defineComponent({
 
 .nav-text {
   font-weight: normal;
+  &:lang(zh) {
+    letter-spacing: 0.25em;
+  }
 }
 
 .menu-item {

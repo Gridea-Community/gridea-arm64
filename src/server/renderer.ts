@@ -46,6 +46,7 @@ export default class Renderer extends Model {
   }
 
   private katexAssetsReady: Promise<void> | null = null
+  private sitemapPages = new Set<string>()
 
   private async updateKatexStyles(html: string) {
     // Older and already-installed themes reference a different KaTeX version.
@@ -101,6 +102,7 @@ export default class Renderer extends Model {
 
   async renderAll() {
     this.katexAssetsReady = null
+    this.sitemapPages.clear()
     await this.clearOutputFolder()
     await this.formatDataForRender()
     await this.buildCss()
@@ -124,6 +126,15 @@ export default class Renderer extends Model {
     await this.buildCname()
 
     await this.buildFeed()
+    await this.buildSitemap()
+  }
+
+  private writePage(file: string, html: string, includeInSitemap = true) {
+    fs.writeFileSync(file, html)
+    const page = path.relative(this.outputDir, path.dirname(file))
+    if (page === '..' || page.startsWith(`..${path.sep}`) || path.isAbsolute(page)) return
+    if (includeInSitemap) this.sitemapPages.add(page)
+    else this.sitemapPages.delete(page)
   }
 
   /**
@@ -276,7 +287,7 @@ export default class Renderer extends Model {
 
       fse.ensureDirSync(outputFolder)
       const html = await this.renderTemplate(renderTemplatePath, renderData)
-      fs.writeFileSync(renderPath, html)
+      this.writePage(renderPath, html)
       return
     }
 
@@ -307,7 +318,7 @@ export default class Renderer extends Model {
       const html = await this.renderTemplate(renderTemplatePath, renderData)
 
       console.log('👏  PostList Page:', renderPath)
-      fs.writeFileSync(renderPath, html)
+      this.writePage(renderPath, html)
     }
   }
 
@@ -345,7 +356,7 @@ export default class Renderer extends Model {
 
       const renderFolerPath = urlJoin(this.outputDir, `${this.db.themeConfig.postPath}`, post.fileName)
       fse.ensureDirSync(renderFolerPath)
-      fs.writeFileSync(urlJoin(renderFolerPath, 'index.html'), html)
+      this.writePage(urlJoin(renderFolerPath, 'index.html'), html, !post.hideInList)
     }
   }
 
@@ -364,7 +375,7 @@ export default class Renderer extends Model {
     fse.ensureDirSync(tagsFolder)
     const html = await this.renderTemplate(urlJoin(this.themePath, 'templates', 'tags.ejs'), renderData)
     console.log('👏  Tags Page:', renderPath)
-    fs.writeFileSync(renderPath, html)
+    this.writePage(renderPath, html)
   }
 
   /**
@@ -424,7 +435,7 @@ export default class Renderer extends Model {
 
         const html = await this.renderTemplate(urlJoin(this.themePath, 'templates', 'tag.ejs'), renderData)
         console.log('👏  Tag Page:', renderPath)
-        fs.writeFileSync(renderPath, html)
+        this.writePage(renderPath, html, renderData.posts.some(post => !post.hideInList))
       }
     }
   }
@@ -473,7 +484,8 @@ export default class Renderer extends Model {
 
       fse.ensureDirSync(renderFolder)
       const html = await this.renderTemplate(urlJoin(this.themePath, 'templates', name), renderData)
-      fse.writeFileSync(renderPath, html)
+      if (name === '404.ejs') fs.writeFileSync(renderPath, html)
+      else this.writePage(renderPath, html)
       console.log('✅ Render custom page success', renderPath)
     }
   }
@@ -560,6 +572,54 @@ export default class Renderer extends Model {
     })
 
     fs.writeFileSync(urlJoin(this.outputDir, feedFilename), feed.atom1())
+  }
+
+  private async buildSitemap() {
+    const output = path.join(this.outputDir, 'sitemap.xml')
+    // The static folder has already been copied. An explicit sitemap takes precedence.
+    if (await fse.pathExists(output)) return
+
+    // Preview HTML uses localhost, but the sitemap describes the public site.
+    const domain = URL.parse(this.db.setting.domain)
+    if (!domain || !['http:', 'https:'].includes(domain.protocol) ||
+        domain.username || domain.password || domain.search || domain.hash) return
+    const base = domain.href.replace(/\/?$/, '/')
+    const namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+    const xml = (root: string, entries: string[]) =>
+      `<?xml version="1.0" encoding="UTF-8"?>\n<${root} xmlns="${namespace}">\n${entries.join('')}</${root}>\n`
+    const entry = (tag: string, url: string) => `  <${tag}><loc>${ejs.escapeXML(url)}</loc></${tag}>\n`
+
+    const parts: string[] = []
+    let entries: string[] = []
+    const emptySitemapBytes = Buffer.byteLength(xml('urlset', []))
+    let bytes = emptySitemapBytes
+    let partNumber = 0
+    const writePart = () => {
+      let filename: string
+      do {
+        filename = `sitemap-gridea-${++partNumber}.xml`
+      } while (fs.existsSync(path.join(this.outputDir, filename)))
+      fs.writeFileSync(path.join(this.outputDir, filename), xml('urlset', entries))
+      parts.push(entry('sitemap', base + filename))
+    }
+
+    for (const page of this.sitemapPages) {
+      const route = page.split(path.sep).map(encodeURIComponent).join('/')
+      const url = route ? `${base}${route}/` : base
+      if (url.length >= 2048) continue
+      const line = entry('url', url)
+      const length = Buffer.byteLength(line)
+      if (entries.length === 50_000 || bytes + length > 52_428_800) {
+        writePart()
+        entries = []
+        bytes = emptySitemapBytes
+      }
+      entries.push(line)
+      bytes += length
+    }
+
+    if (parts.length) writePart()
+    fs.writeFileSync(output, parts.length ? xml('sitemapindex', parts) : xml('urlset', entries))
   }
 
   /**

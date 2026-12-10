@@ -1,5 +1,5 @@
 <template>
-  <div class="articles-page">
+  <div ref="page" class="articles-page">
     <div class="flex justify-between tool-container">
       <div class="flex items-center">
         <div
@@ -17,6 +17,8 @@
         <a-input-search
           class="search-input"
           :placeholder="$t('searchArticle')"
+          :aria-label="String($t('searchArticle'))"
+          allow-clear
           style="width: 200px"
           @search="onSearch"
           v-model:value="keyword"
@@ -63,12 +65,14 @@
         >
           <div class="p-4 flex-1 flex">
             <div class="flex flex-shrink-0 items-center pr-4">
-              <a-checkbox
+              <input
+                type="checkbox"
+                class="post-select-checkbox"
                 :aria-label="String($t('select')) + ' ' + post.data.title"
-                @click.stop="() => {}"
+                @click.stop
                 :checked="selectedPost.includes(post)"
                 @change="onSelectChange(post)"
-              ></a-checkbox>
+              />
             </div>
             <div class="flex-1">
               <a
@@ -165,6 +169,7 @@ import { ipcRenderer, IpcRendererEvent } from '@/helpers/renderer-bridge'
 import FadeTransition from '@/components/FadeTransition.vue'
 
 import { IPost } from '../../interfaces/post'
+import { indexArticles, searchArticles } from '@/helpers/article-search'
 
 import ArticleUpdate from './ArticleUpdate.vue'
 
@@ -197,12 +202,13 @@ export default defineComponent({
     site(): any {
       return this.$site
     },
-    postList(): any[] {
-      return this.site.posts.filter((item: IPost) =>
-        item.data.title.toLowerCase().includes(this.keyword.toLowerCase()),
-      )
+    articleIndex(): ReturnType<typeof indexArticles> {
+      return indexArticles(this.site.posts)
     },
-    currentPostList(): any[] {
+    postList(): IPost[] {
+      return this.keyword.trim() ? searchArticles(this.articleIndex, this.keyword) : this.site.posts
+    },
+    currentPostList(): IPost[] {
       return this.postList.slice(
         (this.currentPage - 1) * this.pageSize,
         this.currentPage * this.pageSize,
@@ -232,6 +238,10 @@ export default defineComponent({
     },
     handlePageChanged(page: number): any {
       this.currentPage = page
+      this.$nextTick(() => {
+        const articlePage = this.$refs.page as HTMLElement | undefined
+        articlePage?.closest('.right-container')?.scrollTo({ top: 0, behavior: 'instant' })
+      })
     },
     close(): any {
       this.articleUpdateVisible = false
@@ -300,8 +310,8 @@ export default defineComponent({
     onSearch(val: string): any {
       this.keyword = val
     },
-    handleKeywordChange(val: string): any {
-      this.currentPage = 1
+    handleKeywordChange(): void {
+      this.handlePageChanged(1)
     },
   },
   watch: {
@@ -327,6 +337,44 @@ export default defineComponent({
     .post-title {
       color: @link-color;
     }
+  }
+}
+
+// Keep the same shape and tick contrast throughout pointer and keyboard interaction.
+.post-select-checkbox {
+  appearance: none;
+  position: relative;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--gridea-border, #d5d5d5);
+  border-radius: 4px;
+  background: var(--gridea-panel, #fff);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--gridea-muted, #8c8c96);
+  }
+
+  &:checked {
+    border-color: var(--gridea-accent, #1b1b18);
+    background: var(--gridea-accent, #fff);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: 4px;
+      top: 1px;
+      width: 5px;
+      height: 8px;
+      border: solid #1b1b18;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--gridea-muted, #515457);
+    outline-offset: 2px;
   }
 }
 
