@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "tag_name": "v0.1.6.1",
-      "body": "## 简体中文\n\n- 修复中文引号、括号和句末标点紧邻 Markdown 格式符号时，粗体、斜体、删除线或高亮可能失效的问题。修复同时适用于编辑器预览和生成的站点页面\n- 统一浅色和深色模式下，日期选择器中日期、小时、分钟和秒的选中配色。切换选中项时，两侧面板会同步更新高亮\n- 将 Monaco 编辑器间接引用的 DOMPurify 更新至 3.5.1，并将 Electron 更新至 45.6.1，纳入 Chromium 及相关组件的修复\n\n如果旧版的「检查更新」未显示本版本，请从发布页手动下载并替换「应用程序」中的 Gridea for ARM64\n\n## English\n\n- Fixed an issue where bold, italics, strikethrough, and highlighting could fail next to Chinese quotation marks, brackets, or sentence-ending punctuation. The fix applies to both the editor preview and generated site pages.\n- Matched the selection colors for the date, hour, minute, and second in both light and dark mode. Highlights now update together when the selection changes.\n- Updated the DOMPurify dependency used by the Monaco editor to 3.5.1 and Electron to 45.6.1, which includes fixes for Chromium and related components.\n\nIf an older version of the app does not find this release, download it from the release page and replace Gridea for ARM64 in Applications.\n",
+      "tag_name": "v0.1.7",
+      "body": "## 简体中文\n\n- 新增客户端文章全文搜索，支持按标题、正文和标签查找，标题命中优先。文章列表翻页后自动回到顶部\n- 新增编辑器并排预览，实时渲染正在编辑的标题和正文。可在右下角的「编辑器设置」中开启双向跟随滚动\n- 统一编辑器、预览和文章信息的字体，修复工具栏提示截断、复选框样式变化和侧栏按压时的深色底块。「写作于 Gridea」始终在窗口底部居中，链接在深色模式下更清晰，并指向原版 Gridea 的 GitHub 仓库\n- 键盘快捷键面板随程序语言切换，并抬高弹出位置，避免遮挡右侧工具按钮。修复俄语同步按钮文字溢出和日语按钮留白不均，统一香港与台湾繁体中文的侧栏菜单字距\n- 站点生成时自动输出 `sitemap.xml`，排除草稿和「列表中隐藏」的文章。已有的 `static/sitemap.xml` 会原样保留\n- 调整检查更新界面的按钮布局，支持以 Markdown 显示更新日志。客户端优先读取 GitHub Raw 上的更新清单，读取失败时回退到 GitHub Releases API\n\n## English\n\n- Added full-text search in the desktop app across post titles, bodies, and tags, with title matches ranked first. The post list now returns to the top after changing pages.\n- Added a side-by-side editor preview that renders the title and body as you edit. Bidirectional scroll synchronization can be enabled in Editor Settings at the bottom right.\n- Matched the fonts in the editor, preview, and post information panel. Fixed clipped tooltips, inconsistent checkbox styling, and the dark highlight shown while pressing a sidebar item. “Written in Gridea” stays centered at the bottom of the window, and its link is clearer in dark mode and points to the upstream Gridea GitHub repository.\n- The keyboard shortcuts panel now follows the app language and opens higher to keep the right-hand toolbar visible. Fixed overflow on the Russian sync button, balanced spacing on the Japanese sync button, and made sidebar label spacing consistent in both Traditional Chinese locales.\n- Site generation now creates `sitemap.xml`, excluding drafts and posts marked hidden from lists. An existing `static/sitemap.xml` is preserved as supplied.\n- Improved the update-check layout and added Markdown rendering for release notes. The app reads the update manifest from GitHub Raw first and falls back to the GitHub Releases API if the manifest cannot be loaded.\n",
       "prerelease": false,
       "assets": [
         {
-          "name": "Gridea-for-ARM64_0.1.6.1.zip"
+          "name": "Gridea-for-ARM64_0.1.7.zip"
         }
       ]
     }
