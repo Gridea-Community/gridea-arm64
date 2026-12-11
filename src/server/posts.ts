@@ -1,5 +1,6 @@
 import { assertImageAccess, assertDestination } from '../helpers/file-access'
 import * as fs from 'fs'
+import { createHash } from 'node:crypto'
 import * as fse from 'fs-extra'
 import * as path from 'path'
 import matter from 'gray-matter'
@@ -29,9 +30,10 @@ export default class Posts extends Model {
 
   public async savePosts() {
     const resultList: any = []
-    const files = (await fse.readdir(this.postDir))
-      .filter(item => isNotJunk(item) && item.endsWith('.md'))
-    const results = files.map(file => fs.readFileSync(path.join(this.postDir, file), 'utf8'))
+    const entries = await fse.readdir(this.postDir, { withFileTypes: true })
+    const files = entries.filter(item => item.isFile() && isNotJunk(item.name) && item.name.endsWith('.md'))
+      .map(item => item.name)
+    const results = files.map(file => fs.readFileSync(assertDestination(this.appDir, path.join(this.postDir, file)), 'utf8'))
     const fixedResults = [...results]
     /**
      * The format of the correction `tag` is changed from a string to an array, and the article source file is updated. from v0.7.6
@@ -97,6 +99,7 @@ ${postMatter.content}`
         ...postMatter,
         abstract: '',
         fileName: '',
+        revision: createHash('sha256').update(result).digest('hex'),
       }
 
       const moreReg = /\n\s*<!--\s*more\s*-->\s*\n/i
@@ -153,6 +156,17 @@ ${postMatter.content}`
     return list
   }
 
+  postRevision(fileName: string): string | null {
+    assertPostName(fileName)
+    const file = assertDestination(this.appDir, path.join(this.postDir, fileName + '.md'))
+    try {
+      return createHash('sha256').update(fse.readFileSync(file)).digest('hex')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+      throw error
+    }
+  }
+
   /**
    * Save Post to file
    * @param post
@@ -170,10 +184,10 @@ ${postMatter.content}`
     const mdStr = `---
 title: '${post.title}'
 date: ${post.date}
-tags: [${post.tags.join(',')}]
+tags: ${JSON.stringify(post.tags)}
 published: ${post.published}
 hideInList: ${post.hideInList}
-feature: ${post.featureImage.name ? `/post-images/${post.fileName}.${extendName}` : post.featureImagePath}
+feature: ${post.featureImage.name ? `/post-images/${post.fileName}.${extendName}` : JSON.stringify(post.featureImagePath)}
 isTop: ${post.isTop}
 ---
 ${content}`

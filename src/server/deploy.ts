@@ -92,26 +92,9 @@ export default class Deploy extends Model {
   }
 
   async publish() {
-    await this.remoteDetect()
-    this.db.themeConfig.domain = this.db.setting.domain
-    let result = {
-      success: true,
-      message: '',
-      localBranchs: {},
-    }
-    let isRepo = false
-    try {
-      await git.currentBranch({ fs, dir: this.outputDir })
-      isRepo = true
-    } catch (e) {
-      console.log('Not a repo', errorMessage(e))
-    }
-    if (isRepo) {
-      result = await this.commonPush()
-    } else {
-      // result = await this.firstPush()
-    }
-    return result
+    const check = await this.remoteDetect()
+    if (!check.success) return { success: false, message: check.message }
+    return this.commonPush()
   }
 
   async commonPush() {

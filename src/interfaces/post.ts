@@ -11,6 +11,8 @@ export interface IPostData {
 export interface IPost {
   content: string
 
+  revision?: string
+
   data: IPostData
 
   fileName: string

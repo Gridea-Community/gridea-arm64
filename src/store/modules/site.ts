@@ -16,6 +16,7 @@ export interface Site {
   menus: IMenu[]
   themeConfig: ITheme
   themeCustomConfig: any
+  themeRevision: string
   currentThemeConfig: any
   themes: { folder: string; name: string; version?: string; repository?: string }[]
   setting: ISetting
@@ -46,6 +47,7 @@ function initialSite(): Site {
       tagPath: DEFAULT_TAG_PATH,
     },
     themeCustomConfig: {},
+    themeRevision: '',
     currentThemeConfig: {},
     themes: [],
     setting: {
@@ -107,6 +109,7 @@ export const useSiteStore = defineStore('site', {
       this.themes = siteData.themes
       this.setting = siteData.setting
       this.commentSetting = siteData.commentSetting
+      this.themeRevision = siteData.themeRevision
       this.themeCustomConfig = siteData.themeCustomConfig
       this.currentThemeConfig = siteData.currentThemeConfig
     },

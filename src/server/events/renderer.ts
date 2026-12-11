@@ -5,7 +5,6 @@ import Renderer from '../renderer'
 
 export default class RendererEvents {
   constructor(appInstance: any) {
-    const renderer = new Renderer(appInstance)
 
     ipcMain.removeAllListeners('html-render')
 
@@ -22,8 +21,8 @@ export default class RendererEvents {
           reply({ success: false, serverUnavailable: true })
           return
         }
-        if (!renderer.db.themeConfig.themeName) throw new Error('No site theme selected')
-        await renderer.preview(port)
+        if (!appInstance.db.themeConfig.themeName) throw new Error('No site theme selected')
+        await new Renderer({ ...appInstance, db: structuredClone(appInstance.db) }).preview(port)
         reply({ success: true, port })
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)

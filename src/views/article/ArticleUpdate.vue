@@ -579,6 +579,7 @@ export default defineComponent({
     const saving = false
     const postStatusTip = ''
     const originalFileName = ''
+    const postRevision = null as string | null
     const fileNameChanged = false
     return {
       postSettingsVisible,
@@ -601,6 +602,7 @@ export default defineComponent({
       saving,
       postStatusTip,
       originalFileName,
+      postRevision,
       fileNameChanged,
     }
   },
@@ -803,6 +805,7 @@ export default defineComponent({
         this.originalFileName = articleFileName
 
         if (currentPost) {
+          this.postRevision = currentPost.revision || null
           this.form.title = currentPost.data.title
           this.form.fileName = currentPost.fileName
           this.form.tags = currentPost.data.tags || []
@@ -970,16 +973,17 @@ export default defineComponent({
 
       ipcRenderer.once(
         'app-post-created',
-        (_event: IpcRendererEvent, data: any) => {
+        (_event: IpcRendererEvent, data: any, error?: string, revision?: string) => {
           this.saving = false
           if (!data) {
-            this.$message.error(String(this.$t('saveError')))
+            this.$message.error(String(this.$t(error === 'conflict' ? 'remoteEditConflict' : 'saveError')))
             return
           }
           const unchanged = JSON.stringify(this.draftSnapshot) === submitted
           window.clearTimeout(this.recoveryTimer)
           window.gridea.draftRecovery(this.recoverySite, original, 'remove')
           this.originalFileName = form.fileName
+          this.postRevision = revision || null
           this.form.published = form.published
           this.recoveryBaseline = JSON.stringify({
             ...JSON.parse(submitted),
@@ -992,7 +996,9 @@ export default defineComponent({
           this.$emit('fetchData')
         },
       )
-      ipcRenderer.send('app-post-create', form)
+      ipcRenderer.send('app-post-create', form, {
+        fileName: original, site: this.recoverySite, revision: this.postRevision,
+      })
     },
     saveDraft(): any {
       this.submitPost(false, 'draftSuccess')

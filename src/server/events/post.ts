@@ -14,24 +14,30 @@ export default class PostEvents {
     ipcMain.removeAllListeners('image-upload')
     ipcMain.removeAllListeners('image-uploaded')
 
-    const posts = new Posts(appInstance)
-
-    ipcMain.on('app-post-create', async (event: IpcMainEvent, post: IPost) => {
+    ipcMain.on('app-post-create', async (event: IpcMainEvent, post: IPost,
+      base?: { fileName: string, site: string, revision: string | null }) => {
       try {
+        const posts = new Posts(appInstance)
+        if (base && (base.site !== appInstance.appDir ||
+            posts.postRevision(base.fileName || post.fileName) !== base.revision ||
+            (base.fileName && base.fileName.toLowerCase() !== post.fileName.toLowerCase() && posts.postRevision(post.fileName)))) {
+          event.sender.send('app-post-created', null, 'conflict')
+          return
+        }
         const data = await posts.savePostToFile(post)
-        event.sender.send('app-post-created', data)
+        event.sender.send('app-post-created', data, null, data && posts.postRevision(post.fileName))
       } catch (_) { event.sender.send('app-post-created', null) }
     })
 
     ipcMain.on('app-post-delete', async (event: IpcMainEvent, post: IPostDb) => {
-      const data = await posts.deletePost(post)
+      const data = await new Posts(appInstance).deletePost(post)
       event.sender.send('app-post-deleted', data)
     })
 
     ipcMain.on('app-post-list-delete', async (event: IpcMainEvent, postList: IPostDb[]) => {
       let data: any = false
       for (const post of postList) {
-        data = await posts.deletePost(post)
+        data = await new Posts(appInstance).deletePost(post)
         if (!data) break
       }
 
@@ -40,7 +46,7 @@ export default class PostEvents {
 
     ipcMain.on('image-upload', async (event: IpcMainEvent, files: any[]) => {
       try {
-        const data = await posts.uploadImages(files)
+        const data = await new Posts(appInstance).uploadImages(files)
         event.sender.send('image-uploaded', data)
       } catch (_) { event.sender.send('image-uploaded', null) }
     })

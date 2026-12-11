@@ -59,7 +59,8 @@ async function main() {
     const appConfig = path.join(home, '.gridea/config.json')
     const previous = fs.realpathSync(site)
     atomicWrite(appConfig, JSON.stringify({ sourceFolder: previous }))
-    const instance = { appDir: previous, app: { getPath: () => home }, initEvents() {}, updateStaticServer() {}, checkDir() { this.appDir = JSON.parse(fs.readFileSync(appConfig)).sourceFolder } }
+    let remoteDisconnections = 0
+    const instance = { remote: { disable() { remoteDisconnections++ } }, appDir: previous, app: { getPath: () => home }, initEvents() {}, updateStaticServer() {}, checkDir() { this.appDir = JSON.parse(fs.readFileSync(appConfig)).sourceFolder } }
     const changeFolder = folder => App.prototype.saveSourceFolderSetting.call(instance, folder)
     // A granted non-site folder containing unrelated files is not initialized.
     assert.equal(await changeFolder(other), false)
@@ -71,6 +72,7 @@ async function main() {
     assert.equal(JSON.parse(fs.readFileSync(appConfig)).sourceFolder, previous)
     const empty = path.join(root, '中文 "site"'); fs.mkdirSync(empty); policy.grantFolder(empty)
     assert.equal(await changeFolder(empty), true)
+    assert.equal(remoteDisconnections, 1)
     assert.equal(JSON.parse(fs.readFileSync(appConfig)).sourceFolder, fs.realpathSync(empty))
     const beforeFailure = instance.appDir
     instance.checkDir = () => false

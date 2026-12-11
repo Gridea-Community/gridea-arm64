@@ -1,4 +1,12 @@
+import { siteOperation } from './site-operation'
 import { BrowserWindow, ipcMain, IpcMainEvent, IpcMainInvokeEvent } from 'electron'
+
+const siteCommands = new Set([
+  'app-site-reload', 'app-source-folder-setting', 'app-post-create', 'app-post-delete',
+  'app-post-list-delete', 'image-upload', 'theme-save', 'theme-custom-config-save',
+  'html-render', 'site-publish', 'remote-detect', 'setting-save', 'comment-setting-save', 'menu-save',
+  'menu-delete', 'menu-sort', 'tag-save', 'tag-delete', 'avatar-upload', 'favicon-upload',
+])
 
 let trustedWindow: BrowserWindow | null = null
 export function setTrustedWindow(window: BrowserWindow) {
@@ -15,7 +23,12 @@ export function isTrustedSender(event: IpcMainEvent | IpcMainInvokeEvent): boole
 export default {
   on(channel: string, handler: (event: IpcMainEvent, ...args: any[]) => void) {
     ipcMain.on(channel, (event, ...args) => {
-      if (isTrustedSender(event)) handler(event, ...args)
+      if (!isTrustedSender(event)) return
+      if (siteCommands.has(channel)) {
+        void siteOperation(() => {
+          if (isTrustedSender(event)) return handler(event, ...args)
+        }).catch(error => console.error('Site operation failed:', error))
+      } else handler(event, ...args)
     })
   },
   handle(channel: string, handler: (event: IpcMainInvokeEvent, ...args: any[]) => any) {

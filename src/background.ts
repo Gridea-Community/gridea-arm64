@@ -10,7 +10,7 @@ import editorPermission from './helpers/editor-permissions'
 import ipcMain, { setTrustedWindow } from './helpers/trusted-ipc'
 import shell from './helpers/external-link'
 import {
-  app, protocol, BrowserWindow, Menu, dialog, nativeTheme, screen,
+  app, protocol, BrowserWindow, Menu, clipboard, dialog, nativeTheme, powerMonitor, screen,
 } from 'electron'
 import createProtocol from './helpers/protocol'
 import App from './server/app'
@@ -47,6 +47,28 @@ ipcMain.handle('app-select-folder', async () => {
   return result
 })
 ipcMain.handle('app-open-external', (_event, url) => shell.openExternal(url))
+ipcMain.handle('app-remote-editor', async (_event, action, value) => {
+  const remote = currentApp?.remote
+  if (!remote) return { error: '请先打开站点' }
+  try {
+    switch (action) {
+      case 'status': return remote.status()
+      case 'prepare-setup': return remote.prepareSetup()
+      case 'copy-relay-code':
+        clipboard.writeText(remote.setupCode())
+        return {}
+      case 'verify-enable': return await remote.verifyAndEnable(value)
+      case 'disable': return remote.disable()
+      case 'pair':
+      case 'devices':
+      case 'revoke': return await remote.manage(action, value)
+      default: return { error: '无效操作' }
+    }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : '远程设置失败' }
+  }
+})
+
 ipcMain.on('app-grant-image', (event, value) => { event.returnValue = grantImage(value) })
 ipcMain.on('app-draft-recovery', (event, site, article, operation, snapshot) => {
   let result: unknown = false
@@ -214,7 +236,11 @@ function createWindow() {
   }
 
   win.on('closed', () => {
-    if (win === createdWindow) win = null
+    if (win === createdWindow) {
+      currentApp?.remote.suspend(true)
+      currentApp = null
+      win = null
+    }
   })
 
   installMenu(selectedLanguage || systemLanguage(app.getLocale()))
@@ -232,6 +258,7 @@ function createWindow() {
   // Init app
   const appInstance = new App(setting)
   currentApp = appInstance
+  appInstance.remote.restore()
   console.log('Main process runing...', appInstance.appDir) // DELETE ME
 }
 
@@ -325,6 +352,7 @@ function closePreviewServer() {
 
 app.on('before-quit', () => {
   quitting = true
+  currentApp?.remote.suspend(true)
   closePreviewServer()
 })
 app.on('will-quit', closePreviewServer)
@@ -355,6 +383,8 @@ app.on('activate', () => {
 // Some APIs can only be used after this event occurs.
 app.on('ready', async () => {
   if (!primaryInstance || quitting) return
+  powerMonitor.on('suspend', () => currentApp?.remote.suspend(true))
+  powerMonitor.on('resume', () => currentApp?.remote.suspend(false))
   // if (isDevelopment && !process.env.IS_TEST) {
   //   // Install Vue Devtools
   //   await installVueDevtools()

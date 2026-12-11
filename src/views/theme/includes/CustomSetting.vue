@@ -516,7 +516,7 @@ export default defineComponent({
     const configItemKeys = new WeakMap<object, number>()
     const nextConfigItemKey = 0
     const activeKey = 1
-    return { formLayout, form, configItemKeys, nextConfigItemKey, activeKey }
+    return { formLayout, form, configItemKeys, nextConfigItemKey, activeKey, baseRevision: '' }
   },
   computed: {
     site(): Site {
@@ -569,6 +569,7 @@ export default defineComponent({
       return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
     },
     loadCustomConfig(): any {
+      this.baseRevision = this.site.themeRevision
       const keys = Object.keys(this.site.themeCustomConfig || {})
       keys.forEach((key: string) => {
         this.form[key] = this.cloneConfigValue(this.site.themeCustomConfig[key])
@@ -584,14 +585,15 @@ export default defineComponent({
     },
     saveThemeCustomConfig(): any {
       console.log('this.form', this.form)
-      ipcRenderer.send('theme-custom-config-save', this.form)
+      ipcRenderer.send('theme-custom-config-save', this.form, this.baseRevision)
       ipcRenderer.once(
         'theme-custom-config-saved',
-        (event: IpcRendererEvent, result: any) => {
+        (event: IpcRendererEvent, result: any, error?: string, revision?: string) => {
           if (!result) {
-            this.$message.error(String(this.$t('saveError')))
+            this.$message.error(String(this.$t(error === 'conflict' ? 'remoteEditConflict' : 'saveError')))
             return
           }
+          this.baseRevision = revision || ''
           this.$bus.$emit('site-reload')
           this.$message.success(String(this.$t('saved')))
         },
@@ -604,12 +606,12 @@ export default defineComponent({
         okText: '确认',
         cancelText: '取消',
         onOk: () => {
-          ipcRenderer.send('theme-custom-config-save', {})
+          ipcRenderer.send('theme-custom-config-save', {}, this.baseRevision)
           ipcRenderer.once(
             'theme-custom-config-saved',
-            async (event: IpcRendererEvent, result: any) => {
+            async (event: IpcRendererEvent, result: any, error?: string) => {
               if (!result) {
-                this.$message.error(String(this.$t('saveError')))
+                this.$message.error(String(this.$t(error === 'conflict' ? 'remoteEditConflict' : 'saveError')))
                 return
               }
               await this.$bus.$emit('site-reload')

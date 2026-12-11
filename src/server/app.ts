@@ -11,7 +11,8 @@ import Menus from './menus'
 import Theme from './theme'
 import Renderer from './renderer'
 import Setting from './setting'
-import Deploy from './deploy'
+import RemoteConnection from './remote-connection'
+import RemotePreference from './remote-preference'
 
 import { IApplicationDb, IApplicationSetting } from './interfaces/application'
 import {
@@ -34,6 +35,8 @@ export default class App {
   db: IApplicationDb
 
   buildDir: string
+
+  remote = new RemoteConnection(this, new RemotePreference(() => this.app.getPath('userData')))
 
   constructor(setting: IApplicationSetting) {
     this.mainWindow = setting.mainWindow
@@ -112,7 +115,7 @@ export default class App {
   /**
    *  Load site config and data
    */
-  public async loadSite() {
+  public async loadSite(registerEvents = true) {
     const postsInstance = new Posts(this)
     const posts = await postsInstance.list()
 
@@ -132,8 +135,6 @@ export default class App {
     const setting = await settingInstance.getSetting()
     const commentSetting = await settingInstance.getCommentSetting()
 
-    const deployInstance = new Deploy(this)
-
     this.db = {
       posts,
       tags,
@@ -146,11 +147,12 @@ export default class App {
       commentSetting: commentSetting || this.db.commentSetting,
     }
     this.updateStaticServer()
-    this.initEvents()
+    if (registerEvents) this.initEvents()
     return {
       ...this.db,
       currentThemeConfig,
       appDir: this.appDir,
+      themeRevision: themeInstance.configRevision(),
     }
   }
 
@@ -181,6 +183,7 @@ export default class App {
       }
       atomicWrite(appConfigPath, JSON.stringify({ sourceFolder: selected }))
       if (this.checkDir() === false) throw new Error('Cannot initialize the selected site')
+      if (previous !== this.appDir) this.remote.disable(true)
       this.updateStaticServer()
       return true
     } catch (e) {

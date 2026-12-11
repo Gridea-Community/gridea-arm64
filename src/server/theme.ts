@@ -1,4 +1,5 @@
 import * as path from 'path'
+import { createHash } from 'node:crypto'
 import * as fse from 'fs-extra'
 import { isNotJunk } from 'junk'
 import Model from './model'
@@ -20,6 +21,10 @@ export default class Theme extends Model {
     this.themeDir = path.join(this.appDir, 'themes')
     this.themeConfig = {}
     this.themeList = []
+  }
+
+  configRevision() {
+    return createHash('sha256').update(JSON.stringify([this.appDir, this.$theme.data])).digest('hex')
   }
 
   private validateThemeName(name: string) {
@@ -85,9 +90,9 @@ export default class Theme extends Model {
   /**
    * Save the theme custom configuration
    */
-  public async saveThemeCustomConfig(config: any) {
+  public async saveThemeCustomConfig(config: any, processUploads = true) {
     this.validateThemeName(this.db.themeConfig.themeName)
-    if (Object.keys(config).length > 0) {
+    if (processUploads && Object.keys(config).length > 0) {
       // Save the picture type configuration
       const toPath = path.join(this.appDir, 'themes', this.db.themeConfig.themeName, 'assets', 'media', 'images')
   

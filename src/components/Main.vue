@@ -371,11 +371,15 @@ export default defineComponent({
     },
   },
   created(): any {
+    bridge.on('remote-editor-site-updated', (_event, result: Site) => this.updateSite(result))
     this.$bus.$on('site-reload', () => {
       this.reloadSite()
     })
     this.reloadSite()
     // This locally built preview has no upstream update channel.
+  },
+  beforeUnmount() {
+    bridge.removeAllListeners('remote-editor-site-updated')
   },
   mounted(): any {
     // @see https://docs.headwayapp.co/widget for more configuration options.

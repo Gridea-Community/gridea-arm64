@@ -298,7 +298,7 @@ export default defineComponent({
     const lCol = { span: 5 }
     const wCol = { span: 12 }
     const urlFormats = UrlFormats
-    return { formLayout, form, lCol, wCol, urlFormats }
+    return { formLayout, form, lCol, wCol, urlFormats, baseRevision: '' }
   },
   computed: {
     site(): Site {
@@ -307,12 +307,12 @@ export default defineComponent({
   },
   methods: {
     saveTheme(): any {
-      ipcRenderer.send('theme-save', this.form)
+      ipcRenderer.send('theme-save', this.form, this.baseRevision)
       ipcRenderer.once(
         'theme-saved',
-        async (event: IpcRendererEvent, result: any) => {
+        async (event: IpcRendererEvent, result: any, error?: string) => {
           if (!result) {
-            this.$message.error(String(this.$t('saveError')))
+            this.$message.error(String(this.$t(error === 'conflict' ? 'remoteEditConflict' : 'saveError')))
             return
           }
           await this.$bus.$emit('site-reload')
@@ -338,6 +338,7 @@ export default defineComponent({
     },
   },
   mounted(): any {
+    this.baseRevision = this.site.themeRevision
     const config = this.site.themeConfig
 
     this.form.themeName = config.themeName

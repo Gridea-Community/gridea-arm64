@@ -1,0 +1,15 @@
+services:
+  relay:
+    image: docker.io/yyl125/gridea-remote-relay:latest
+    environment:
+      SECRET: "${SECRET:?Set SECRET to the relay key generated in Gridea}"
+    ports:
+      - "127.0.0.1:8787:8080"
+    init: true
+    read_only: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/').then(response => { if (!response.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped

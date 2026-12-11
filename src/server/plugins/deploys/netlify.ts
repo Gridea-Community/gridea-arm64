@@ -113,6 +113,7 @@ export default class NetlifyApi extends Model {
     } catch (e) {
       result.success = false
       result.message = `[Server] 同步失败： ${errorMessage(e)}`
+      return result
     }
   }
 

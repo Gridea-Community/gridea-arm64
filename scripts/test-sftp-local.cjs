@@ -95,6 +95,13 @@ const watchdog=setTimeout(()=>{console.error('Local SFTP regression timed out');
   setting.privateKey=path.join(root,'missing-key');result=await deploy.publish();assert.equal(result.success,false);delete setting.privateKey
   setting.password='wrong';result=await deploy.publish();assert.equal(result.success,false)
   console.log('PASS invalid destinations, failed cleanup, partial upload, missing key and authentication failure do not report success')
+  const mobilePath = '/remote-editor-fixture'
+  await require('./fixtures/remote-editor.cjs')(
+    root, { ...setting, password: 'fixture-password', remotePath: mobilePath },
+    article => local(mobilePath + '/post/' + article + '/index.html'),
+    () => commands.filter(target => target === mobilePath).length,
+  )
+
  }finally{
   for(const c of clients)c.end()
   await new Promise(resolve=>server.close(resolve))

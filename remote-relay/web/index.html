@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta id="browser-theme-color" name="theme-color" content="#f5f5f6">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>Gridea Remote</title>
+  <link rel="stylesheet" href="/editor.css">
+  <script src="/editor.js" type="module"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="/icon-192.png" width="42" height="42" alt="">
+        <h1>Gridea <span>Remote</span></h1>
+      </div>
+      <div class="header-tools">
+        <details class="connection-info">
+          <summary id="connection-toggle"><span class="connection-dot" aria-hidden="true"></span><span id="mac-name">Mac</span></summary>
+          <div class="connection-panel">
+            <p id="connection" role="status"></p>
+          </div>
+        </details>
+        <button id="appearance" class="appearance-control quiet" type="button" aria-label="外观：跟随系统">
+          <svg data-mode="system" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="13" rx="2"/>
+            <path d="M12 17v4m-4 0h8"/>
+          </svg>
+          <svg data-mode="light" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" hidden>
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </svg>
+          <svg data-mode="dark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="feedback-popovers">
+    <p id="notice" role="status" aria-live="polite" aria-atomic="true"></p>
+    <p id="error" class="error" role="alert" aria-atomic="true"></p>
+  </div>
+  <main>
+    <form id="pair" hidden>
+      <h2>配对浏览器</h2>
+      <label>设备名称 <input name="name" placeholder="例如 iPhone" maxlength="80"></label>
+      <label>Mac 上生成的配对码 <input name="code" required maxlength="43" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <button type="submit">配对</button>
+    </form>
+    <section id="workspace" hidden>
+      <aside class="sidebar">
+        <nav class="workspace-nav" aria-label="工作台导航">
+          <a id="posts" class="nav-button" href="#/articles"><span class="nav-icon ri ri-article-line" aria-hidden="true"></span>文章</a>
+          <a class="nav-button" href="#/menus"><span class="nav-icon ri ri-menu-2-line" aria-hidden="true"></span>菜单</a>
+          <a class="nav-button" href="#/tags"><span class="nav-icon ri ri-price-tag-3-line" aria-hidden="true"></span>标签</a>
+          <a id="theme" class="nav-button" href="#/theme"><span class="nav-icon ri ri-t-shirt-line" aria-hidden="true"></span>主题</a>
+          <a class="nav-button" href="#/remote"><span class="nav-icon ri ri-server-line" aria-hidden="true"></span>远程</a>
+        </nav>
+        <div class="site-actions" aria-label="站点操作">
+          <p class="last-sync" role="status"><span>上次与 Mac 同步</span> <time id="last-sync" hidden></time><span id="never-synced">尚未同步</span></p>
+          <button id="refresh" class="refresh-button" type="button"><svg class="site-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="3" y="3.5" width="18" height="13" rx="2"/>
+              <path d="M12 16.5v4m-4 0h8M7 8h10l-2-2m2 6H7l2 2"/>
+            </svg><span id="refresh-label">与 Mac 同步</span></button>
+          <button id="preview-site" type="button" disabled title="此版本请在 Mac 上预览"><svg class="site-action-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false"><path fill="currentColor" transform="translate(0 819.2) scale(1 -1)" d="M86.776 306.38c91.062 234.845 355.262 351.403 590.106 260.341 119.509-46.34 214.001-140.832 260.341-260.341 1.924-4.962 1.924-10.463 0-15.425-91.062-234.845-355.262-351.403-590.106-260.341-119.509 46.34-214.001 140.832-260.341 260.341-1.924 4.962-1.924 10.463 0 15.425zM362.543 70.394c210.287-81.54 446.54 20.571 531.821 228.271-43.024 104.678-127.161 187.272-232.906 228.275-210.287 81.54-446.54-20.571-531.821-228.271 43.024-104.678 127.161-187.272 232.906-228.275zM512 128c-94.257 0-170.667 76.41-170.667 170.667s76.41 170.667 170.667 170.667c94.257 0 170.667-76.41 170.667-170.667s-76.41-170.667-170.667-170.667zM512 170.667c70.692 0 128 57.308 128 128s-57.308 128-128 128c-70.692 0-128-57.308-128-128s57.308-128 128-128z"/></svg><span>预览</span></button>
+          <button id="sync-upstream" class="primary" type="button"><svg class="site-action-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false"><path fill="currentColor" transform="translate(0 819.2) scale(1 -1)" d="M381.997 43.321c-9.629-49.013-52.828-85.987-104.664-85.987h-85.333c-11.782 0-21.333 9.551-21.333 21.333v85.333c0 51.835 36.974 95.035 85.987 104.664l0.504 14.626c0.853 24.73 3.4 49.003 7.525 72.71h-158.017c-15.093 0-25.413 15.243-19.808 29.256l85.333 213.333c3.24 8.099 11.084 13.41 19.808 13.41h192c1.083 0 2.147-0.081 3.187-0.236 100.455 114.521 249.601 184.686 413.722 179.027 26.055-0.898 52.008-3.733 77.643-8.48 8.687-1.609 15.483-8.405 17.092-17.092 35.010-189.054-35.813-373.199-170.535-491.441 0.148-1.015 0.225-2.054 0.225-3.11v-192c0-8.723-5.311-16.568-13.41-19.808l-213.333-85.333c-14.013-5.605-29.256 4.715-29.256 19.808v158.083c-24.029-4.213-48.325-6.75-72.71-7.591l-14.626-0.504zM340.8 55.697l-71.769 71.769c-31.424-4.071-55.697-30.934-55.697-63.466v-64h64c32.532 0 59.396 24.273 63.466 55.697v0zM512 60.714v-135.871l170.667 68.267v147.126c-50.437-35.791-107.889-63.118-170.667-79.522v0zM273.954 298.667c16.266 62.23 43.596 119.832 79.699 170.667h-147.209l-68.267-170.667h135.777zM371.196 85.64l23.956 0.826c23.942 0.826 47.789 3.43 71.344 7.792 257.565 47.697 429.321 291.449 389.673 548.573-18.785 2.886-37.729 4.662-56.732 5.317-266.745 9.198-490.441-199.585-499.639-466.329l-0.826-23.956 72.223-72.223zM597.333 256c-70.692 0-128 57.308-128 128s57.308 128 128 128c70.692 0 128-57.308 128-128s-57.308-128-128-128zM597.333 298.667c47.128 0 85.333 38.205 85.333 85.333s-38.205 85.333-85.333 85.333c-47.128 0-85.333-38.205-85.333-85.333s38.205-85.333 85.333-85.333z"/></svg><span>同步到上游</span></button>
+        </div>
+      </aside>
+      <div class="workspace-main">
+        <nav class="page-navigation" aria-label="文章操作">
+          <a id="article-home" class="nav-button" href="#/articles">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="m10 3-5 5 5 5"/>
+            </svg>
+            <span>文章列表</span>
+          </a>
+          <div class="article-actions">
+            <button type="button" id="article-settings-open" class="quiet" aria-haspopup="dialog" aria-label="文章设置" title="文章设置"><svg class="site-action-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false"><path fill="currentColor" transform="translate(0 819.2) scale(1 -1)" d="M733.313 558.539l63.311 12.956c26.988 5.523 54.483-6.844 68.256-30.701l33.248-57.587c13.774-23.857 10.736-53.851-7.541-74.462l-42.833-48.304c3.701-20.24 5.579-40.89 5.579-61.774s-1.878-41.535-5.579-61.774l42.833-48.304c18.277-20.611 21.314-50.605 7.541-74.462l-33.248-57.587c-13.774-23.857-41.268-36.223-68.256-30.701l-63.311 12.956c-31.565-26.907-67.785-47.901-106.947-61.824l-20.403-61.209c-8.711-26.134-33.168-43.761-60.716-43.761h-66.495c-27.548 0-52.004 17.628-60.716 43.761l-20.403 61.209c-39.162 13.924-75.382 34.917-106.947 61.824l-63.311-12.956c-26.988-5.523-54.483 6.844-68.256 30.701l-33.248 57.587c-13.774 23.857-10.736 53.851 7.541 74.462l42.833 48.304c-3.701 20.24-5.579 40.89-5.579 61.774s1.878 41.535 5.579 61.774l-42.833 48.304c-18.277 20.611-21.314 50.605-7.541 74.462l33.248 57.587c13.774 23.857 41.268 36.223 68.256 30.701l63.311-12.956c31.565 26.907 67.785 47.901 106.947 61.824l20.403 61.209c8.711 26.134 33.168 43.761 60.716 43.761h66.495c27.548 0 52.004-17.628 60.716-43.761l20.403-61.209c39.162-13.924 75.382-34.917 106.947-61.824zM602.992 583.226c-6.486 2.072-11.593 7.116-13.746 13.575l-23.76 71.279c-2.904 8.711-11.056 14.587-20.239 14.587h-66.495c-9.183 0-17.335-5.876-20.239-14.587l-23.76-71.279c-2.153-6.459-7.26-11.503-13.746-13.575-40.785-13.030-78.214-34.743-109.847-63.501-5.037-4.58-11.958-6.48-18.627-5.115l-73.711 15.084c-8.996 1.841-18.161-2.281-22.752-10.234l-33.248-57.587c-4.591-7.952-3.579-17.95 2.514-24.821l49.865-56.234c4.511-5.087 6.327-12.020 4.889-18.666-4.478-20.693-6.757-41.935-6.757-63.486s2.279-42.794 6.757-63.486c1.438-6.646-0.378-13.579-4.889-18.666l-49.865-56.234c-6.092-6.87-7.105-16.868-2.514-24.821l33.248-57.587c4.591-7.952 13.756-12.074 22.752-10.234l73.711 15.084c6.67 1.365 13.59-0.536 18.627-5.115 31.633-28.758 69.063-50.471 109.847-63.501 6.486-2.072 11.593-7.116 13.746-13.575l23.76-71.279c2.904-8.711 11.056-14.587 20.239-14.587h66.495c9.183 0 17.335 5.876 20.239 14.587l23.76 71.279c2.153 6.459 7.26 11.503 13.746 13.575 40.785 13.030 78.214 34.743 109.847 63.501 5.037 4.58 11.958 6.48 18.627 5.115l73.711-15.084c8.996-1.841 18.161 2.281 22.752 10.234l33.248 57.587c4.591 7.952 3.579 17.95-2.514 24.821l-49.865 56.234c-4.511 5.087-6.327 12.020-4.889 18.666 4.478 20.693 6.757 41.935 6.757 63.486s-2.279 42.794-6.757 63.486c-1.438 6.646 0.378 13.579 4.889 18.666l49.865 56.234c6.092 6.87 7.105 16.868 2.514 24.821l-33.248 57.587c-4.591 7.952-13.756 12.074-22.752 10.234l-73.711-15.084c-6.67-1.365-13.59 0.535-18.627 5.115-31.633 28.758-69.063 50.471-109.847 63.501zM512 128c-94.257 0-170.667 76.41-170.667 170.667s76.41 170.667 170.667 170.667c94.257 0 170.667-76.41 170.667-170.667s-76.41-170.667-170.667-170.667zM512 170.667c70.692 0 128 57.308 128 128s-57.308 128-128 128c-70.692 0-128-57.308-128-128s57.308-128 128-128z"/></svg></button>
+            <button type="button" id="local" class="quiet" title="保存本机草稿">存草稿</button>
+            <button type="button" id="save-article" class="quiet" title="保存到 Mac">保存</button>
+          </div>
+        </nav>
+        <section id="library" aria-labelledby="library-title">
+          <div class="library-header">
+            <div class="library-heading">
+              <h2 id="library-title">文章</h2>
+              <button id="delete-articles" type="button" hidden disabled><span class="ri ri-delete-bin-3-line" aria-hidden="true"></span><span id="delete-articles-label">删除所选</span></button>
+            </div>
+            <button id="new" class="primary" type="button"><span aria-hidden="true">＋</span> 新建文章</button>
+          </div>
+          <ul id="article-list"></ul>
+          <p id="empty-list" hidden>暂无文章，可以新建文章或从 Mac 同步。</p>
+        </section>
+        <p id="empty" class="message" hidden>无法打开这篇文章。请返回列表或从 Mac 同步。</p>
+      <section id="editor" hidden>
+        <form id="article">
+          <label>标题 <input name="title" maxlength="500" required></label>
+          <label>正文（Markdown） <textarea name="content" rows="12"></textarea></label>
+          <dialog id="article-settings" aria-labelledby="article-settings-title">
+            <div class="settings-header">
+              <h2 id="article-settings-title">文章设置</h2>
+              <button type="button" id="article-settings-close" class="quiet">完成</button>
+            </div>
+            <div class="settings-fields">
+            <label>网址文件名 <input name="fileName" required autocapitalize="none" spellcheck="false"></label>
+            <fieldset class="article-date">
+              <legend>发表日期</legend>
+              <div class="article-date-fields">
+                <label>日期 <input name="publishDate" type="date" required></label>
+                <label>时间 <input name="publishTime" type="time" step="1" required></label>
+              </div>
+              <button id="date-now" class="quiet" type="button">此刻</button>
+            </fieldset>
+            <fieldset class="article-tags-field"><legend>标签</legend><div id="tags" class="article-tag-options"></div></fieldset>
+            <label>封面网址 <input name="featureImagePath" autocapitalize="none" spellcheck="false"></label>
+            <label class="check"><input name="published" type="checkbox"> 标记为已发布</label>
+            <label class="check"><input name="hideInList" type="checkbox"> 在列表中隐藏</label>
+            <label class="check"><input name="isTop" type="checkbox"> 置顶</label>
+            </div>
+          </dialog>
+        </form>
+      </section>
+      <section id="theme-editor" hidden>
+        <div class="library-header theme-header">
+          <h2 id="theme-name">当前主题</h2>
+          <button id="forget" class="danger-button" type="button">清除此浏览器的数据</button>
+        </div>
+        <nav class="settings-tabs" aria-label="主题设置">
+          <a href="#/theme" data-settings-tab="basic">基础设置</a>
+          <a href="#/theme?tab=custom" data-settings-tab="custom">自定义</a>
+          <a href="#/theme?tab=favicon" data-settings-tab="favicon">网页图标</a>
+          <a href="#/theme?tab=avatar" data-settings-tab="avatar">头像</a>
+        </nav>
+        <div class="settings-panel" data-settings-panel="basic">
+        <form id="theme-select-form">
+          <h3>站点主题</h3>
+          <label><select id="theme-picker" name="name" aria-label="选择站点主题">
+
+          </select></label>
+          <button type="submit">应用主题</button>
+        </form>
+        <form id="theme-basic"></form>
+        </div>
+        <div class="settings-panel" data-settings-panel="custom" hidden>
+          <form id="theme-custom"></form>
+          <p id="theme-custom-empty" hidden>当前主题没有自定义设置。</p>
+        </div>
+        <div class="settings-panel" data-settings-panel="favicon" hidden>
+          <p class="web-preferences">请在 Mac 上的 Gridea 修改网页图标。</p>
+        </div>
+        <div class="settings-panel" data-settings-panel="avatar" hidden>
+          <p class="web-preferences">请在 Mac 上的 Gridea 修改站点头像。</p>
+        </div>
+      </section>
+      <section id="menus-page" class="management" hidden>
+        <div class="library-header management-header"><h2>菜单</h2><button id="menu-new" type="button" class="primary"><span aria-hidden="true">＋</span> 新增菜单</button></div>
+        <ul id="menu-items" class="menu-cards"></ul>
+        <dialog id="menu-dialog" class="management-dialog" aria-labelledby="menu-dialog-title">
+          <h3 id="menu-dialog-title">新增菜单</h3>
+        <form id="menu-form">
+          <input type="hidden" name="key">
+          <label>名称 <input name="title" required maxlength="80"></label>
+          <label>链接 <input name="link" required placeholder="/archives/ 或 https://example.test"></label>
+          <button class="primary">保存菜单项</button> <button type="button" data-close>取消</button>
+        </form>
+        </dialog>
+      </section>
+      <section id="tags-page" class="management" hidden>
+        <div class="library-header management-header"><h2>标签</h2></div>
+        <p class="message">请在 Mac 上创建、重命名或删除站点标签。文章设置仍可选择现有标签。</p>
+        <ul id="tag-items" class="tag-cloud" aria-label="标签列表"></ul>
+      </section>
+      <section id="remote-page" class="management" hidden>
+        <div class="library-header management-header">
+          <h2>远程</h2>
+          <button id="check-remote" type="button">远程检测</button>
+        </div>
+        <nav class="settings-tabs" aria-label="远程网页设置">
+          <a href="#/remote" aria-current="page">基础设置</a>
+        </nav>
+        <div class="settings-panel">
+          <section class="web-preferences" aria-labelledby="web-appearance-title">
+            <h3 id="web-appearance-title">外观</h3>
+            <label>颜色模式
+              <select id="web-appearance">
+                <option value="system">跟随系统</option>
+                <option value="light">浅色</option>
+                <option value="dark">深色</option>
+              </select>
+            </label>
+          </section>
+          <section class="web-preferences" aria-labelledby="web-connection-title">
+            <h3 id="web-connection-title">Mac 连接</h3>
+            <p id="remote-connection-state" role="status"></p>
+            <p>在 Mac 上的 Gridea 管理远程连接与浏览器授权。站点预览也请在 Mac 上打开。</p>
+          </section>
+          <section class="web-preferences" aria-labelledby="web-install-title">
+            <h3 id="web-install-title">安装网页应用</h3>
+            <p id="install-state"></p>
+            <button id="install" class="install" type="button" aria-expanded="false" aria-controls="install-help" hidden>安装应用</button>
+            <p id="install-help" hidden>在 Safari 中点「分享」→「添加到主屏幕」，如有「作为网页 App 打开」选项，请开启。在其他浏览器中，从菜单选择「安装应用」或「添加到主屏幕」。</p>
+          </section>
+        </div>
+      </section>
+      <section id="conflict" hidden>
+        <h2>同步冲突</h2>
+        <p id="conflict-message"></p>
+        <details><summary>查看 Mac 上的版本</summary><pre id="mac-version"></pre></details>
+        <div class="actions">
+          <button id="keep">以 Mac 最新版本为基准保留本机编辑</button>
+          <button id="discard">舍弃本机编辑</button>
+        </div>
+      </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

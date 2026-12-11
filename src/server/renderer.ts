@@ -658,10 +658,6 @@ export default class Renderer extends Model {
   }
 
   async clearOutputFolder() {
-    try {
-      fse.emptyDirSync(this.outputDir)
-    } catch (e) {
-      console.log('Delete file error', e)
-    }
+    await fse.emptyDir(this.outputDir)
   }
 }

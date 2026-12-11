@@ -34,6 +34,8 @@ export interface IPostDb {
 
   abstract: string,
 
+  revision?: string
+
   data: IPostData
 
   fileName: string
