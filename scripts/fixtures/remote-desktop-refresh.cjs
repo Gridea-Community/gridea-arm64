@@ -18,6 +18,7 @@ module.exports = async function checkDesktop({ desktop, site, send, web, until, 
   const snapshot = async () => (await command('snapshot')).snapshot
   await navigate('articles')
   await check("!!document.querySelector('.post-container')")
+  await require('./batch-posts.cjs')({ run, check, folder: site.folder, web })
   const file = path.join(site.folder, 'posts/desktop-refresh.md')
   fs.writeFileSync(file, '---\ntitle: Snapshot marker\ndate: 2026-12-12 13:00:00\ntags: []\npublished: false\n---\nText')
   await web("document.getElementById('refresh').click()")

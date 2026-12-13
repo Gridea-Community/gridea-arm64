@@ -132,6 +132,51 @@ export default class Posts extends Model {
     }
   }
 
+  batchEdit(selection: { fileName: string, revision: string }[], changes: {
+    category?: string, mode: 'keep' | 'add' | 'remove' | 'replace' | 'clear', tags: string[],
+  }) {
+    const { category, mode, tags } = changes
+    const valid = (value: string) => typeof value === 'string' && !/[\x00-\x1f]/.test(value)
+    if (!Array.isArray(selection) || !selection.length || !['keep', 'add', 'remove', 'replace', 'clear'].includes(mode)
+      || (category !== undefined && !valid(category)) || !Array.isArray(tags)
+      || !tags.every(tag => valid(tag) && tag.trim()) || (!tags.length && !['keep', 'clear'].includes(mode))) {
+      throw new Error('Invalid batch edit')
+    }
+    const requested = [...new Set(tags.map(tag => tag.trim()))]
+    const pending = []
+    // Check every revision and prepare all YAML before touching the first file.
+    for (const { fileName, revision } of selection) {
+      if (!revision || this.postRevision(fileName) !== revision) return 'conflict'
+      const file = assertDestination(this.appDir, path.join(this.postDir, fileName + '.md'))
+      const original = fs.readFileSync(file, 'utf8')
+      const fields: Record<string, string | string[]> = {}
+      if (category?.trim()) fields.category = category.trim()
+      if (mode !== 'keep') {
+        const current = matter(original, {}).data.tags ?? []
+        if (!Array.isArray(current) || !current.every(tag => typeof tag === 'string')) throw new Error('Invalid post tags')
+        const next = mode === 'add' ? [...new Set([...current, ...requested])]
+          : mode === 'remove' ? current.filter(tag => !requested.includes(tag))
+          : mode === 'replace' ? requested : []
+        if (JSON.stringify(current) !== JSON.stringify(next)) fields.tags = next
+      }
+      const updated = editFrontMatter(original, fields, category?.trim() === '' ? ['category'] : [])
+      if (updated !== original) pending.push({ file, original, updated })
+    }
+    const written = []
+    try {
+      for (const item of pending) {
+        atomicWrite(item.file, item.updated)
+        written.push(item)
+      }
+    } catch (error) {
+      for (const item of written.reverse()) {
+        try { atomicWrite(item.file, item.original) } catch (failure) { console.error('Rollback failed', failure) }
+      }
+      throw error
+    }
+    return 'saved'
+  }
+
   updatePostTags(fileName: string, tags: string[]) {
     assertPostName(fileName)
     const file = assertDestination(this.appDir, path.join(this.postDir, fileName + '.md'))

@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('gridea', {
     ipcRenderer.send(channel, ...args)
   },
   invoke(channel: string, ...args: any[]) {
-    if (!['app-select-folder', 'app-export-site', 'app-open-external', 'app-remote-editor'].includes(channel)) throw new Error('Unsupported application request')
+    if (!['app-select-folder', 'app-export-site', 'app-batch-posts', 'app-open-external', 'app-remote-editor'].includes(channel)) throw new Error('Unsupported application request')
     return ipcRenderer.invoke(channel, ...args)
   },
   receive(channel: string, callback: (...args: any[]) => void, once: boolean) {

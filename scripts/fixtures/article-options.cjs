@@ -18,12 +18,17 @@ module.exports = async function testArticleOptions({ run, check, command, snapsh
   await check("!!document.querySelector('.article-filters .ant-select-selector')")
   const select = async (index, label) => {
     await run(`document.querySelectorAll('.article-filters .ant-select-selector')[${index}].dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))`)
-    const option = `[...document.querySelectorAll('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')].find(i=>i.textContent.trim()===${JSON.stringify(label)})`
+    const input = `document.querySelectorAll('.article-filters .ant-select-selector input')[${index}]`
+    const menu = `document.getElementById(${input}.getAttribute('aria-controls'))?.closest('.ant-select-dropdown')`
+    await check('!!' + menu)
+    const option = `[...${menu}.querySelectorAll('.ant-select-item-option')].find(i=>i.textContent.trim()===${JSON.stringify(label)})`
     await check('!!' + option)
     await run(option + '.click()')
   }
   await select(0, category)
   await check("document.querySelectorAll('.post-container').length===1")
+  await select(1, '无标签')
+  await check("document.querySelector('.article-filter-button span')?.textContent==='2' && document.querySelectorAll('.post-container').length===1")
   await select(2, '已发布')
   await check("!!document.querySelector('.articles-page .ant-empty')")
   await run("document.querySelector('.article-filters button').click()")

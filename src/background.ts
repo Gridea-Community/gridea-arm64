@@ -14,6 +14,7 @@ import {
 } from 'electron'
 import createProtocol from './helpers/protocol'
 import App from './server/app'
+import Posts from './server/posts'
 import { exportSite } from './server/export-site'
 import messages from './assets/locales-menu'
 import { AppLanguage, isAppLanguage, menuLocaleByLanguage, systemLanguage } from './helpers/app-language'
@@ -48,6 +49,16 @@ ipcMain.handle('app-select-folder', async () => {
   if (!result.canceled) result.filePaths.forEach(grantFolder)
   return result
 })
+ipcMain.handle('app-batch-posts', (_event, folder, selection, changes) => siteOperation(() => {
+  const site = currentApp
+  if (!site || site.appDir !== folder) return 'conflict'
+  try {
+    return new Posts(site).batchEdit(selection, changes)
+  } catch (error) {
+    console.error('Batch edit failed', error)
+    return 'failed'
+  }
+}))
 ipcMain.handle('app-export-site', async (_event, expectedFolder, fields) => {
   const site = currentApp
   if (!site || site.appDir !== expectedFolder || !Array.isArray(fields)) return { error: 'siteChanged' }

@@ -1,17 +1,21 @@
 <template>
   <div ref="page" class="articles-page">
     <div class="flex justify-between tool-container">
-      <div class="flex items-center">
-        <div
-          v-if="selectedPost.length > 0"
-          @click="deleteSelectedPosts"
-          class="flex items-center py-1 px-2 bg-gray-100 transition cursor-default hover:bg-gray-200 rounded-sm"
-        >
-          <i class="ri-delete-bin-3-line mr-2"></i
-          ><span class="text-sm"
-            >{{ $t('deleteSelected') }} {{ selectedPost.length }}</span
-          >
-        </div>
+      <div class="batch-toolbar flex items-center">
+        <a-checkbox :checked="!!postList.length && selectedPost.length === postList.length"
+          :indeterminate="!!selectedPost.length && selectedPost.length < postList.length"
+          :disabled="!postList.length" :aria-label="$t('selectMatches')" :title="$t('selectMatches')"
+          @change="selectedPost = $event.target.checked ? [...postList] : []">
+          {{ selectedPost.length }} / {{ postList.length }}
+        </a-checkbox>
+        <template v-if="selectedPost.length">
+          <a-button size="small" class="batch-open" @click="batch = emptyBatch(); batchOpen = true">
+            <i class="ri-edit-line mr-1"></i>{{ $t('bulkEdit') }}
+          </a-button>
+          <a-button size="small" type="text" danger :title="$t('batchDelete')" :aria-label="$t('batchDelete')" @click="deleteSelectedPosts">
+            <i class="ri-delete-bin-3-line"></i>
+          </a-button>
+        </template>
       </div>
       <div class="flex">
         <a-input-search
@@ -50,6 +54,7 @@
               </label>
               <label>{{ $t('tag') }}
                 <a-select v-model:value="filters.tag" allow-clear show-search :placeholder="$t('allArticles')">
+                  <a-select-option value="">{{ $t('untagged') }}</a-select-option>
                   <a-select-option v-for="tag in site.tags" :key="tag.name" :value="tag.name">{{ tag.name }}</a-select-option>
                 </a-select>
               </label>
@@ -183,6 +188,37 @@
       </div>
     </div>
 
+    <a-modal :open="batchOpen" destroy-on-close :title="$t('bulkEdit') + ' · ' + selectedPost.length"
+      :ok-text="$t('save')" :cancel-text="$t('cancel')" :confirm-loading="savingBatch"
+      :ok-button-props="{ disabled: !batchReady }" :closable="!savingBatch" :mask-closable="false"
+      @cancel="!savingBatch && (batchOpen = false)" @ok="saveBatch">
+      <div class="batch-form">
+        <label>{{ $t('category') }}
+          <a-select v-model:value="batch.action">
+            <a-select-option value="keep">{{ $t('batchKeep') }}</a-select-option>
+            <a-select-option value="set">{{ $t('batchSet') }}</a-select-option>
+            <a-select-option value="clear">{{ $t('batchClear') }}</a-select-option>
+          </a-select>
+        </label>
+        <a-auto-complete v-if="batch.action === 'set'" :value="batch.category"
+          :options="categories.map(value => ({ value }))" :placeholder="$t('categoryHint')"
+          @update:value="batch.category = $event || ''" />
+        <label>{{ $t('tag') }}
+          <a-select v-model:value="batch.mode" @change="batch.tags = []">
+            <a-select-option value="keep">{{ $t('batchKeep') }}</a-select-option>
+            <a-select-option value="add">{{ $t('batchAdd') }}</a-select-option>
+            <a-select-option value="remove">{{ $t('batchRemove') }}</a-select-option>
+            <a-select-option value="replace">{{ $t('batchReplace') }}</a-select-option>
+            <a-select-option value="clear">{{ $t('batchClear') }}</a-select-option>
+          </a-select>
+        </label>
+        <a-select v-if="needsTags" v-model:value="batch.tags" :mode="batch.mode === 'remove' ? 'multiple' : 'tags'"
+          :placeholder="$t('tag')" allow-clear>
+          <a-select-option v-for="tag in site.tags" :key="tag.name" :value="tag.name">{{ tag.name }}</a-select-option>
+        </a-select>
+      </div>
+    </a-modal>
+
     <fade-transition :duration="100">
       <article-update
         v-if="articleUpdateVisible"
@@ -209,6 +245,10 @@ import { indexArticles, searchArticles } from '@/helpers/article-search'
 import ArticleUpdate from './ArticleUpdate.vue'
 
 import ga from '../../helpers/analytics'
+function emptyBatch() {
+  return { action: 'keep', category: '', mode: 'keep', tags: [] as string[] }
+}
+
 function emptyFilters() {
   return { category: undefined as string | undefined, tag: undefined as string | undefined,
     status: undefined as string | undefined, hidden: false, top: false }
@@ -223,12 +263,13 @@ export default defineComponent({
   data() {
     const articleUpdateVisible = false
     const currentArticleFileName = ''
-    const selectedPost = [] as any
+    const selectedPost: IPost[] = []
     const keyword = ''
     const searchInputVisible = false
     const currentPage = 1
     const pageSize = 20
     return {
+      batch: emptyBatch(), batchOpen: false, savingBatch: false,
       filters: emptyFilters(),
       articleUpdateVisible,
       currentArticleFileName,
@@ -240,6 +281,15 @@ export default defineComponent({
     }
   },
   computed: {
+    needsTags(): boolean {
+      return ['add', 'remove', 'replace'].includes(this.batch.mode)
+    },
+    batchReady(): boolean {
+      const { action, category, mode, tags } = this.batch
+      return !!this.selectedPost.length && (action !== 'keep' || mode !== 'keep')
+        && (action !== 'set' || !!category.trim())
+        && (!this.needsTags || (!!tags.length && tags.every(tag => !!tag.trim())))
+    },
     site(): any {
       return this.$site
     },
@@ -258,7 +308,7 @@ export default defineComponent({
       const { category, tag, status, hidden, top } = this.filters
       return list.filter(({ data }) =>
         (category === undefined || categoryName(data.category) === category) &&
-        (!tag || data.tags?.includes(tag)) &&
+        (tag === undefined || (tag === '' ? !data.tags?.length : data.tags?.includes(tag))) &&
         (!status || data.published === (status === 'published')) &&
         (!hidden || data.hideInList) && (!top || data.isTop))
     },
@@ -270,6 +320,28 @@ export default defineComponent({
     },
   },
   methods: {
+    emptyBatch,
+    async saveBatch() {
+      if (!this.batchReady || this.savingBatch) return
+      this.savingBatch = true
+      const { action, category, mode, tags } = this.batch
+      const items = this.selectedPost.map(({ fileName, revision }) => ({ fileName, revision }))
+      try {
+        const result = await ipcRenderer.invoke('app-batch-posts', this.site.appDir, items, {
+          category: action === 'keep' ? undefined : action === 'set' ? category : '', mode, tags,
+        })
+        if (result === 'failed') throw new Error('Batch edit failed')
+        this.batchOpen = false
+        this.selectedPost = []
+        if (result === 'saved') this.$message.success(String(this.$t('saveSuccess')))
+        else this.$message.warning(String(this.$t('batchConflict')))
+      } catch {
+        this.$message.error(String(this.$t('saveError')))
+      } finally {
+        this.savingBatch = false
+        this.$bus.$emit('site-reload')
+      }
+    },
     emptyFilters,
     categoryName,
     activateControl(event: KeyboardEvent): any {
@@ -336,7 +408,7 @@ export default defineComponent({
     },
     async deleteSelectedPosts(): Promise<any> {
       this.$confirm({
-        title: `${this.$t('warning')}`,
+        title: `${this.$t('batchDelete')} · ${this.selectedPost.length}`,
         content: `${this.$t('deleteWarning')}`,
         okText: 'Yes',
         okType: 'danger',
@@ -375,10 +447,15 @@ export default defineComponent({
     'site.posts'(posts: IPost[]) {
       // Keep only unchanged selections when the remote list replaces object identities.
       const selected = new Map(this.selectedPost.map((post: IPost) => [post.fileName, post.revision]))
-      this.selectedPost = posts.filter(post => selected.has(post.fileName) && selected.get(post.fileName) === post.revision)
+      const remaining = posts.filter(post => selected.has(post.fileName) && selected.get(post.fileName) === post.revision)
+      if (this.batchOpen && !this.savingBatch && remaining.length !== selected.size) {
+        this.batchOpen = false
+        this.$message.warning(String(this.$t('batchConflict')))
+      }
+      this.selectedPost = remaining
       this.currentPage = Math.min(this.currentPage, Math.max(1, Math.ceil(this.postList.length / this.pageSize)))
     },
-    'site.appDir'() { this.filters = emptyFilters() },
+    'site.appDir'() { this.batchOpen = false; this.filters = emptyFilters() },
     filters: { deep: true, handler: 'handleKeywordChange' },
     keyword: [{ handler: 'handleKeywordChange' }],
   },
@@ -391,6 +468,13 @@ export default defineComponent({
 <style lang="less" scoped>
 @import '~@/assets/styles/var.less';
 
+.batch-toolbar { margin-right: auto; gap: 8px; -webkit-app-region: no-drag; }
+.batch-form {
+  display: grid;
+  gap: 12px;
+  label { display: grid; gap: 6px; min-width: 0; }
+  .ant-select { width: 100%; min-width: 0; }
+}
 .article-filters {
   display: grid;
   gap: 10px;
