@@ -48,6 +48,7 @@
     "feed": "6.0.0",
     "fs-extra": "11.4.1",
     "gray-matter": "4.0.3",
+    "htmlparser2": "6.1.0",
     "hpagent": "1.2.0",
     "isomorphic-git": "1.44.19",
     "junk": "4.0.1",

@@ -3,6 +3,7 @@ import { hostname } from 'node:os'
 import moment from 'moment'
 import type App from './app'
 import type { IPost, IPostDb } from './interfaces/post'
+import { articleOptions, categoriesOf } from '../helpers/article-options'
 import Posts, { assertPostName } from './posts'
 import Theme from './theme'
 import Menus from './menus'
@@ -70,6 +71,7 @@ function article(site: App, post: IPostDb) {
   const featurePrefix = 'file://' + site.appDir + '/post-images/'
   const feature = typeof post.data.feature === 'string' ? post.data.feature : ''
   const value = {
+    ...articleOptions(post.data),
     fileName: post.fileName,
     title: String(post.data.title ?? ''),
     content: post.content.replaceAll(prefix, '/post-images/'),
@@ -100,6 +102,7 @@ export function snapshot(site: App) {
     themes: (site.db.themes || []).map(item => ({ name: item.folder, label: item.name || item.folder })),
     posts: site.db.posts.map(post => article(site, post)),
     tags: site.db.tags.map(tag => tag.name),
+    categories: categoriesOf(site.db.posts),
     tagRevision: revision(site.db.tags),
     theme: { ...themeFields(site), name: site.db.themeConfig.themeName, revision: themeRevision(site) },
   }
@@ -127,6 +130,9 @@ export async function saveRemotePost(site: App, input: any, publish: boolean) {
       value.tags.some((tag: unknown) => typeof tag !== 'string' || tag.length > 200 ||
         (!site.db.tags.some(known => known.name === tag) && !previous?.data.tags?.some(known => known === tag))) ||
       ['published', 'hideInList', 'isTop'].some(key => typeof value[key] !== 'boolean') ||
+      (value.category !== undefined && (typeof value.category !== 'string' || /[\x00-\x1f\x7f]/.test(value.category))) ||
+      (value.seoEnabled !== undefined && typeof value.seoEnabled !== 'boolean') ||
+      (value.seoDescription !== undefined && typeof value.seoDescription !== 'string') ||
       typeof value.featureImagePath !== 'string' || value.featureImagePath.length > 4000) {
     throw new RemoteError('invalid_article')
   }
@@ -149,6 +155,7 @@ export async function saveRemotePost(site: App, input: any, publish: boolean) {
     fileName: value.fileName, title: value.title.trim(), date: value.date, tags: value.tags,
     content: value.content, hideInList: value.hideInList, isTop: value.isTop,
     published: publish || value.published, featureImage: {}, featureImagePath: value.featureImagePath,
+    category: value.category, seoEnabled: value.seoEnabled, seoDescription: value.seoDescription,
     deleteFileName: previous?.fileName,
   }
   if (!await posts.savePostToFile(post)) throw new RemoteError('save_failed')

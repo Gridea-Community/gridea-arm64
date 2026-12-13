@@ -9,6 +9,8 @@ import { isNotJunk } from 'junk'
 import Model from './model'
 import { IPost, IPostDb } from './interfaces/post'
 import ContentHelper from '../helpers/content-helper'
+import { articleOptions } from '../helpers/article-options'
+import { exportFields } from '../helpers/export-fields'
 import { editFrontMatter } from './front-matter'
 import { atomicWrite } from '../helpers/atomic-file'
 
@@ -162,12 +164,24 @@ export default class Posts extends Model {
         rename = false
       }
       const original = (rename || fs.existsSync(sourceFile)) ? fs.readFileSync(sourceFile, 'utf8') : ''
+      // Older clients omit these keys. Do not overwrite same-named third-party
+      // metadata when an editor only changes the title, text or other settings.
+      const options = articleOptions(post)
+      const previous = articleOptions(original ? matter(original, {}).data : {})
+      const changes: Record<string, string | boolean> = {}
+      const remove: string[] = []
+      for (const key of exportFields) {
+        if (post[key] === undefined || options[key] === previous[key]) continue
+        if (options[key] === '') remove.push(key)
+        else changes[key] = options[key]
+      }
       const mdStr = editFrontMatter(original, {
+        ...changes,
         title: post.title, date: post.date, tags: post.tags,
         published: post.published, hideInList: post.hideInList,
         feature: post.featureImage.name ? `/post-images/${post.fileName}.${extendName}` : post.featureImagePath,
         isTop: post.isTop,
-      }, [], content)
+      }, remove, content)
 
       // If exist feature image
       if (post.featureImage.path) {

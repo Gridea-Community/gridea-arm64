@@ -28,6 +28,16 @@ module.exports = async function testFrontMatter(root, post) {
   assert.ok(await posts.savePostToFile(saved))
   assert.equal(fs.existsSync(file), false)
   const next = path.join(site, 'posts/new.md')
+  const custom = '文字 & "quotes"\n---\n<a> 🐈'
+  const update = { ...post, fileName: 'new', title: saved.title, category: ' 001 ', seoEnabled: true, seoDescription: custom }
+  assert.ok(await posts.savePostToFile(update))
+  const data = matter(read(next)).data
+  assert.equal(data.category, '001')
+  assert.equal(data.seoDescription, custom)
+  assert.equal(data.seoEnabled, true)
+  assert.ok(await posts.savePostToFile({ ...update, category: '', seoEnabled: false }))
+  assert.equal(matter(read(next)).data.category, undefined)
+  assert.equal(matter(read(next)).data.seoDescription, custom)
   const before = read(next)
   assert.equal(matter(before).data.title, saved.title)
   assert.equal(matter(before).data.seoEnabled, false)

@@ -1,9 +1,10 @@
-export interface IPostData {
+import type { ArticleOptions } from '../helpers/article-options'
+export interface IPostData extends ArticleOptions {
   title: string
   date: string
   published: boolean
   hideInList: boolean
-  tags?: []
+  tags?: string[]
   feature: string
   isTop: boolean
 }

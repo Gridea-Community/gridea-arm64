@@ -39,6 +39,36 @@
             <i class="zwicon-search"></i>
           </div>
         </a-tooltip>
+        <a-popover trigger="click" placement="bottomRight" :title="$t('articleFilters')">
+          <template #content>
+            <div class="article-filters">
+              <label>{{ $t('category') }}
+                <a-select v-model:value="filters.category" allow-clear :placeholder="$t('allArticles')">
+                  <a-select-option value="">{{ $t('uncategorized') }}</a-select-option>
+                  <a-select-option v-for="name in categories" :key="name" :value="name">{{ name }}</a-select-option>
+                </a-select>
+              </label>
+              <label>{{ $t('tag') }}
+                <a-select v-model:value="filters.tag" allow-clear show-search :placeholder="$t('allArticles')">
+                  <a-select-option v-for="tag in site.tags" :key="tag.name" :value="tag.name">{{ tag.name }}</a-select-option>
+                </a-select>
+              </label>
+              <label>{{ $t('status') }}
+                <a-select v-model:value="filters.status" allow-clear :placeholder="$t('allArticles')">
+                  <a-select-option value="published">{{ $t('published') }}</a-select-option>
+                  <a-select-option value="draft">{{ $t('draft') }}</a-select-option>
+                </a-select>
+              </label>
+              <a-checkbox v-model:checked="filters.hidden">{{ $t('hideInList') }}</a-checkbox>
+              <a-checkbox v-model:checked="filters.top">{{ $t('topArticles') }}</a-checkbox>
+              <a-button size="small" :disabled="!filterCount" @click="filters = emptyFilters()">{{ $t('reset') }}</a-button>
+            </div>
+          </template>
+          <button type="button" class="op-btn article-filter-button" :class="{ active: filterCount }"
+            :aria-label="String($t('articleFilters'))" :title="String($t('articleFilters'))">
+            <i class="ri-filter-3-line"></i><span v-if="filterCount">{{ filterCount }}</span>
+          </button>
+        </a-popover>
         <a-tooltip placement="bottom" :title="$t('newArticle')">
           <div
             class="op-btn"
@@ -55,6 +85,7 @@
       </div>
     </div>
     <div class="content-container">
+      <a-empty v-if="!postList.length && (filterCount || keyword.trim())" :description="$t('noFilteredArticles')" />
       <div class="pb-12">
         <div
           class="post-container flex mb-2 relative cursor-pointer transition-fast hover:bg-gray-100 overflow-hidden"
@@ -97,6 +128,9 @@
                 <div class="flex items-center">
                   <i class="ri-calendar-line mr-1"></i>
                   {{ $moment(post.data.date).format('YYYY-MM-DD') }}
+                </div>
+                <div v-if="categoryName(post.data.category)" class="ml-2 article-category" :title="categoryName(post.data.category)">
+                  <i class="ri-folder-3-line mr-1"></i>{{ categoryName(post.data.category) }}
                 </div>
                 <div
                   class="flex-1 flex flex-wrap items-center ml-2"
@@ -169,11 +203,17 @@ import { ipcRenderer, IpcRendererEvent } from '@/helpers/renderer-bridge'
 import FadeTransition from '@/components/FadeTransition.vue'
 
 import { IPost } from '../../interfaces/post'
+import { categoriesOf, categoryName } from '@/helpers/article-options'
 import { indexArticles, searchArticles } from '@/helpers/article-search'
 
 import ArticleUpdate from './ArticleUpdate.vue'
 
 import ga from '../../helpers/analytics'
+function emptyFilters() {
+  return { category: undefined as string | undefined, tag: undefined as string | undefined,
+    status: undefined as string | undefined, hidden: false, top: false }
+}
+
 export default defineComponent({
   name: 'Articles',
   components: {
@@ -189,6 +229,7 @@ export default defineComponent({
     const currentPage = 1
     const pageSize = 20
     return {
+      filters: emptyFilters(),
       articleUpdateVisible,
       currentArticleFileName,
       selectedPost,
@@ -205,8 +246,21 @@ export default defineComponent({
     articleIndex(): ReturnType<typeof indexArticles> {
       return indexArticles(this.site.posts)
     },
+    categories(): string[] {
+      return categoriesOf(this.site.posts)
+    },
+    filterCount(): number {
+      return Object.values(this.filters).filter(value => value !== undefined && value !== false).length
+    },
     postList(): IPost[] {
-      return this.keyword.trim() ? searchArticles(this.articleIndex, this.keyword) : this.site.posts
+      const list: IPost[] = this.keyword.trim() ? searchArticles(this.articleIndex, this.keyword) : this.site.posts
+      if (!this.filterCount) return list
+      const { category, tag, status, hidden, top } = this.filters
+      return list.filter(({ data }) =>
+        (category === undefined || categoryName(data.category) === category) &&
+        (!tag || data.tags?.includes(tag)) &&
+        (!status || data.published === (status === 'published')) &&
+        (!hidden || data.hideInList) && (!top || data.isTop))
     },
     currentPostList(): IPost[] {
       return this.postList.slice(
@@ -216,6 +270,8 @@ export default defineComponent({
     },
   },
   methods: {
+    emptyFilters,
+    categoryName,
     activateControl(event: KeyboardEvent): any {
       if (event.repeat) return
       const target = event.currentTarget
@@ -311,6 +367,7 @@ export default defineComponent({
       this.keyword = val
     },
     handleKeywordChange(): void {
+      this.selectedPost = []
       this.handlePageChanged(1)
     },
   },
@@ -321,6 +378,8 @@ export default defineComponent({
       this.selectedPost = posts.filter(post => selected.has(post.fileName) && selected.get(post.fileName) === post.revision)
       this.currentPage = Math.min(this.currentPage, Math.max(1, Math.ceil(this.postList.length / this.pageSize)))
     },
+    'site.appDir'() { this.filters = emptyFilters() },
+    filters: { deep: true, handler: 'handleKeywordChange' },
     keyword: [{ handler: 'handleKeywordChange' }],
   },
   mounted(): any {
@@ -332,6 +391,22 @@ export default defineComponent({
 <style lang="less" scoped>
 @import '~@/assets/styles/var.less';
 
+.article-filters {
+  display: grid;
+  gap: 10px;
+  width: 230px;
+  label { display: grid; gap: 4px; min-width: 0; }
+  .ant-select { width: 100%; }
+  .ant-checkbox-wrapper { display: flex; margin: 0; }
+}
+.article-filter-button {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  &.active { color: var(--gridea-link, #2869cf); }
+  span { font-size: 12px; margin-left: 2px; }
+}
+.article-category { max-width: 160px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .articles-page {
   position: relative;
 }

@@ -1,6 +1,7 @@
+import type { ArticleOptions } from '../../helpers/article-options'
 import { ITag } from './tag'
 
-export interface IPost {
+export interface IPost extends ArticleOptions {
   title: string
   fileName: string
   tags: string[]
@@ -19,7 +20,7 @@ export interface IPost {
   deleteFileName?: string
 }
 
-export interface IPostData {
+export interface IPostData extends ArticleOptions {
   title: string
   date: string
   published: boolean
@@ -57,6 +58,8 @@ export interface IStats {
 }
 
 export interface IPostRenderData {
+  category: string
+  hasCustomDescription: boolean
   content: string
   fileName: string
   abstract: string

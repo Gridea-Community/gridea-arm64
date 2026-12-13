@@ -1,4 +1,5 @@
-export interface DraftSnapshot {
+import type { ArticleOptions } from './article-options'
+export interface DraftSnapshot extends ArticleOptions {
   title: string
   content: string
   fileName: string
@@ -17,6 +18,9 @@ export function isDraftSnapshot(value: any): value is DraftSnapshot {
   return value && typeof value === 'object' &&
     ['title', 'content', 'fileName', 'date', 'featureImagePath'].every(key => typeof value[key] === 'string') &&
     ['published', 'hideInList', 'isTop', 'fileNameChanged'].every(key => typeof value[key] === 'boolean') &&
+    (value.category === undefined || typeof value.category === 'string') &&
+    (value.seoEnabled === undefined || typeof value.seoEnabled === 'boolean') &&
+    (value.seoDescription === undefined || typeof value.seoDescription === 'string') &&
     Array.isArray(value.tags) && value.tags.every((tag: unknown) => typeof tag === 'string') &&
     (value.featureType === 'DEFAULT' || value.featureType === 'EXTERNAL') &&
     value.featureImage && ['path', 'name', 'type'].every(key => typeof value.featureImage[key] === 'string')

@@ -3,6 +3,8 @@ import path from 'node:path'
 import urlJoin from '../helpers/url-join'
 import * as fse from 'fs-extra'
 import ejs from 'ejs'
+import { articleOptions, categoriesOf } from '../helpers/article-options'
+import { setPageDescription } from './seo'
 import moment from 'moment'
 import less from 'less'
 import { Feed } from 'feed'
@@ -176,7 +178,12 @@ export default class Renderer extends Model {
           minutes: reading.minius,
         }
 
+        const options = articleOptions(item.data)
+        const customDescription = options.seoEnabled && options.seoDescription.trim()
+          ? ejs.escapeXML(options.seoDescription) : ''
         const result: IPostRenderData = {
+          category: options.category,
+          hasCustomDescription: Boolean(customDescription),
           content,
           fileName: item.fileName,
           abstract: markdown.render(helper.changeImageUrlLocalToDomain(item.abstract, themeConfig.domain)),
@@ -193,7 +200,7 @@ export default class Renderer extends Model {
           hideInList: !!item.data.hideInList,
           isTop: !!item.data.isTop,
           stats,
-          description: `${content.replace(/<[^>]*>/g, '').substring(0, 120)}${content[121] ? '...' : ''}`,
+          description: customDescription || `${content.replace(/<[^>]*>/g, '').substring(0, 120)}${content[121] ? '...' : ''}`,
         }
 
         result.toc = toc
@@ -234,6 +241,7 @@ export default class Renderer extends Model {
     })
 
     this.siteData = {
+      categories: categoriesOf(this.db.posts.filter(post => post.data.published && !post.data.hideInList)),
       posts: this.postsData,
       tags: this.tagsData,
       menus: this.menuData,
@@ -352,7 +360,8 @@ export default class Renderer extends Model {
         commentSetting: this.db.commentSetting,
         site: this.siteData,
       }
-      const html = await this.renderTemplate(urlJoin(this.themePath, 'templates', 'post.ejs'), renderData)
+      let html = await this.renderTemplate(urlJoin(this.themePath, 'templates', 'post.ejs'), renderData)
+      if (post.hasCustomDescription) html = setPageDescription(html, post.description)
 
       const renderFolerPath = urlJoin(this.outputDir, `${this.db.themeConfig.postPath}`, post.fileName)
       fse.ensureDirSync(renderFolerPath)

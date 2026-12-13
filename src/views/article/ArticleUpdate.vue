@@ -461,6 +461,25 @@
               <a-switch v-model:checked="form.isTop"></a-switch>
             </div>
           </details>
+          <details class="post-setting-group category-setting">
+            <summary>{{ $t('category') }}</summary>
+            <div class="post-setting-content">
+              <a-auto-complete
+                :value="form.category" :options="categoryChoices" allow-clear
+                :placeholder="$t('categoryHint')" :aria-label="String($t('category'))"
+                style="width: 100%" @update:value="form.category = $event || ''"
+              />
+            </div>
+          </details>
+          <details class="post-setting-group seo-setting">
+            <summary>{{ $t('customSEO') }}</summary>
+            <div class="post-setting-content">
+              <a-switch v-model:checked="form.seoEnabled" :aria-label="String($t('customSEO'))" />
+              <a-textarea v-if="form.seoEnabled" v-model:value="form.seoDescription"
+                :aria-label="String($t('customSEO'))" :auto-size="{ minRows: 3, maxRows: 8 }" class="mt-2" />
+              <p class="mt-2 text-xs">{{ $t('seoHint') }}</p>
+            </div>
+          </details>
         </a-form>
       </a-drawer>
 
@@ -515,6 +534,7 @@ import EmojiCard from '../../components/EmojiCard/Index.vue'
 
 import { createSlug as slug } from '@/helpers/renderer-bridge'
 
+import { articleOptions, categoriesOf } from '@/helpers/article-options'
 import { IPost } from '../../interfaces/post'
 
 import { Site } from '../../store/modules/site'
@@ -557,6 +577,7 @@ export default defineComponent({
       title: '',
       fileName: '',
       tags: [] as string[],
+      ...articleOptions({}),
       date: dayjs(),
       content: '',
       published: false,
@@ -622,6 +643,7 @@ export default defineComponent({
         content: this.form.content,
         fileName: this.form.fileName,
         tags: [...this.form.tags],
+        ...articleOptions(this.form),
         date: this.form.date.format('YYYY-MM-DD HH:mm:ss'),
         published: Boolean(this.form.published),
         hideInList: Boolean(this.form.hideInList),
@@ -653,6 +675,9 @@ export default defineComponent({
       }
       add('URL', isNew ? '' : saved.fileName, draft.fileName)
       add(String(this.$t('tag')), saved.tags.join(', '), draft.tags.join(', '))
+      if (draft.category !== undefined) add(String(this.$t('category')), saved.category || '', draft.category)
+      if (draft.seoEnabled !== undefined) add('SEO', flag(!!saved.seoEnabled), flag(draft.seoEnabled))
+      if (draft.seoDescription !== undefined) add(String(this.$t('customSEO')), saved.seoDescription || '', draft.seoDescription)
       add(String(this.$t('createAt')), isNew ? '' : saved.date, draft.date)
       add(String(this.$t('featureImage')), cover(saved), cover(draft))
       add(
@@ -673,6 +698,9 @@ export default defineComponent({
     },
     canSubmit(): any {
       return this.form.title && this.form.content
+    },
+    categoryChoices() {
+      return categoriesOf(this.site.posts).map(value => ({ value }))
     },
     tags(): any {
       return this.site.tags.map((tag: any) => tag.name)
@@ -808,6 +836,7 @@ export default defineComponent({
           this.form.featureImage = { path: '', name: '', type: '' }
           this.form.featureImagePath = ''
           this.postRevision = currentPost.revision || null
+          Object.assign(this.form, articleOptions(currentPost.data))
           this.form.title = currentPost.data.title
           this.form.fileName = currentPost.fileName
           this.form.tags = [...(currentPost.data.tags || [])]

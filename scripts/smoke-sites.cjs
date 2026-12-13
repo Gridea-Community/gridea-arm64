@@ -133,6 +133,29 @@ async function main() {
       }
       assert.ok(!rendered.includes('/KaTeX/0.10.0/katex.min.css'))
       assert.deepEqual(fs.readFileSync(path.join(blog, 'themes', name, 'config.json')), fs.readFileSync(path.join(source, 'themes', name, 'config.json')))
+      const seed = posts.posts[0]
+      const fallback = renderer.postsData[0].description
+      const custom = 'SEO “测试” & "quoted" <b>text</b> </title><script>unsafe()</script>'
+      Object.assign(seed.data, { category: 'Writing', seoEnabled: true, seoDescription: custom })
+      renderer.formatDataForRender()
+      await renderer.renderPostDetail()
+      const page = fs.readFileSync(path.join(instance.buildDir, 'post/release-smoke/index.html'), 'utf8')
+      const dom = new (require('jsdom').JSDOM)(page)
+      const descriptions = dom.window.document.head.querySelectorAll('meta[name="description"]')
+      assert.equal(descriptions.length, 1)
+      assert.equal(descriptions[0].content, custom)
+      assert.ok(!page.includes('<script>unsafe()'))
+      dom.window.close()
+      assert.equal(renderer.postsData[0].category, 'Writing')
+      assert.deepEqual(renderer.siteData.categories, ['Writing'])
+      assert.deepEqual(renderer.postsData[0].tags, [])
+      seed.data.seoEnabled = false
+      renderer.formatDataForRender()
+      assert.equal(renderer.postsData[0].description, fallback)
+      Object.assign(seed.data, { seoEnabled: true, seoDescription: '  ' })
+      renderer.formatDataForRender()
+      assert.equal(renderer.postsData[0].description, fallback)
+      console.log('PASS category and escaped SEO description with fallback:', name)
       if (name === siteNames[0]) {
         await testSitemap(renderer)
         results.push({ test: 'generated-sitemap-visibility-routes-and-manual-override', status: 'passed' })
