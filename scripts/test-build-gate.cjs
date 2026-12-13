@@ -9,3 +9,11 @@ try {
   assert.match(result.stdout + result.stderr, /deliberatelyMissingProperty/)
   console.log('PASS: invalid Vue template stops the real build gate')
 } finally { fs.rmSync(file, { force: true }) }
+
+// A successful build never loads pretty-error. An incompatible selector parser
+// makes the plugin silently return the original Error instead of formatted text.
+const formatError = require('html-webpack-plugin/lib/errors.js')
+const message = formatError(new Error('Template rendering failed'), root).toString()
+assert.match(message, /Template rendering failed/)
+assert.match(message, /test-build-gate\.cjs/)
+console.log('PASS: HTML template diagnostics include the error and its source')
