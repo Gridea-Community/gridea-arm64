@@ -24,6 +24,8 @@ export default class PostEvents {
           event.sender.send('app-post-created', null, 'conflict')
           return
         }
+        // A prior rename may still be present in the editor form after saving.
+        if (base) post.deleteFileName = base.fileName
         const data = await posts.savePostToFile(post)
         event.sender.send('app-post-created', data, null, data && posts.postRevision(post.fileName))
       } catch (_) { event.sender.send('app-post-created', null) }

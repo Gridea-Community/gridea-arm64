@@ -25,6 +25,7 @@ async function main() {
     assert.equal(await posts.deletePost({ fileName: post.fileName, data: { feature: 'file://' + image }, content: '![](file://' + outside + ')' }), true)
     assert.ok(fs.existsSync(image)); assert.ok(fs.existsSync(outside))
     assert.equal(await posts.savePostToFile({ ...post, featureImage: { path: path.join(root, 'missing.png'), name: 'missing.png' } }), null)
+    await require('./fixtures/front-matter.cjs')(root, post)
     console.log('PASS: article persistence, filename boundaries, shared-image retention, save failures')
   } finally { fs.rmSync(root, { recursive: true, force: true }) }
 }

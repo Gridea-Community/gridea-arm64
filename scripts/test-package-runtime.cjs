@@ -119,6 +119,25 @@ app.whenReady().then(async()=>{
    clearTimeout(watchdog);app.quit();return;
   }
   await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(process.env.GRIDEA_TEST_HOME+'/A')));
+  if(process.env.GRIDEA_TEST_EXPORT){
+   target=process.env.GRIDEA_TEST_HOME;
+   const file=path.join(target,'A/posts/about.md');
+   const original=fs.readFileSync(file,'utf8').replace('---','---\\ncategory: keep\\nseoDescription: remove\\ncustom: keep');
+   fs.writeFileSync(file,original);
+   await run("document.querySelector('.ri-equalizer-line').click()");
+   await wait(()=>run("document.querySelectorAll('.site-export input:checked').length===3"));
+   await run("document.querySelector('.site-export input').click()");
+   await wait(()=>run("document.querySelectorAll('.site-export input:checked').length===2"));
+   await run("document.querySelector('.site-export button').click()");
+   await wait(()=>run("!!document.querySelector('.site-export [role=status]')"));
+   const status=await run("document.querySelector('.site-export [role=status]').textContent");
+   const dir=fs.readdirSync(target).find(name=>/^Gridea-[a-zA-Z0-9]{6}$/.test(name));
+   assert.ok(dir && status.includes(dir),status);
+   assert.equal(fs.readFileSync(path.join(target,dir,'posts/about.md'),'utf8'),original.replace('seoDescription: remove\\n',''));
+   assert.equal(fs.readFileSync(file,'utf8'),original);
+   console.log('PASS packaged settings export, field selection and source isolation');
+   clearTimeout(watchdog);app.quit();return;
+  }
   if(process.env.GRIDEA_TEST_UPDATE){
    let payload=[],responseCode=200,requests=0;
    const manifestURL=process.env.GRIDEA_TEST_UPDATE_MANIFEST_URL || 'https://raw.githubusercontent.com/Gridea-Community/gridea-arm64/refs/heads/master/updates.json';

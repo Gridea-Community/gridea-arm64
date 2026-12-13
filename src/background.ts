@@ -14,6 +14,7 @@ import {
 } from 'electron'
 import createProtocol from './helpers/protocol'
 import App from './server/app'
+import { exportSite } from './server/export-site'
 import messages from './assets/locales-menu'
 import { AppLanguage, isAppLanguage, menuLocaleByLanguage, systemLanguage } from './helpers/app-language'
 import initServer from './server'
@@ -46,6 +47,24 @@ ipcMain.handle('app-select-folder', async () => {
   })
   if (!result.canceled) result.filePaths.forEach(grantFolder)
   return result
+})
+ipcMain.handle('app-export-site', async (_event, expectedFolder, fields) => {
+  const site = currentApp
+  if (!site || site.appDir !== expectedFolder || !Array.isArray(fields)) return { error: 'siteChanged' }
+  try {
+    const { canceled, filePaths } = await dialog.showOpenDialog({
+      defaultPath: path.dirname(site.appDir),
+      properties: ['openDirectory', 'createDirectory'],
+    })
+    if (canceled || !filePaths[0]) return { canceled: true }
+    return await siteOperation(() => {
+      if (currentApp !== site || site.appDir !== expectedFolder) throw new Error('siteChanged')
+      return exportSite(site.appDir, filePaths[0], fields)
+    })
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : ''
+    return { error: ['insideSite', 'unsupportedFile', 'siteChanged'].includes(reason) ? reason : 'exportFailed' }
+  }
 })
 ipcMain.handle('app-open-external', (_event, url) => shell.openExternal(url))
 ipcMain.handle('app-remote-editor', async (_event, action, value, name) => {

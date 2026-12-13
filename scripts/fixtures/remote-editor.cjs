@@ -285,7 +285,13 @@ module.exports = async function remoteEditor(root, deploySetting, remoteFile, co
     assert.equal(post.value.title, article.title)
     assert.deepEqual(post.value.tags, article.tags)
     assert.equal(post.value.published, false)
-    const removable = (await command('savePost', { value: { ...article, fileName: 'delete-fixture' } })).post
+    await command('savePost', { value: { ...article, fileName: 'delete-fixture' } })
+    const fixture = path.join(appDir, 'posts/delete-fixture.md')
+    fs.writeFileSync(fixture, fs.readFileSync(fixture, 'utf8').replace(/^---\n/, '---\ncustom: [one, two]\n'))
+    const edited = (await command('snapshot')).snapshot.posts.find(item => item.value.fileName === 'delete-fixture')
+    const removable = (await command('savePost', { original: 'delete-fixture', revision: edited.revision,
+      value: { ...edited.value, title: 'Remote edit' } })).post
+    assert.ok(fs.readFileSync(fixture, 'utf8').includes('custom: [one, two]'))
     assert.deepEqual(await command('deletePost', { fileName: removable.value.fileName, revision: 'old' }), { error: 'conflict' })
     assert.deepEqual(await command('deletePost', { fileName: removable.value.fileName, revision: removable.revision }), {})
     assert.deepEqual(await command('deletePost', { fileName: removable.value.fileName, revision: removable.revision }), {})

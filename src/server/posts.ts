@@ -9,7 +9,7 @@ import { isNotJunk } from 'junk'
 import Model from './model'
 import { IPost, IPostDb } from './interfaces/post'
 import ContentHelper from '../helpers/content-helper'
-import { formatYamlString } from '../helpers/utils'
+import { editFrontMatter } from './front-matter'
 import { atomicWrite } from '../helpers/atomic-file'
 
 export function assertPostName(value: string) {
@@ -34,58 +34,20 @@ export default class Posts extends Model {
     const entries = await fse.readdir(this.postDir, { withFileTypes: true })
     const files = entries.filter(item => item.isFile() && isNotJunk(item.name) && item.name.endsWith('.md'))
       .map(item => item.name)
-    const results = files.map(file => fs.readFileSync(assertDestination(this.appDir, path.join(this.postDir, file)), 'utf8'))
-    const fixedResults = [...results]
-    /**
-     * The format of the correction `tag` is changed from a string to an array, and the article source file is updated. from v0.7.6
-     */
-    await Promise.all(results.map(async (result: any, index: any) => {
-      const postMatter = matter(result)
-      const data = (postMatter.data as any)
-
-      data.title = formatYamlString(data.title)
-
-      if (data && data.date) {
-        if (typeof data.date === 'string') {
-          data.date = moment(data.date).format('YYYY-MM-DD HH:mm:ss')
-        } else {
-          data.date = moment(data.date).subtract(8, 'hours').format('YYYY-MM-DD HH:mm:ss')
-        }
+    for (const file of files) {
+      const source = assertDestination(this.appDir, path.join(this.postDir, file))
+      let result = fs.readFileSync(source, 'utf8')
+      // Avoid gray-matter's shared cache: display normalization must stay in memory.
+      let postMatter = matter(result, {})
+      if (typeof postMatter.data.tags === 'string') {
+        const tags = postMatter.data.tags.split(/\s+/).filter(Boolean)
+        result = editFrontMatter(result, { tags })
+        postMatter = matter(result, {})
+        atomicWrite(source, result)
       }
+      const data = postMatter.data
+      if (data.title != null) data.title = String(data.title)
 
-      // If there is a `tag` and it is of string type, it is corrected to array type.
-      if (data && typeof data.tags === 'string') {
-        const tagReg = /tags: [^\s[]/i
-        const newTagString = data.tags.split(' ').toString()
-
-        if (tagReg.test(result)) {
-          const mdStr = `---
-title: '${data.title}'
-date: ${data.date}
-tags: [${newTagString}]
-published: ${data.published || false}
-hideInList: ${data.hideInList || false}
-feature: ${data.feature || ''}
-isTop: ${data.isTop || false}
----
-${postMatter.content}`
-
-          fixedResults[index] = mdStr
-          fse.writeFileSync(`${this.postDir}/${files[index]}`, mdStr)
-        }
-      }
-    }))
-
-    fixedResults.forEach((result: any, index: any) => {
-      const postMatter = matter(result)
-
-      const data = (postMatter.data as any)
-
-      // Remove useless `'` in formatYamlString generate
-      if (data && data.title) {
-        data.title = String(data.title).replace(/''/g, '\'')
-      }
-      
       // Fix matter's formatted `date` problem
       if (data && data.date) {
         if (typeof data.date === 'string') {
@@ -95,9 +57,9 @@ ${postMatter.content}`
         }
       }
 
-      delete postMatter.orig // Remove orig <Buffer>
+      const { orig, ...article } = postMatter
       const post = {
-        ...postMatter,
+        ...article,
         abstract: '',
         fileName: '',
         revision: createHash('sha256').update(result).digest('hex'),
@@ -109,9 +71,9 @@ ${postMatter.content}`
         post.abstract = (post.content).substring(0, matchMore.index) // Abstract
       }
 
-      post.fileName = files[index].substring(0, files[index].length - 3) // To be optimized!
+      post.fileName = file.slice(0, -3)
       resultList.push(post)
-    })
+    }
 
     const list: any = []
     resultList.forEach((item: any) => {
@@ -172,9 +134,7 @@ ${postMatter.content}`
     assertPostName(fileName)
     const file = assertDestination(this.appDir, path.join(this.postDir, fileName + '.md'))
     const original = fse.readFileSync(file, 'utf8')
-    const { data, content } = matter(original)
-    const frontMatter = matter.stringify('', { ...data, tags }).slice(0, -1)
-    atomicWrite(file, frontMatter + content)
+    atomicWrite(file, editFrontMatter(original, { tags }))
     return () => atomicWrite(file, original)
   }
 
@@ -190,20 +150,25 @@ ${postMatter.content}`
     const extendName = (post.featureImage.name || 'jpg').split('.').pop()
     if (!extendName || !/^[a-zA-Z0-9]+$/.test(extendName)) throw new Error('Invalid image extension')
 
-    post.title = formatYamlString(post.title)
-
-    const mdStr = `---
-title: '${post.title}'
-date: ${post.date}
-tags: ${JSON.stringify(post.tags)}
-published: ${post.published}
-hideInList: ${post.hideInList}
-feature: ${post.featureImage.name ? `/post-images/${post.fileName}.${extendName}` : JSON.stringify(post.featureImagePath)}
-isTop: ${post.isTop}
----
-${content}`
-
     try {
+      const target = assertDestination(this.appDir, path.join(this.postDir, post.fileName + '.md'))
+      const sourceFile = post.deleteFileName
+        ? assertDestination(this.appDir, path.join(this.postDir, post.deleteFileName + '.md'))
+        : target
+      let rename = sourceFile !== target
+      if (rename && fs.existsSync(target)) {
+        // Case-only renames may refer to the same file on macOS.
+        if (fs.realpathSync.native(sourceFile) !== fs.realpathSync.native(target)) return null
+        rename = false
+      }
+      const original = (rename || fs.existsSync(sourceFile)) ? fs.readFileSync(sourceFile, 'utf8') : ''
+      const mdStr = editFrontMatter(original, {
+        title: post.title, date: post.date, tags: post.tags,
+        published: post.published, hideInList: post.hideInList,
+        feature: post.featureImage.name ? `/post-images/${post.fileName}.${extendName}` : post.featureImagePath,
+        isTop: post.isTop,
+      }, [], content)
+
       // If exist feature image
       if (post.featureImage.path) {
         const filePath = assertDestination(this.appDir, `${this.postImageDir}/${post.fileName}.${extendName}`)
@@ -218,7 +183,6 @@ ${content}`
       }
 
       // Write file must use fse, beause fs.writeFile need callback
-      const target = assertDestination(this.appDir, path.join(this.postDir, `${post.fileName}.md`))
       const temporary = path.join(this.postDir, `.${post.fileName}.${process.pid}.${Date.now()}.tmp`)
       try {
         await fse.writeFile(temporary, mdStr, { flag: 'wx' })
@@ -226,8 +190,8 @@ ${content}`
       } finally { await fse.remove(temporary) }
 
       // Clean the old file
-      if (post.deleteFileName && post.deleteFileName !== post.fileName) {
-        fse.removeSync(`${this.postDir}/${post.deleteFileName}.md`)
+      if (rename) {
+        fs.unlinkSync(sourceFile)
       }
     } catch (e) {
       console.error('ERROR: ', e)

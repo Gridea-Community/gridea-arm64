@@ -5,6 +5,7 @@
     <sound-setting></sound-setting>
     <source-folder-setting></source-folder-setting>
     <version></version>
+    <export-setting />
   </div>
 </template>
 
@@ -19,6 +20,7 @@ import SourceFolderSetting from './includes/SourceFolderSetting.vue'
 
 import SoundSetting from './includes/SoundSetting.vue'
 
+import ExportSetting from './includes/ExportSetting.vue'
 import Version from './includes/Version.vue'
 export default defineComponent({
   name: 'System',
@@ -28,6 +30,7 @@ export default defineComponent({
     SoundSetting,
     SourceFolderSetting,
     Version,
+    ExportSetting,
   },
   data() {
     return {}
