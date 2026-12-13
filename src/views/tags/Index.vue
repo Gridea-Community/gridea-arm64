@@ -90,9 +90,12 @@ export default defineComponent({
       index: -1,
     }
     const slugChanged = false
-    return { visible, isUpdate, form, slugChanged }
+    return { visible, isUpdate, form, slugChanged, editBase: '' }
   },
   computed: {
+    listBase(): string {
+      return JSON.stringify([this.site.appDir, this.site.tags])
+    },
     site(): Site {
       return this.$site
     },
@@ -119,6 +122,7 @@ export default defineComponent({
       this.form.name = null
       this.form.index = -1
       this.form.slug = ''
+      this.editBase = this.listBase
       this.visible = true
       this.isUpdate = false
       if (this.site.themeConfig.tagUrlFormat === UrlFormats.ShortId) {
@@ -139,6 +143,7 @@ export default defineComponent({
     },
     updateTag(tag: any, index: number): any {
       console.log(tag)
+      this.editBase = this.listBase
       this.visible = true
       this.isUpdate = true
       this.form.name = tag.name
@@ -172,8 +177,13 @@ export default defineComponent({
         return
       }
 
-      ipcRenderer.send('tag-save', { ...this.form, used: false })
-      ipcRenderer.once('tag-saved', (event: IpcRendererEvent, result: any) => {
+      ipcRenderer.send('tag-save', { ...this.form, used: false }, this.editBase)
+      ipcRenderer.once('tag-saved', (event: IpcRendererEvent, result: any, error?: string) => {
+        if (error === 'conflict') {
+          this.$message.error(String(this.$t('remoteEditConflict')))
+          this.$bus.$emit('site-reload')
+          return
+        }
         this.$bus.$emit('site-reload')
         this.$message.success('标签已保存')
         this.visible = false
@@ -182,6 +192,7 @@ export default defineComponent({
       })
     },
     async handleDelete(tagValue: string): Promise<any> {
+      const base = this.listBase
       this.$confirm({
         title: `${this.$t('warning')}`,
         content: `${this.$t('deleteWarning')}`,
@@ -189,10 +200,15 @@ export default defineComponent({
         okType: 'danger',
         cancelText: 'No',
         onOk: () => {
-          ipcRenderer.send('tag-delete', tagValue)
+          ipcRenderer.send('tag-delete', tagValue, base)
           ipcRenderer.once(
             'tag-deleted',
-            (event: IpcRendererEvent, result: any) => {
+            (event: IpcRendererEvent, result: any, error?: string) => {
+              if (error === 'conflict') {
+                this.$message.error(String(this.$t('remoteEditConflict')))
+                this.$bus.$emit('site-reload')
+                return
+              }
               this.$bus.$emit('site-reload')
               this.$message.success('标签已删除')
               this.visible = false

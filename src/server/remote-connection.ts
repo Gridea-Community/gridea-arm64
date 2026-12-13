@@ -7,7 +7,7 @@ import type RemotePreference from './remote-preference'
 import type { SavedConnection } from './remote-preference'
 import { atomicWrite } from '../helpers/atomic-file'
 import { publishSite } from './publish-site'
-import { RemoteError, deleteRemotePost, saveRemoteMenu, saveRemotePost, saveRemoteTag, saveRemoteTheme, selectRemoteTheme, snapshot } from './remote-content'
+import { RemoteError, deleteRemotePost, saveRemoteMenu, saveRemotePost, saveRemoteTag, saveRemoteTheme, selectRemoteTheme, notifyDesktop, snapshot } from './remote-content'
 import { siteOperation } from '../helpers/site-operation'
 
 type Configuration = { url: string, secret: string, site: string }
@@ -284,12 +284,13 @@ export default class RemoteConnection {
   }
 
   disable(forget = false) {
+    // A failed keychain read/write must leave the current connection usable.
+    if (forget) this.preference?.clear(this.site.appDir)
     this.stopConnection()
     if (forget) {
       this.remembered = undefined
       this.deviceNames = {}
       this.switchAllowed = false
-      this.preference?.clear(this.site.appDir)
     } else if (this.remembered) {
       this.saveConnection(this.remembered, false)
     }
@@ -515,10 +516,14 @@ export default class RemoteConnection {
       } else if (this.jobId) result = { error: 'busy' }
       else result = await siteOperation(async () => {
         if (!active()) throw new RemoteError('mac_offline')
-        await this.site.loadSite(false)
+        const loaded = await this.site.loadSite(false)
         if (!active()) throw new RemoteError('mac_offline')
         switch (command.action) {
-          case 'snapshot': return { snapshot: snapshot(this.site) }
+          case 'snapshot': {
+            const data = snapshot(this.site)
+            notifyDesktop(this.site, loaded)
+            return { snapshot: data }
+          }
           case 'savePost': return { post: await saveRemotePost(this.site, command, false) }
           case 'deletePost': await deleteRemotePost(this.site, command); return {}
           case 'saveMenu': await saveRemoteMenu(this.site, command); return {}
@@ -606,7 +611,7 @@ export default class RemoteConnection {
     void siteOperation(async () => {
       try {
         if (!active()) throw new RemoteError('mac_offline')
-        await this.site.loadSite(false)
+        const loaded = await this.site.loadSite(false)
         if (!active()) throw new RemoteError('mac_offline')
         if (!this.site.db.setting.domain || !this.site.db.themeConfig.themeName) {
           throw new RemoteError('deployment_unconfigured')
@@ -617,8 +622,10 @@ export default class RemoteConnection {
           job.saved = { revision: result.revision }
         }
         const published = await publishSite(this.site, stage => update(stage))
-        if (published.success) update('success')
-        else {
+        if (published.success) {
+          if (command.mode === 'site') notifyDesktop(this.site, loaded)
+          update('success')
+        } else {
           console.error('Remote publish failed:', published.message)
           update('failed', job.stage === 'generating' ? 'generation_failed' : 'deployment_failed')
         }

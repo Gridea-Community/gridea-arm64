@@ -315,6 +315,12 @@ export default defineComponent({
     },
   },
   watch: {
+    'site.posts'(posts: IPost[]) {
+      // Keep only unchanged selections when the remote list replaces object identities.
+      const selected = new Map(this.selectedPost.map((post: IPost) => [post.fileName, post.revision]))
+      this.selectedPost = posts.filter(post => selected.has(post.fileName) && selected.get(post.fileName) === post.revision)
+      this.currentPage = Math.min(this.currentPage, Math.max(1, Math.ceil(this.postList.length / this.pageSize)))
+    },
     keyword: [{ handler: 'handleKeywordChange' }],
   },
   mounted(): any {

@@ -298,7 +298,7 @@ export default defineComponent({
     const lCol = { span: 5 }
     const wCol = { span: 12 }
     const urlFormats = UrlFormats
-    return { formLayout, form, lCol, wCol, urlFormats, baseRevision: '' }
+    return { formLayout, form, lCol, wCol, urlFormats, baseRevision: '', savedForm: '' }
   },
   computed: {
     site(): Site {
@@ -337,25 +337,19 @@ export default defineComponent({
       return ''
     },
   },
-  mounted(): any {
-    this.baseRevision = this.site.themeRevision
-    const config = this.site.themeConfig
-
-    this.form.themeName = config.themeName
-    this.form.postPageSize = config.postPageSize
-    this.form.archivesPageSize = config.archivesPageSize
-    this.form.siteName = config.siteName
-    this.form.siteDescription = config.siteDescription
-    this.form.footerInfo = config.footerInfo
-    this.form.showFeatureImage = config.showFeatureImage
-    this.form.postUrlFormat = config.postUrlFormat
-    this.form.tagUrlFormat = config.tagUrlFormat
-    this.form.dateFormat = config.dateFormat
-    this.form.feedFullText = config.feedFullText
-    this.form.feedCount = config.feedCount
-    this.form.archivesPath = config.archivesPath
-    this.form.postPath = config.postPath
-    this.form.tagPath = config.tagPath
+  watch: {
+    'site.themeRevision': {
+      immediate: true,
+      handler() {
+        if (this.savedForm && JSON.stringify(this.form) !== this.savedForm) return
+        this.baseRevision = this.site.themeRevision
+        const config = this.site.themeConfig
+        for (const key of Object.keys(this.form) as (keyof typeof this.form)[]) {
+          Object.assign(this.form, { [key]: config[key] })
+        }
+        this.savedForm = JSON.stringify(this.form)
+      },
+    },
   },
 })
 </script>

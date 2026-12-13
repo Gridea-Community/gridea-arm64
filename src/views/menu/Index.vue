@@ -156,9 +156,12 @@ export default defineComponent({
     const draggleList = [] as any
     const visible = false
     const menuTypes = MenuTypes
-    return { form, menuList, draggleList, visible, menuTypes }
+    return { form, menuList, draggleList, visible, menuTypes, editBase: '' }
   },
   computed: {
+    listBase(): string {
+      return JSON.stringify([this.site.appDir, this.site.menus])
+    },
     site(): any {
       return this.$site
     },
@@ -196,6 +199,7 @@ export default defineComponent({
       this.form.index = null
       this.form.openType = MenuTypes.Internal
       this.form.link = ''
+      this.editBase = this.listBase
       this.visible = true
 
       ga.event('Menu', 'Menu - new', { evLabel: this.site.setting.domain })
@@ -204,6 +208,7 @@ export default defineComponent({
       this.visible = false
     },
     editMenu(menu: IMenu, index: number): any {
+      this.editBase = this.listBase
       this.visible = true
       this.form.index = index
       this.form.name = menu.name
@@ -211,13 +216,14 @@ export default defineComponent({
       this.form.link = menu.link
     },
     saveMenu(): any {
-      ipcRenderer.send('menu-save', { ...this.form })
-      ipcRenderer.once('menu-saved', (event: IpcRendererEvent, result: any) => {
-        if (typeof this.form.index !== 'number') {
-          this.menuList.push({ ...this.form })
-        } else {
-          this.menuList[this.form.index] = { ...this.form }
+      ipcRenderer.send('menu-save', { ...this.form }, this.editBase)
+      ipcRenderer.once('menu-saved', (event: IpcRendererEvent, result: any, error?: string) => {
+        if (error === 'conflict') {
+          this.$message.error(String(this.$t('remoteEditConflict')))
+          this.$bus.$emit('site-reload')
+          return
         }
+        if (result) this.menuList = result
         this.$bus.$emit('site-reload')
         this.$message.success(String(this.$t('menuSuccess')))
         this.visible = false
@@ -226,6 +232,7 @@ export default defineComponent({
       })
     },
     async deleteMenu(menuValue: string): Promise<any> {
+      const base = this.listBase
       this.$confirm({
         title: `${this.$t('warning')}`,
         content: `${this.$t('deleteWarning')}`,
@@ -233,15 +240,15 @@ export default defineComponent({
         okType: 'danger',
         cancelText: 'No',
         onOk: () => {
-          ipcRenderer.send('menu-delete', menuValue)
+          ipcRenderer.send('menu-delete', menuValue, base)
           ipcRenderer.once(
             'menu-deleted',
-            (event: IpcRendererEvent, result: any) => {
-              const foundIndex = this.menuList.findIndex(
-                (item: IMenu) => item.name === menuValue,
-              )
-              this.menuList.splice(foundIndex, 1)
-
+            (event: IpcRendererEvent, result: any, error?: string) => {
+              if (error === 'conflict') {
+                this.$message.error(String(this.$t('remoteEditConflict')))
+                this.$bus.$emit('site-reload')
+                return
+              }
               this.$bus.$emit('site-reload')
               this.$message.success(String(this.$t('menuDelete')))
               this.visible = false
@@ -251,10 +258,15 @@ export default defineComponent({
       })
     },
     async handleMenuSort(): Promise<any> {
-      ipcRenderer.send('menu-sort', this.menuList)
+      ipcRenderer.send('menu-sort', this.menuList, this.listBase)
       ipcRenderer.once(
         'menu-sorted',
-        (event: IpcRendererEvent, result: any) => {
+        (event: IpcRendererEvent, result: any, error?: string) => {
+          if (error === 'conflict') {
+            this.$message.error(String(this.$t('remoteEditConflict')))
+            this.$bus.$emit('site-reload')
+            return
+          }
           this.$bus.$emit('site-reload')
           this.$message.success(String(this.$t('menuSuccess')))
           ga.event('Menu', 'Menu - sort', { evLabel: '' })
@@ -262,8 +274,11 @@ export default defineComponent({
       )
     },
   },
-  mounted(): any {
-    this.menuList = [...this.site.menus]
+  watch: {
+    'site.menus': {
+      immediate: true,
+      handler(menus: IMenu[]) { this.menuList = [...menus] },
+    },
   },
 })
 </script>

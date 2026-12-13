@@ -4,6 +4,8 @@
       <a-form-item label="启用 Gridea Remote" :label-col="{ span: 6 }" :wrapper-col="{ span: 12 }" :colon="false">
         <a-switch :checked="enabled" :loading="busy" aria-label="启用 Gridea Remote" @change="toggle" />
         <span v-if="!enabled && hasSecret === false" class="remote-unconfigured muted" role="status">未配置</span>
+        <a-button v-if="hasSecret" class="revoke-button forget-local" danger :disabled="busy"
+          @click="forgetFolder = $site.appDir">删除本机中继密钥</a-button>
       </a-form-item>
     </a-form>
 
@@ -152,6 +154,12 @@
         </div>
       </section>
     </div>
+    <a-modal :open="Boolean(forgetFolder)" title="删除本机中继密钥？" ok-text="删除密钥" cancel-text="取消"
+      ok-type="danger" :confirm-loading="busy" :closable="!busy" :mask-closable="!busy"
+      @ok="forgetLocal" @cancel="!busy && (forgetFolder = '')">
+      <p class="remote-dialog-copy">将关闭当前站点的 Remote，删除这台 Mac 上该站点的中继密钥、地址、设备别名和站点切换设置。再次使用需要重新配置。</p>
+      <p class="remote-dialog-copy">其他站点不受影响。中继上的浏览器授权仍然保留，如需移除，请先撤销授权。</p>
+    </a-modal>
     <a-modal :open="showRevokeAll" title="撤销全部授权" ok-text="撤销全部" cancel-text="取消"
       ok-type="danger" :confirm-loading="busy" :closable="!busy" :mask-closable="!busy"
       :ok-button-props="{ disabled: !canRevokeAll }"
@@ -184,6 +192,7 @@ const switchSiteId = ref<string>()
 const relaySource = ref<string>()
 const relaySources = ref<{ value: string, label: string }[]>([])
 const hasSecret = ref<boolean>()
+const forgetFolder = ref('')
 const connected = ref(false)
 const connecting = ref(false)
 const connectionError = ref('')
@@ -194,7 +203,8 @@ const rememberedUrl = ref('')
 const setupStep = ref<0 | 1 | 2>(0)
 const setupPending = ref(false)
 const copied = ref(false)
-const invitation = ref<{ code: string, link: string, expiresAt: number }>()
+const invitation = ref<{ code: string, link: string, expiresAt: number, previous: Set<string> }>()
+let expiryTimer: ReturnType<typeof setTimeout> | undefined
 const linkCopied = ref(false)
 const error = ref('')
 type Device = { id: string, name: string, browser?: string, pairedAt?: string }
@@ -248,7 +258,7 @@ function apply(status: { enabled: boolean, hasSecret?: boolean, connected: boole
     switchSiteId.value = undefined
     nextSiteManagementRefresh = 0
     stateRevision++
-    invitation.value = undefined
+    hideInvitation()
     showRevokeAll.value = false
     renameTarget.value = undefined
     devices.value = []
@@ -272,7 +282,7 @@ async function refresh() {
     const status = await request('status', 'relay-version')
     if (!polling || busy.value || revision !== stateRevision) return
     apply(status)
-    if (invitation.value && invitation.value.expiresAt <= Date.now()) invitation.value = undefined
+    if (invitation.value && invitation.value.expiresAt <= Date.now()) hideInvitation()
     if (connected.value && !deviceRequestPending && Date.now() >= nextDeviceRefresh) void refreshDevices()
     if (Date.now() >= nextSiteManagementRefresh) {
       const connectionRevision = stateRevision
@@ -316,10 +326,15 @@ async function refreshDevices() {
     const { devices: list } = await request('devices')
     if (revision !== stateRevision) return
     if (!Array.isArray(list)) throw new Error('Invalid device list')
+    const current = invitation.value
+    if (current && list.some((device: Device) => !current.previous.has(device.id) &&
+      (!device.pairedAt || Date.parse(device.pairedAt) >= current.expiresAt - 300_000))) {
+      hideInvitation()
+    }
     devices.value = list
     deviceListReady.value = true
     deviceListError.value = false
-    nextDeviceRefresh = Date.now() + 8_000
+    nextDeviceRefresh = Date.now() + (invitation.value ? 2_000 : 8_000)
   } catch {
     if (revision !== stateRevision) return
     deviceListError.value = true
@@ -371,17 +386,45 @@ async function verify() {
   })
 }
 
+function forgetLocal() {
+  if (!forgetFolder.value) return
+  return run(async () => {
+    const folder = forgetFolder.value
+    forgetFolder.value = ''
+    apply(await request('forget-local', folder))
+    setupStep.value = 0
+    copied.value = false
+    url.value = ''
+    hideInvitation()
+    nextSiteManagementRefresh = 0
+  })
+}
+
+function hideInvitation() {
+  clearTimeout(expiryTimer)
+  invitation.value = undefined
+  linkCopied.value = false
+}
+
 function pair() {
   return run(async () => {
-    invitation.value = await request('pair')
-    linkCopied.value = false
+    // The relay permits one live invitation. Snapshot IDs before issuing it
+    // so even a very fast scan is detected on the first device refresh.
+    const { devices: existing } = await request('devices')
+    const previous = new Set<string>(existing.map((device: Device) => device.id))
+    hideInvitation()
+    const invite = await request('pair')
+    if (!polling || invite.expiresAt <= Date.now()) return
+    invitation.value = { ...invite, previous }
+    expiryTimer = setTimeout(hideInvitation, invite.expiresAt - Date.now())
+    nextDeviceRefresh = 0
   })
 }
 
 function copyPairingLink() {
   return run(async () => {
     if (!invitation.value || invitation.value.expiresAt <= Date.now()) {
-      invitation.value = undefined
+      hideInvitation()
       throw new Error('邀请已过期，请重新配对浏览器')
     }
     await navigator.clipboard.writeText(invitation.value.link)
@@ -404,7 +447,7 @@ function revokeAll() {
     nextDeviceRefresh = 0
     await request('revoke-all')
     devices.value = []
-    invitation.value = undefined
+    hideInvitation()
   })
 }
 
@@ -434,6 +477,8 @@ function startRefresh() {
 
 function stopRefresh() {
   polling = false
+  hideInvitation()
+  forgetFolder.value = ''
   stateRevision++
   clearTimeout(timer)
 }
@@ -446,6 +491,7 @@ onUnmounted(stopRefresh)
 
 <style lang="less" scoped>
 .remote-setting { padding-bottom: 48px; color: var(--gridea-text, inherit); }
+.forget-local { margin-inline-start: 16px; }
 .remote-unconfigured { margin-inline-start: 10px; }
 .reuse-relay { margin-bottom: 20px; }
 .reuse-relay .ant-select { min-width: 215px; }

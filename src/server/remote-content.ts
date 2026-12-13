@@ -87,6 +87,10 @@ export function themeRevision(site: App) {
   return revision([site.db.themeConfig, site.db.themeCustomConfig, site.db.currentThemeConfig])
 }
 
+export function notifyDesktop(site: App, updated: Awaited<ReturnType<App['loadSite']>>) {
+  if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
+}
+
 export function snapshot(site: App) {
   return {
     at: new Date().toISOString(),
@@ -148,8 +152,7 @@ export async function saveRemotePost(site: App, input: any, publish: boolean) {
     deleteFileName: previous?.fileName,
   }
   if (!await posts.savePostToFile(post)) throw new RemoteError('save_failed')
-  const updated = await site.loadSite(false)
-  if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
+  notifyDesktop(site, await site.loadSite(false))
   const saved = site.db.posts.find(item => item.fileName === post.fileName)
   if (!saved?.revision) throw new RemoteError('save_failed')
   return { ...article(site, saved), revision: saved.revision }
@@ -167,8 +170,7 @@ export async function deleteRemotePost(site: App, input: any) {
     throw new RemoteError('conflict')
   }
   if (!await posts.deletePost(post)) throw new RemoteError('deletion_failed')
-  const updated = await site.loadSite(false)
-  if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
+  notifyDesktop(site, await site.loadSite(false))
 }
 
 export async function saveRemoteMenu(site: App, command: any) {
@@ -206,8 +208,7 @@ export async function saveRemoteMenu(site: App, command: any) {
     default: throw new RemoteError('invalid_menu')
   }
   await new Menus(site).saveMenus(menus)
-  const updated = await site.loadSite(false)
-  if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
+  notifyDesktop(site, await site.loadSite(false))
 }
 
 export async function saveRemoteTag(site: App, command: any) {
@@ -263,16 +264,14 @@ export async function saveRemoteTag(site: App, command: any) {
     }
     throw error
   }
-  const updated = await site.loadSite(false)
-  if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
+  notifyDesktop(site, await site.loadSite(false))
 }
 
 export async function selectRemoteTheme(site: App, input: any) {
   if (themeRevision(site) !== input?.revision) throw new RemoteError('conflict')
   if (!site.db.themes?.some(item => item.folder === input.name)) throw new RemoteError('invalid_theme')
   await new Theme(site).saveThemeConfig({ ...site.db.themeConfig, themeName: input.name })
-  const updated = await site.loadSite(false)
-  if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
+  notifyDesktop(site, await site.loadSite(false))
 }
 
 function validateThemeValue(field: Field, value: unknown, basic: boolean) {
@@ -300,7 +299,6 @@ export async function saveRemoteTheme(site: App, input: any) {
   const theme = new Theme(site)
   if (input.group === 'basic') await theme.saveThemeConfig({ ...site.db.themeConfig, ...changes })
   else await theme.saveThemeCustomConfig({ ...site.db.themeCustomConfig, ...changes }, false)
-  const updated = await site.loadSite(false)
-  if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
+  notifyDesktop(site, await site.loadSite(false))
   return { ...themeFields(site), name: site.db.themeConfig.themeName, revision: themeRevision(site) }
 }

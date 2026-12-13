@@ -88,6 +88,12 @@ ipcMain.handle('app-remote-editor', async (_event, action, value, name) => {
       case 'site-management': return remote.siteManagement()
       case 'reuse-relay': return await onSite(() => remote.reuseRelay(value))
       case 'allow-site-switch': return await onSite(() => remote.allowSiteSwitch(value === 'true', name))
+      case 'forget-local': return await onSite(() => {
+        if (value !== folder) throw new Error('站点已切换，请重新操作。')
+        try { return remote.disable(true) } catch {
+          throw new Error('无法删除本机中继密钥，请检查钥匙串和配置文件权限。')
+        }
+      })
       case 'disable': return await onSite(() => remote.disable())
       case 'devices': return await remote.manage(action)
       case 'pair':

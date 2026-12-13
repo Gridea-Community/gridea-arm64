@@ -133,7 +133,7 @@
                       class="picture"
                       :src="
                         $localURL(
-                          `file://${site.appDir}/themes/${site.themeConfig.themeName}/assets${form[item.name]}`,
+                          `file://${site.appDir}/themes/${loadedTheme}/assets${form[item.name]}`,
                         )
                       "
                       height="150"
@@ -368,7 +368,7 @@
                                   class="picture"
                                   :src="
                                     $localURL(
-                                      `file://${site.appDir}/themes/${site.themeConfig.themeName}/assets${configItem[field.name]}`,
+                                      `file://${site.appDir}/themes/${loadedTheme}/assets${configItem[field.name]}`,
                                     )
                                   "
                                   height="150"
@@ -516,19 +516,16 @@ export default defineComponent({
     const configItemKeys = new WeakMap<object, number>()
     const nextConfigItemKey = 0
     const activeKey = 1
-    return { formLayout, form, configItemKeys, nextConfigItemKey, activeKey, baseRevision: '' }
+    return { formLayout, form, configItemKeys, nextConfigItemKey, activeKey, baseRevision: '', savedForm: '', currentThemeConfig: [] as any[], loadedTheme: '' }
   },
   computed: {
     site(): Site {
       return this.$site
     },
     groups(): any[] {
-      let list = this.site.currentThemeConfig.map((item: any) => item.group)
+      let list = this.currentThemeConfig.map((item: any) => item.group)
       list = [...new Set(list)]
       return list
-    },
-    currentThemeConfig(): any[] {
-      return this.site.currentThemeConfig || []
     },
     postsWithLink(): any[] {
       const list = this.site.posts
@@ -569,6 +566,10 @@ export default defineComponent({
       return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
     },
     loadCustomConfig(): any {
+      if (this.loadedTheme !== this.site.themeConfig.themeName) this.activeKey = 1
+      this.loadedTheme = this.site.themeConfig.themeName
+      this.currentThemeConfig = this.site.currentThemeConfig || []
+      this.form = {}
       this.baseRevision = this.site.themeRevision
       const keys = Object.keys(this.site.themeCustomConfig || {})
       keys.forEach((key: string) => {
@@ -579,12 +580,13 @@ export default defineComponent({
           this.form[item.name] = this.cloneConfigValue(item.value)
         }
       })
+      this.savedForm = JSON.stringify(this.form)
     },
     openPage(url: string): any {
       shell.openExternal(url)
     },
     saveThemeCustomConfig(): any {
-      console.log('this.form', this.form)
+      const submitted = JSON.stringify(this.form)
       ipcRenderer.send('theme-custom-config-save', this.form, this.baseRevision)
       ipcRenderer.once(
         'theme-custom-config-saved',
@@ -593,6 +595,7 @@ export default defineComponent({
             this.$message.error(String(this.$t(error === 'conflict' ? 'remoteEditConflict' : 'saveError')))
             return
           }
+          this.savedForm = submitted
           this.baseRevision = revision || ''
           this.$bus.$emit('site-reload')
           this.$message.success(String(this.$t('saved')))
@@ -702,11 +705,14 @@ export default defineComponent({
       formItem.splice(index + 1, 0, newValue)
     },
   },
-  mounted(): any {
-    this.loadCustomConfig()
-  },
-  activated(): any {
-    this.loadCustomConfig()
+  watch: {
+    'site.themeRevision': {
+      immediate: true,
+      handler() {
+        // A dirty draft must keep its original schema and conflict revision.
+        if (!this.savedForm || JSON.stringify(this.form) === this.savedForm) this.loadCustomConfig()
+      },
+    },
   },
 })
 </script>

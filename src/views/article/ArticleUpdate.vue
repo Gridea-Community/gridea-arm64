@@ -795,8 +795,7 @@ export default defineComponent({
       }
       this.recoveryDraft = null
     },
-    buildCurrentForm(): any {
-      const { articleFileName } = this
+    buildCurrentForm(articleFileName: string): any {
       if (articleFileName) {
         this.fileNameChanged = true // 编辑文章标题时 URL 不跟随其变化
         const currentPost = this.site.posts.find(
@@ -805,10 +804,13 @@ export default defineComponent({
         this.originalFileName = articleFileName
 
         if (currentPost) {
+          this.featureType = 'DEFAULT'
+          this.form.featureImage = { path: '', name: '', type: '' }
+          this.form.featureImagePath = ''
           this.postRevision = currentPost.revision || null
           this.form.title = currentPost.data.title
           this.form.fileName = currentPost.fileName
-          this.form.tags = currentPost.data.tags || []
+          this.form.tags = [...(currentPost.data.tags || [])]
           this.form.date = dayjs(currentPost.data.date).isValid()
             ? dayjs(currentPost.data.date)
             : dayjs()
@@ -1183,7 +1185,7 @@ export default defineComponent({
     window.removeEventListener('pagehide', this.persistRecovery)
   },
   mounted(): any {
-    this.buildCurrentForm()
+    this.buildCurrentForm(this.articleFileName)
     ipcRenderer.removeAllListeners('click-menu-save')
     ipcRenderer.on('click-menu-save', (event: IpcRendererEvent, data: any) => {
       this.normalSavePost()
@@ -1202,6 +1204,15 @@ export default defineComponent({
     ) {
       this.recoveryDraft = recovered
     }
+    this.$watch('site.posts', (posts: IPost[]) => {
+      if (!this.originalFileName || this.saving || this.recoveryDraft || this.site.appDir !== this.recoverySite) return
+      const current = posts.find(post => post.fileName === this.originalFileName)
+      if (!current || current.revision === this.postRevision) return
+      // Keep a dirty editor on its original revision so saving still detects a conflict.
+      if (JSON.stringify(this.draftSnapshot) !== this.recoveryBaseline) return
+      this.buildCurrentForm(this.originalFileName)
+      this.recoveryBaseline = JSON.stringify(this.draftSnapshot)
+    })
     this.$watch('draftSnapshot', () => this.scheduleRecovery(), { deep: true })
     window.addEventListener('pagehide', this.persistRecovery)
   },
