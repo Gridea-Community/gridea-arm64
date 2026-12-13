@@ -28,7 +28,7 @@ const server = new Server({hostKeys:[hostKey]},client=>{
  })
  client.on('ready',()=>client.on('session',accept=>{
   const session=accept()
-  session.on('exec',(accept,_reject,info)=>{
+  session.on('exec',async (accept,_reject,info)=>{
    const stream=accept()
    try {
     assert.ok(info.command.startsWith('rm '))
@@ -40,6 +40,17 @@ const server = new Server({hostKeys:[hostKey]},client=>{
     assert.equal(args[0],'-rf');assert.equal(args[1],'--');assert.equal(args.length,3)
     assert.equal(fs.existsSync(path.join(root,'marker')),false)
     commands.push(args[2])
+    if (args[2] === '/site-switch-a' && fs.existsSync(path.join(root, 'site-switch-hold'))) {
+      fs.writeFileSync(path.join(root, 'site-switch-publishing'), '')
+      await new Promise(resolve => {
+        const poll = setInterval(() => {
+          if (!fs.existsSync(path.join(root, 'site-switch-hold'))) {
+            clearInterval(poll)
+            resolve()
+          }
+        }, 20)
+      })
+    }
     if(failCleanup){stream.stderr.write('simulated cleanup denied');stream.exit(1)}
     else{assert.notEqual(local(args[2]),remote);fs.rmSync(local(args[2]),{recursive:true,force:true});stream.exit(0)}
    }catch(error){stream.stderr.write(String(error));stream.exit(1)}
@@ -68,7 +79,7 @@ const server = new Server({hostKeys:[hostKey]},client=>{
   })
  }))
 })
-const watchdog=setTimeout(()=>{console.error('Local SFTP regression timed out');process.exit(1)},45000)
+const watchdog=setTimeout(()=>{console.error('Local SFTP regression timed out');process.exit(1)},process.env.GRIDEA_REMOTE_SITE_SWITCH === '1' ? 100000 : 45000)
 ;(async()=>{
  try{
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)})
@@ -101,6 +112,26 @@ const watchdog=setTimeout(()=>{console.error('Local SFTP regression timed out');
     article => local(mobilePath + '/post/' + article + '/index.html'),
     () => commands.filter(target => target === mobilePath).length,
   )
+  if (process.env.GRIDEA_REMOTE_SITE_SWITCH === '1') {
+    const { createRelay } = await import('../remote-relay/server.mjs')
+    const { spawn } = require('node:child_process')
+    const { once } = require('node:events')
+    const secret = crypto.randomBytes(32).toString('base64url')
+    const relay = createRelay(secret)
+    try {
+      await new Promise(resolve => relay.listen(0, '127.0.0.1', resolve))
+      const child = spawn(require('electron'), [path.join(__dirname, 'fixtures/remote-site-switch.cjs')], {
+        stdio: 'inherit',
+        env: { ...process.env, GRIDEA_SWITCH_FIXTURE: JSON.stringify({
+          root, relay: 'http://127.0.0.1:' + relay.address().port, secret, sftpPort: server.address().port,
+        }) },
+      })
+      assert.equal((await once(child, 'exit'))[0], 0, 'Site switching fixture failed')
+    } finally {
+      fs.rmSync(path.join(root, 'site-switch-hold'), { force: true })
+      await new Promise(resolve => { relay.close(resolve); relay.closeAllConnections() })
+    }
+  }
 
  }finally{
   for(const c of clients)c.end()

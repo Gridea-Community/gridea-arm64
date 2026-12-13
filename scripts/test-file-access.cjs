@@ -59,8 +59,8 @@ async function main() {
     const appConfig = path.join(home, '.gridea/config.json')
     const previous = fs.realpathSync(site)
     atomicWrite(appConfig, JSON.stringify({ sourceFolder: previous }))
-    let remoteDisconnections = 0
-    const instance = { remote: { disable() { remoteDisconnections++ } }, appDir: previous, app: { getPath: () => home }, initEvents() {}, updateStaticServer() {}, checkDir() { this.appDir = JSON.parse(fs.readFileSync(appConfig)).sourceFolder } }
+    let remoteSwitches = 0
+    const instance = { remote: { switchSite() { remoteSwitches++ } }, appDir: previous, app: { getPath: () => home }, initEvents() {}, updateStaticServer() {}, checkDir() { this.appDir = JSON.parse(fs.readFileSync(appConfig)).sourceFolder } }
     const changeFolder = folder => App.prototype.saveSourceFolderSetting.call(instance, folder)
     // A granted non-site folder containing unrelated files is not initialized.
     assert.equal(await changeFolder(other), false)
@@ -72,13 +72,14 @@ async function main() {
     assert.equal(JSON.parse(fs.readFileSync(appConfig)).sourceFolder, previous)
     const empty = path.join(root, '中文 "site"'); fs.mkdirSync(empty); policy.grantFolder(empty)
     assert.equal(await changeFolder(empty), true)
-    assert.equal(remoteDisconnections, 1)
+    assert.equal(remoteSwitches, 1)
     assert.equal(JSON.parse(fs.readFileSync(appConfig)).sourceFolder, fs.realpathSync(empty))
     const beforeFailure = instance.appDir
     instance.checkDir = () => false
     const next = path.join(root, 'next'); fs.mkdirSync(next); policy.grantFolder(next)
     assert.equal(await changeFolder(next), false)
     assert.equal(instance.appDir, beforeFailure)
+    assert.equal(remoteSwitches, 1)
     assert.equal(JSON.parse(fs.readFileSync(appConfig)).sourceFolder, beforeFailure)
     console.log('PASS: selected-image/folder permissions, symlink writes, atomic failure retention, corrupt config preservation')
   } finally { fs.rmSync(root, { recursive: true, force: true }) }

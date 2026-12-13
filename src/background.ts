@@ -20,6 +20,7 @@ import initServer from './server'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { registerMediaProtocol, grantImage } from './helpers/media-protocol'
+import { siteOperation } from './helpers/site-operation'
 
 ipcMain.on('app-preview-sound', (_event, value) => setPreviewSound(value))
 ipcMain.on('app-appearance', (_event, mode) => {
@@ -47,21 +48,33 @@ ipcMain.handle('app-select-folder', async () => {
   return result
 })
 ipcMain.handle('app-open-external', (_event, url) => shell.openExternal(url))
-ipcMain.handle('app-remote-editor', async (_event, action, value) => {
-  const remote = currentApp?.remote
-  if (!remote) return { error: '请先打开站点' }
+ipcMain.handle('app-remote-editor', async (_event, action, value, name) => {
+  const site = currentApp
+  if (!site) return { error: '请先打开站点' }
+  const { remote } = site
+  const folder = site.appDir
+  const onSite = <T>(fn: () => T) => siteOperation(() => {
+    if (currentApp !== site || site.appDir !== folder) throw new Error('站点已切换，请重新操作。')
+    return fn()
+  })
   try {
     switch (action) {
-      case 'status': return remote.status()
-      case 'prepare-setup': return remote.prepareSetup()
+      case 'status': return remote.status(value === 'relay-version')
+      case 'reconnect': return remote.retryNow()
+      case 'prepare-setup': return await onSite(() => remote.prepareSetup())
       case 'copy-relay-code':
         clipboard.writeText(remote.setupCode())
         return {}
-      case 'verify-enable': return await remote.verifyAndEnable(value)
-      case 'disable': return remote.disable()
+      case 'verify-enable': return await onSite(() => remote.verifyAndEnable(value))
+      case 'site-management': return remote.siteManagement()
+      case 'reuse-relay': return await onSite(() => remote.reuseRelay(value))
+      case 'allow-site-switch': return await onSite(() => remote.allowSiteSwitch(value === 'true', name))
+      case 'disable': return await onSite(() => remote.disable())
+      case 'devices': return await remote.manage(action)
       case 'pair':
-      case 'devices':
-      case 'revoke': return await remote.manage(action, value)
+      case 'revoke':
+      case 'revoke-all':
+      case 'rename-device': return await onSite(() => remote.manage(action, value, name))
       default: return { error: '无效操作' }
     }
   } catch (error) {
@@ -237,9 +250,11 @@ function createWindow() {
 
   win.on('closed', () => {
     if (win === createdWindow) {
-      currentApp?.remote.suspend(true)
-      currentApp = null
       win = null
+      // A disconnected relay may still be retrying. Keep its site and queue alive on macOS.
+      if (!quitting && process.platform === 'darwin' && currentApp?.remote.status().enabled) return
+      if (!quitting) currentApp?.remote.suspend(true)
+      currentApp = null
     }
   })
 
@@ -247,6 +262,13 @@ function createWindow() {
 
   const s = initServer()
   httpServer = s
+
+  if (currentApp) {
+    // The new renderer reloads the active site, including changes made while closed.
+    currentApp.mainWindow = createdWindow
+    currentApp.previewServer = s.app
+    return
+  }
 
   const setting = {
     mainWindow: win,

@@ -29,7 +29,10 @@
                 ></i>
                 <span class="nav-text">{{ sidebarLabel(menu.text) }}</span>
               </div>
-              <span class="number">{{ menu.count }}</span>
+              <a-tooltip v-if="menu.router === '/setting' && remoteStatus" :title="$t(remoteStatus.label)">
+                <span class="remote-status" :data-state="remoteStatus.state" role="img" :aria-label="$t(remoteStatus.label)"></span>
+              </a-tooltip>
+              <span v-else class="number">{{ menu.count }}</span>
             </div>
           </a-menu-item>
         </a-menu>
@@ -149,7 +152,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, markRaw, type PropType } from 'vue'
+import { defineComponent, markRaw, onMounted, onUnmounted, shallowRef, type PropType } from 'vue'
 
 import shell from '@/helpers/renderer-link'
 
@@ -165,10 +168,48 @@ import ISnackbar from '../interfaces/snackbar'
 import { Site } from '../store/modules/site'
 
 import ga from '../helpers/analytics'
+
+const remoteStatuses = {
+  connected: { state: 'connected', label: 'remoteStatusConnected' },
+  disconnected: { state: 'disconnected', label: 'remoteStatusDisconnected' },
+  disabled: { state: 'disabled', label: 'remoteStatusDisabled' },
+} as const
+
 export default defineComponent({
   name: 'App',
   components: {
     AppSystem,
+  },
+  setup() {
+    const remoteStatus = shallowRef<(typeof remoteStatuses)[keyof typeof remoteStatuses]>()
+    let active = false
+    let timer: number | undefined
+
+    async function refreshRemoteStatus() {
+      try {
+        const status = await bridge.invoke('app-remote-editor', 'status')
+        if (active && typeof status?.enabled === 'boolean' && typeof status.connected === 'boolean') {
+          remoteStatus.value = status.enabled
+            ? remoteStatuses[status.connected ? 'connected' : 'disconnected']
+            : remoteStatuses.disabled
+        }
+      } catch {
+        // Retry while the main process opens or switches the site.
+      } finally {
+        if (active) timer = window.setTimeout(refreshRemoteStatus, 1_500)
+      }
+    }
+
+    onMounted(() => {
+      active = true
+      void refreshRemoteStatus()
+    })
+    onUnmounted(() => {
+      active = false
+      window.clearTimeout(timer)
+    })
+
+    return { remoteStatus }
   },
   data() {
     const ipcRenderer = bridge
@@ -620,6 +661,25 @@ export default defineComponent({
   &:lang(zh) {
     letter-spacing: 0.25em;
   }
+}
+
+.remote-status {
+  align-self: center;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #82848b;
+
+  &[data-state='connected'] { background-color: #258453; }
+  &[data-state='disconnected'] { background-color: #c6353c; }
+}
+
+[data-theme='dark'] .remote-status {
+  background-color: #a5a6ad;
+
+  &[data-state='connected'] { background-color: #76d3a0; }
+  &[data-state='disconnected'] { background-color: #fa7f83; }
 }
 
 .menu-item {

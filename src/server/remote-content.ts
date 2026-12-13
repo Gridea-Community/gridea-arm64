@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { hostname } from 'node:os'
 import moment from 'moment'
 import type App from './app'
@@ -6,6 +6,9 @@ import type { IPost, IPostDb } from './interfaces/post'
 import Posts, { assertPostName } from './posts'
 import Theme from './theme'
 import Menus from './menus'
+import Tags from './tags'
+import slug from '../helpers/slug'
+import { UrlFormats } from '../helpers/enums'
 
 export class RemoteError extends Error {}
 
@@ -93,6 +96,7 @@ export function snapshot(site: App) {
     themes: (site.db.themes || []).map(item => ({ name: item.folder, label: item.name || item.folder })),
     posts: site.db.posts.map(post => article(site, post)),
     tags: site.db.tags.map(tag => tag.name),
+    tagRevision: revision(site.db.tags),
     theme: { ...themeFields(site), name: site.db.themeConfig.themeName, revision: themeRevision(site) },
   }
 }
@@ -202,6 +206,63 @@ export async function saveRemoteMenu(site: App, command: any) {
     default: throw new RemoteError('invalid_menu')
   }
   await new Menus(site).saveMenus(menus)
+  const updated = await site.loadSite(false)
+  if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
+}
+
+export async function saveRemoteTag(site: App, command: any) {
+  const tags = [...site.db.tags]
+  if (revision(tags) !== command.revision) throw new RemoteError('conflict')
+  const { operation, input } = command
+  if (!['create', 'rename', 'delete'].includes(operation) || typeof input?.name !== 'string') {
+    throw new RemoteError('invalid_tag')
+  }
+  const index = operation === 'create' ? -1 : tags.findIndex(tag => tag.name === input.name)
+  if (operation !== 'create' && index < 0) throw new RemoteError('invalid_tag')
+
+  const requestedName = operation === 'create' ? input.name : input.newName
+  const name = typeof requestedName === 'string' ? requestedName.trim() : ''
+  if (operation !== 'delete') {
+    if (!name || name.length > 200 || /[\x00-\x1f\x7f\x85\u2028\u2029]/u.test(name)) {
+      throw new RemoteError('invalid_tag')
+    }
+    if (tags.some((tag, position) => position !== index && resembles(tag.name, name))) {
+      throw new RemoteError('tag_conflict')
+    }
+  }
+
+  if (operation === 'create') {
+    const tagSlug = site.db.themeConfig.tagUrlFormat === UrlFormats.ShortId ? randomUUID() : slug(name) || randomUUID()
+    if (tags.some(tag => tag.slug === tagSlug)) throw new RemoteError('tag_conflict')
+    tags.push({ name, slug: tagSlug, used: false })
+  } else if (operation === 'rename') {
+    if (input.name === name) return
+    tags[index] = { ...tags[index], name }
+  } else {
+    tags.splice(index, 1)
+  }
+
+  const tagStore = new Tags(site)
+  const undo: Array<() => void> = []
+  try {
+    if (operation !== 'create') {
+      const posts = new Posts(site)
+      for (const post of site.db.posts) {
+        const existingTags: string[] = post.data.tags || []
+        if (!Array.isArray(existingTags) || !existingTags.includes(input.name)) continue
+        const next = operation === 'delete'
+          ? existingTags.filter(tag => tag !== input.name)
+          : existingTags.map(tag => tag === input.name ? name : tag)
+        undo.push(posts.updatePostTags(post.fileName, next))
+      }
+    }
+    tagStore.saveTagList(tags)
+  } catch (error) {
+    for (const restore of undo.reverse()) {
+      try { restore() } catch (cause) { console.error('Could not restore article tags:', cause) }
+    }
+    throw error
+  }
   const updated = await site.loadSite(false)
   if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
 }

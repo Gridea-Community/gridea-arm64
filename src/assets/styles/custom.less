@@ -230,6 +230,15 @@
 }
 
 .ant-modal-close {
+  // Override the legacy 56px icon box so it follows the actual close button.
+  .ant-modal-close-x {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    line-height: 1;
+  }
+
   &:focus {
     outline: none;
   }

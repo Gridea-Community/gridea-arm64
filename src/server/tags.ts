@@ -64,6 +64,11 @@ export default class Tags extends Model {
     return tags
   }
 
+  saveTagList(tags: ITag[]) {
+    this.$posts.data.tags = tags
+    this.$posts.write()
+  }
+
   public async saveTag(tag: ITag) {
     const tags = await this.$posts.data.tags
     if (typeof tag.index === 'number' && tag.index >= 0) {

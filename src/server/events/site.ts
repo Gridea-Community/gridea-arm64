@@ -18,7 +18,7 @@ export default class SiteEvents {
 
     ipcMain.on('app-source-folder-setting', async (event: IpcMainEvent, params: string) => {
       const result = await appInstance.saveSourceFolderSetting(params)
-      event.sender.send('app-source-folder-set', result)
+      if (!event.sender.isDestroyed()) event.sender.send('app-source-folder-set', result)
     })
   }
 }

@@ -2,8 +2,9 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { pathToFileURL } = require('node:url')
 const { once } = require('node:events')
-const { randomBytes, randomUUID } = require('node:crypto')
+const { createHash, randomBytes, randomUUID } = require('node:crypto')
 const { execFileSync } = require('node:child_process')
 const https = require('node:https')
 const tls = require('node:tls')
@@ -12,6 +13,7 @@ const RemoteConnection = require('../../src/server/remote-connection.ts').defaul
 const Posts = require('../../src/server/posts.ts').default
 const Theme = require('../../src/server/theme.ts').default
 const Menus = require('../../src/server/menus.ts').default
+const Tags = require('../../src/server/tags.ts').default
 global.__non_webpack_require__ = require
 
 async function eventually(action) {
@@ -21,6 +23,13 @@ async function eventually(action) {
     await delay(40)
   }
   throw new Error('Remote operation timed out')
+}
+
+function stopRelay(server) {
+  return new Promise(resolve => {
+    server.close(resolve)
+    server.closeAllConnections()
+  })
 }
 
 async function verifyFirstSetup(root, site, preferences, setup, createRelay) {
@@ -37,9 +46,19 @@ async function verifyFirstSetup(root, site, preferences, setup, createRelay) {
   ], { stdio: 'pipe' })
   const certificate = fs.readFileSync(cert, 'utf8')
   const relay = createRelay(setup.setupCode())
-  const server = https.createServer({ key: fs.readFileSync(key), cert: certificate }, relay.listeners('request')[0])
+  const handle = relay.listeners('request')[0]
+  let checkStarted
+  const server = https.createServer({ key: fs.readFileSync(key), cert: certificate }, (request, response) => {
+    if (checkStarted && request.url === '/mac/check') {
+      checkStarted()
+      return
+    }
+    handle(request, response)
+  })
   const defaultCertificates = tls.getCACertificates('default')
   const wrongSecret = new RemoteConnection(site)
+  const otherSite = { ...site, appDir: path.join(root, 'reuse-relay-site') }
+  const reused = new RemoteConnection(otherSite, preferences)
   let reconnected
   try {
     server.listen(0, '127.0.0.1')
@@ -47,38 +66,77 @@ async function verifyFirstSetup(root, site, preferences, setup, createRelay) {
     const url = 'https://127.0.0.1:' + server.address().port
     await assert.rejects(setup.verifyAndEnable(url), /HTTPS/)
     assert.equal(setup.status().enabled, false)
-    assert.equal(preferences.load().enabled, false)
+    assert.equal(preferences.load(site.appDir).enabled, false)
     tls.setDefaultCACertificates([...defaultCertificates, certificate])
     wrongSecret.prepareSetup()
     await assert.rejects(wrongSecret.verifyAndEnable(url), /SECRET/)
     assert.equal(wrongSecret.status().enabled, false)
 
+    const started = new Promise(resolve => { checkStarted = resolve })
+    const cancelled = assert.rejects(setup.verifyAndEnable(url), /已取消/)
+    await started
+    setup.suspend(true)
+    await cancelled
+    assert.equal(preferences.load(site.appDir).enabled, false)
+    checkStarted = undefined
+    setup.suspend(false)
     assert.equal((await setup.verifyAndEnable(url)).enabled, true)
     await eventually(() => setup.status().connected)
-    assert.equal(preferences.load().url, url)
-    assert.equal(preferences.load().enabled, true)
+    assert.equal(preferences.load(site.appDir).url, url)
+    assert.equal(preferences.load(site.appDir).enabled, true)
     setup.suspend(true)
     reconnected = new RemoteConnection(site, preferences)
     reconnected.restore()
     await eventually(() => reconnected.status().connected)
     assert.equal(reconnected.status().url, url)
-    console.log('PASS first setup: HTTPS certificate and SECRET validation, enable only after checks and restore connection')
+    console.log('PASS first setup: HTTPS and SECRET validation, cancellation on sleep and saved connection restoration')
+
+    reconnected.disable()
+    assert.equal(reused.status().hasSecret, false)
+    const { sources } = reused.siteManagement()
+    const source = sources.find(item => item.label === path.basename(site.appDir))
+    assert.ok(source)
+    assert.equal(source.url, url)
+    const secret = preferences.load(site.appDir).secret
+    const otherId = createHash('sha256').update(secret + '\0' + otherSite.appDir).digest('hex')
+    const capabilities = await eventually(async () => {
+      const response = await fetch(url + '/mac/check', {
+        headers: { Authorization: secret, 'X-Gridea-Site': otherId, 'X-Gridea-Site-Switch': '1' },
+      })
+      if (response.ok) return response.json()
+    })
+    if (capabilities.siteSwitch === true) {
+      assert.equal((await reused.reuseRelay(source.id)).enabled, true)
+      await eventually(() => reused.status().connected)
+      assert.equal(preferences.load(otherSite.appDir).secret, secret)
+      assert.equal(reused.siteManagement().site, otherId)
+      assert.equal(reused.siteManagement().switchAllowed, false)
+      assert.equal(preferences.load(site.appDir).enabled, false)
+      console.log('PASS first setup on a second site reuses the same HTTPS relay and preserves independent preferences')
+    } else {
+      await assert.rejects(reused.reuseRelay(source.id), /请先更新中继镜像/)
+      assert.equal(reused.status().enabled, false)
+      assert.equal(preferences.load(otherSite.appDir), undefined)
+      console.log('PASS legacy relay preserves single-site setup and rejects reuse without changing preferences')
+    }
   } finally {
+    reused.disable(true)
     wrongSecret.disable(true)
     if (reconnected) reconnected.disable(true)
     setup.disable(true)
-    await new Promise(resolve => {
-      server.close(resolve)
-      server.closeAllConnections()
-    })
+    await stopRelay(server)
     tls.setDefaultCACertificates(defaultCertificates)
   }
 }
 
 module.exports = async function remoteEditor(root, deploySetting, remoteFile, countDeployments) {
-  const { createRelay } = await import('../../remote-relay/server.mjs')
+  const relayModule = process.env.GRIDEA_TEST_RELAY_DIR
+    ? pathToFileURL(path.resolve(process.env.GRIDEA_TEST_RELAY_DIR, 'server.mjs')).href
+    : '../../remote-relay/server.mjs'
+  const { createRelay } = await import(relayModule)
   const secret = randomBytes(32).toString('base64url')
-  const relay = createRelay(secret)
+  const dataDir = path.join(root, 'relay-data')
+  let relay = createRelay(secret, { dataDir })
   const appDir = path.join(root, 'mobile-site')
   const profile = path.join(root, 'mobile-profile')
   fs.cpSync(path.join(__dirname, '../../public/default-files'), appDir, { recursive: true })
@@ -97,7 +155,7 @@ module.exports = async function remoteEditor(root, deploySetting, remoteFile, co
     async loadSite() {
       const theme = new Theme(this)
       this.db = {
-        tags: [{ name: '中文, Tags', slug: 'topics', used: true }],
+        tags: await new Tags(this).list(),
         menus: new Menus(this).list(),
         themes: await theme.getThemeList(),
         posts: await new Posts(this).list(),
@@ -109,19 +167,21 @@ module.exports = async function remoteEditor(root, deploySetting, remoteFile, co
       }
     },
   }
-  let savedPreference
+  new Tags(site).saveTagList([{ name: '中文, Tags', slug: 'topics', used: false }])
+  const savedPreferences = new Map()
   const preferences = {
-    save(value) { savedPreference = value },
-    load() { return savedPreference },
-    clear() { savedPreference = undefined },
+    save(value) { savedPreferences.set(value.folder, value) },
+    load(folder) { return savedPreferences.get(folder) },
+    list() { return [...savedPreferences.values()] },
+    clear(folder) { savedPreferences.delete(folder) },
   }
   let mac = new RemoteConnection(site, preferences)
   let token
   let url
-  async function api(route, body, authorization = token) {
+  async function api(route, body, authorization = token, headers = {}) {
     const response = await fetch(url + '/api/' + route, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: authorization || '' },
+      headers: { 'Content-Type': 'application/json', Authorization: authorization || '', ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(8_000),
     })
@@ -169,20 +229,36 @@ module.exports = async function remoteEditor(root, deploySetting, remoteFile, co
     assert.equal(mac.status().connected, false)
     mac.enable(url, secret)
     await eventually(() => mac.status().connected)
-    assert.deepEqual(mac.status(), { enabled: true, connected: true, url, hasSecret: true })
+    const { connectionVersion, ...connectedStatus } = mac.status()
+    assert.ok(Number.isInteger(connectionVersion))
+    assert.deepEqual(connectedStatus, { enabled: true, connected: true, url, hasSecret: true })
     assert.deepEqual(mac.disable(), { enabled: false, connected: false, url, hasSecret: true })
     await assert.rejects(mac.manage('pair'))
     mac = new RemoteConnection(site, preferences)
     mac.restore()
     assert.deepEqual(mac.status(), { enabled: false, connected: false, url, hasSecret: true })
     assert.throws(() => mac.enable('https://another-relay.example.invalid', ''))
-    assert.deepEqual(mac.enable(url, ''), { enabled: true, connected: false, url, hasSecret: true })
+    assert.deepEqual(mac.enable(url, ''), { enabled: true, connected: false, connecting: true, url, hasSecret: true })
     await eventually(() => mac.status().connected)
     const { code } = await mac.manage('pair')
-    const paired = await api('pair', { code, name: 'fixture mobile' })
+    const paired = await api('pair', { code, name: 'fixture mobile' }, undefined, {
+      'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 Version/18.3 Mobile/15E148 Safari/604.1',
+    })
     token = paired.token
     assert.ok(token)
     assert.deepEqual(await api('pair', { code }), { error: 'invalid_pairing' })
+    site.appDir = path.join(root, 'another-site')
+    mac.switchSite()
+    assert.deepEqual(mac.status(), { enabled: false, connected: false, url: '', hasSecret: false })
+    await eventually(async () => (await api('status')).online === false)
+    mac.prepareSetup()
+    const otherSetupCode = mac.setupCode()
+    assert.notEqual(otherSetupCode, secret)
+    site.appDir = appDir
+    mac.switchSite()
+    await eventually(() => mac.status().connected)
+    assert.equal((await api('status')).online, true)
+    assert.equal(preferences.load(path.join(root, 'another-site')).secret, otherSetupCode)
     const { snapshot } = await command('snapshot')
     assert.ok(snapshot.theme.basic.length)
     assert.ok(snapshot.macName)
@@ -246,10 +322,14 @@ module.exports = async function remoteEditor(root, deploySetting, remoteFile, co
     mac.suspend(true)
     assert.equal(mac.status().enabled, true)
     assert.equal(mac.status().connected, false)
+    await assert.rejects(mac.manage('devices'), /未连接/)
     await eventually(async () => !(await api('status')).online)
     const offlineJob = randomUUID()
     assert.deepEqual(await command('publish', { ...changes, job: offlineJob }), { error: 'mac_offline' })
     mac.suspend(false)
+    await eventually(async () => (await api('status')).online)
+    relay.closeAllConnections()
+    await eventually(() => !mac.status().connected)
     await eventually(async () => (await api('status')).online)
     assert.deepEqual(await command('publishStatus', { job: offlineJob }), { error: 'job_missing' })
     assert.equal(countDeployments(), before + 1)
@@ -301,18 +381,68 @@ module.exports = async function remoteEditor(root, deploySetting, remoteFile, co
     }
 
     const { devices } = await mac.manage('devices')
-    await mac.manage('revoke', devices.find(device => device.name === 'fixture mobile').id)
+    const mobile = devices.find(device => device.name === 'fixture mobile')
+    assert.equal(mobile.browser, 'Safari 18.3')
+    assert.equal(mobile.os, 'iOS 18.3')
+    assert.ok(Number.isFinite(Date.parse(mobile.pairedAt)))
+    await mac.manage('revoke', mobile.id)
     assert.deepEqual(await api('status'), { error: 'unauthorized' })
     assert.equal((await api('status', undefined, winner.token)).online, true)
     assert.ok((await api('command', { action: 'snapshot' }, winner.token)).snapshot)
     assert.deepEqual(await command('snapshot'), { error: 'unauthorized' })
     assert.deepEqual(await command('publish', { job: randomUUID() }), { error: 'unauthorized' })
+    const survivingDevice = devices.find(device => ['Other browser', 'Replay browser'].includes(device.name))
+    await assert.rejects(mac.manage('rename-device', survivingDevice.id, '   '), /设备名称/)
+    assert.deepEqual(await mac.manage('rename-device', survivingDevice.id, ' 我的浏览器 '), { name: '我的浏览器' })
+    assert.equal((await mac.manage('devices')).devices.find(device => device.id === survivingDevice.id).name, '我的浏览器')
+    mac.suspend(true)
+    mac = new RemoteConnection(site, preferences)
+    mac.restore()
+    await eventually(() => mac.status().connected)
+    assert.equal((await mac.manage('devices')).devices.find(device => device.id === survivingDevice.id).name, '我的浏览器')
+    console.log('PASS client device names persist after reopening the Mac client')
+    const beforeDisable = await mac.manage('pair')
+    const disabled = mac.disable()
+    assert.equal(disabled.enabled, false)
+    await eventually(async () => (await api('status', undefined, winner.token)).online === false)
+    mac.enable(url, '')
+    await eventually(async () => (await api('status', undefined, winner.token)).online)
+    assert.deepEqual(await api('pair', { code: beforeDisable.code }), { error: 'invalid_pairing' })
+    assert.equal((await mac.manage('devices')).devices.find(device => device.id === survivingDevice.id).name, '我的浏览器')
+    console.log('PASS manually disabling and enabling Remote preserves paired browsers and expires unused invitations')
+    const unclaimed = await mac.manage('pair')
+    const beforeRestart = mac.status().connectionVersion
+    const port = relay.address().port
+    await stopRelay(relay)
+    await eventually(() => !mac.status().connected && mac.status().connectionError)
+    relay = createRelay(secret, { dataDir })
+    relay.listen(port, '127.0.0.1')
+    await once(relay, 'listening')
+    await eventually(() => mac.status().connected)
+    assert.notEqual(mac.status().connectionVersion, beforeRestart)
+    assert.equal((await api('status', undefined, winner.token)).online, true)
+    assert.deepEqual(await api('status'), { error: 'unauthorized' })
+    assert.deepEqual(await api('pair', { code: unclaimed.code }), { error: 'invalid_pairing' })
+    assert.ok(!(await mac.manage('devices')).devices.some(device => device.id === mobile.id))
+    console.log('PASS client auto-reconnects after relay restart with persisted authorizations and revocations')
+    const pendingPair = await mac.manage('pair')
+    await mac.manage('revoke-all')
+    assert.deepEqual((await mac.manage('devices')).devices, [])
+    assert.deepEqual(await api('status', undefined, winner.token), { error: 'unauthorized' })
+    assert.deepEqual(await api('pair', { code: pendingPair.code }), { error: 'invalid_pairing' })
+    const beforeRevokeRestart = mac.status().connectionVersion
+    await stopRelay(relay)
+    await eventually(() => !mac.status().connected)
+    relay = createRelay(secret, { dataDir })
+    relay.listen(port, '127.0.0.1')
+    await once(relay, 'listening')
+    await eventually(() => mac.status().connected && mac.status().connectionVersion !== beforeRevokeRestart)
+    assert.deepEqual((await mac.manage('devices')).devices, [])
+    assert.deepEqual(await api('status', undefined, winner.token), { error: 'unauthorized' })
+    console.log('PASS revoke all clears pending invitations and persists across relay restarts')
     console.log('PASS remote editor: pairing, revisions, theme, real SFTP publication, duplicate requests, offline recovery and deployment failure')
   } finally {
     mac.disable(true)
-    await new Promise(resolve => {
-      relay.close(resolve)
-      relay.closeAllConnections()
-    })
+    await stopRelay(relay)
   }
 }

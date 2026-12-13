@@ -10,6 +10,7 @@ import Model from './model'
 import { IPost, IPostDb } from './interfaces/post'
 import ContentHelper from '../helpers/content-helper'
 import { formatYamlString } from '../helpers/utils'
+import { atomicWrite } from '../helpers/atomic-file'
 
 export function assertPostName(value: string) {
   if (typeof value !== 'string' || !value || value === '.' || value === '..' || /[\\/\x00-\x1f]/.test(value)) {
@@ -165,6 +166,16 @@ ${postMatter.content}`
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
       throw error
     }
+  }
+
+  updatePostTags(fileName: string, tags: string[]) {
+    assertPostName(fileName)
+    const file = assertDestination(this.appDir, path.join(this.postDir, fileName + '.md'))
+    const original = fse.readFileSync(file, 'utf8')
+    const { data, content } = matter(original)
+    const frontMatter = matter.stringify('', { ...data, tags }).slice(0, -1)
+    atomicWrite(file, frontMatter + content)
+    return () => atomicWrite(file, original)
   }
 
   /**

@@ -11,6 +11,7 @@ import { defineComponent, markRaw, type PropType } from 'vue'
 
 import { theme } from 'ant-design-vue'
 import shell from '@/helpers/renderer-link'
+import { ipcRenderer } from '@/helpers/renderer-bridge'
 
 import { AppLanguage, isAppLanguage } from './helpers/app-language'
 
@@ -58,9 +59,15 @@ export default defineComponent({
     updateAppearance(): void {
       this.appearance = document.documentElement.dataset.theme || 'light'
     },
+    reconnectRemote(): void {
+      void ipcRenderer.invoke('app-remote-editor', 'reconnect').catch(() => {
+        // The main process may be switching sites or closing.
+      })
+    },
   },
   mounted(): any {
     window.addEventListener('gridea-appearance-changed', this.updateAppearance)
+    window.addEventListener('online', this.reconnectRemote)
     document.addEventListener('click', (event: any) => {
       if (
         event.target.tagName === 'A' &&
@@ -70,6 +77,9 @@ export default defineComponent({
         shell.openExternal(event.target.href)
       }
     })
+  },
+  beforeUnmount() {
+    window.removeEventListener('online', this.reconnectRemote)
   },
 })
 </script>

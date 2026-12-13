@@ -93,12 +93,30 @@ export function renderMenus(site, submit) {
     remove.title = '删除菜单'
     remove.setAttribute('aria-label', '删除菜单 ' + entry.title)
     remove.append(menuIcon('delete-bin-4'))
-    row.append(move, edit, remove)
+    const touchOrder = document.createElement('div')
+    touchOrder.className = 'menu-touch-order'
+    for (const [symbol, label, target] of [['↑', '上移', menus[index - 1]], ['↓', '下移', menus[index + 1]]]) {
+      const button = actions(symbol, () => submit('moveMenu', { id: entry.id, targetId: target.id }), !target)
+      button.dataset.unavailable = String(!target)
+      button.setAttribute('aria-label', label + '菜单 ' + entry.title)
+      touchOrder.append(button)
+    }
+    row.append(move, edit, touchOrder, remove)
     list.append(row)
   })
 }
 
-export function renderTags(site) {
+let tagEdit
+
+function openTagEditor(revision, name) {
+  tagEdit = { revision, name }
+  el('tag-dialog-title').textContent = name === undefined ? '新增标签' : '重命名标签'
+  field(el('tag-form'), 'name').value = name ?? ''
+  el('tag-error').textContent = ''
+  el('tag-dialog').showModal()
+}
+
+export function renderTags(site, submit) {
   const list = el('tag-items')
   list.replaceChildren()
   for (const name of site?.tags || []) {
@@ -106,11 +124,38 @@ export function renderTags(site) {
     const tag = document.createElement('span')
     tag.className = 'tag-name'
     const count = site.posts.filter(item => item.value.tags.includes(name)).length
-    tag.title = count + ' 篇文章'
-    tag.append(menuIcon('price-tag-3'), name)
-    row.append(tag)
+    const total = document.createElement('span')
+    total.className = 'tag-count'
+    total.textContent = count + ' 篇'
+    tag.append(menuIcon('price-tag-3'), name, total)
+    const rename = actions('重命名', () => openTagEditor(site.tagRevision, name))
+    rename.dataset.tagWrite = ''
+    rename.setAttribute('aria-label', '重命名标签 ' + name)
+    const remove = actions('', () => {
+      if (confirm('删除标签「' + name + '」？引用它的文章也会移除这个标签。')) {
+        submit('delete', { name }, site.tagRevision)
+      }
+    })
+    remove.dataset.tagWrite = ''
+    remove.className = 'tag-remove'
+    remove.setAttribute('aria-label', '删除标签 ' + name)
+    remove.append(menuIcon('delete-bin-4'))
+    row.append(tag, rename, remove)
     list.append(row)
   }
+}
+
+export function wireTags(submit, currentRevision) {
+  const dialog = el('tag-dialog')
+  el('tag-new').addEventListener('click', () => openTagEditor(currentRevision()))
+  dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close())
+  el('tag-form').addEventListener('submit', event => {
+    event.preventDefault()
+    const name = field(event.currentTarget, 'name').value
+    const { name: original, revision } = tagEdit
+    if (original === undefined) submit('create', { name }, revision)
+    else submit('rename', { name: original, newName: name }, revision)
+  })
 }
 
 export function wireMenus({ run, save }) {

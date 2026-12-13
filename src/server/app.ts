@@ -3,7 +3,7 @@ import * as fse from 'fs-extra'
 import * as path from 'path'
 import express from 'express'
 import { atomicWrite } from '../helpers/atomic-file'
-import { assertSelectedFolder } from '../helpers/file-access'
+import { assertSelectedFolder, grantFolder } from '../helpers/file-access'
 import EventClasses from './events/index'
 import Posts from './posts'
 import Tags from './tags'
@@ -20,6 +20,27 @@ import {
 } from '../helpers/constants'
 // eslint-disable-next-line
 declare const __static: string
+
+function defaultThemeConfig(): IApplicationDb['themeConfig'] {
+  return {
+    themeName: '',
+    postPageSize: DEFAULT_POST_PAGE_SIZE,
+    archivesPageSize: DEFAULT_ARCHIVES_PAGE_SIZE,
+    siteName: '',
+    siteDescription: '',
+    footerInfo: 'Powered by Gridea',
+    showFeatureImage: true,
+    domain: '',
+    postUrlFormat: 'SLUG',
+    tagUrlFormat: 'SLUG',
+    dateFormat: 'YYYY-MM-DD',
+    feedFullText: true,
+    feedCount: DEFAULT_FEED_COUNT,
+    archivesPath: DEFAULT_ARCHIVES_PATH,
+    postPath: DEFAULT_POST_PATH,
+    tagPath: DEFAULT_TAG_PATH,
+  }
+}
 
 export default class App {
   mainWindow: BrowserWindow
@@ -50,24 +71,7 @@ export default class App {
       posts: [],
       tags: [],
       menus: [],
-      themeConfig: {
-        themeName: '',
-        postPageSize: DEFAULT_POST_PAGE_SIZE,
-        archivesPageSize: DEFAULT_ARCHIVES_PAGE_SIZE,
-        siteName: '',
-        siteDescription: '',
-        footerInfo: 'Powered by Gridea',
-        showFeatureImage: true,
-        domain: '',
-        postUrlFormat: 'SLUG',
-        tagUrlFormat: 'SLUG',
-        dateFormat: 'YYYY-MM-DD',
-        feedFullText: true,
-        feedCount: DEFAULT_FEED_COUNT,
-        archivesPath: DEFAULT_ARCHIVES_PATH,
-        postPath: DEFAULT_POST_PATH,
-        tagPath: DEFAULT_TAG_PATH,
-      },
+      themeConfig: defaultThemeConfig(),
       themeCustomConfig: {},
       currentThemeConfig: [],
       themes: [],
@@ -162,8 +166,9 @@ export default class App {
     // renderer.renderPostList()
   }
 
-  public async saveSourceFolderSetting(sourceFolderPath: string = '') {
+  public async saveSourceFolderSetting(sourceFolderPath: string = '', deferRemote = false) {
     const previous = this.appDir
+    const previousDb = this.db
     const appConfigPath = path.join(this.app.getPath('home'), '.gridea', 'config.json')
     try {
       const selected = assertSelectedFolder(sourceFolderPath || previous, previous)
@@ -183,14 +188,33 @@ export default class App {
       }
       atomicWrite(appConfigPath, JSON.stringify({ sourceFolder: selected }))
       if (this.checkDir() === false) throw new Error('Cannot initialize the selected site')
-      if (previous !== this.appDir) this.remote.disable(true)
-      this.updateStaticServer()
+      if (deferRemote) {
+        if (this.appDir !== selected) throw new Error('The selected site is no longer available')
+        this.db = { ...previousDb, themeConfig: defaultThemeConfig() }
+        const loaded = await this.loadSite()
+        if (!this.mainWindow.isDestroyed()) this.mainWindow.webContents.send('remote-editor-site-updated', loaded)
+      } else {
+        this.updateStaticServer()
+        if (previous !== this.appDir) this.remote.switchSite()
+      }
       return true
     } catch (e) {
       this.appDir = previous
+      if (deferRemote) this.db = previousDb
       try { atomicWrite(appConfigPath, JSON.stringify({ sourceFolder: previous })) } catch (_) { /* Preserve the original error. */ }
       this.initEvents()
       console.error('Source folder change failed:', e)
+      return false
+    }
+  }
+
+  public async switchSourceFolderFromRemote(folder: string) {
+    try {
+      if (fse.realpathSync(folder) !== folder || !fse.existsSync(path.join(folder, 'config/theme.json'))) return false
+      grantFolder(folder)
+      return await this.saveSourceFolderSetting(folder, true)
+    } catch (error) {
+      console.error('Remote site switch failed:', error)
       return false
     }
   }

@@ -1,7 +1,7 @@
 {
   "name": "gridea",
-  "version": "0.1.7",
-  "arm64Build": 59,
+  "version": "0.1.8",
+  "arm64Build": 63,
   "upstreamBaseline": "0.9.3",
   "private": true,
   "description": "A static blog writing client. You can use it to record your life, mood, knowledge, notes and ideas...",

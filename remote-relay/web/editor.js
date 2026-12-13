@@ -1,6 +1,10 @@
-import { renderMenus, renderTags, wireMenus } from './manage.js'
+import { renderMenus, renderTags, wireMenus, wireTags } from './manage.js'
+import MarkdownIt from './markdown-it.js'
+import { wireMarkdownToolbar } from './markdown-toolbar.js'
 
 const el = id => document.getElementById(id)
+
+if (navigator.standalone === true) document.documentElement.dataset.appleStandalone = ''
 
 const appearance = el('appearance')
 const appearanceKey = 'gridea-remote-appearance'
@@ -34,14 +38,88 @@ applyAppearance()
 
 const form = el('article')
 const articleSettings = el('article-settings')
+const bodyEditor = el('article-body')
+const markdownInput = el('article-content')
+wireMarkdownToolbar(el('markdown-toolbar'), markdownInput)
+const articlePreview = el('article-preview')
+const markdown = new MarkdownIt({ html: false })
+// Ignore the standalone Gridea marker without enabling raw HTML or changing code samples.
+markdown.block.ruler.before('paragraph', 'gridea_summary', (state, line, end, silent) => {
+  if (state.src.slice(state.bMarks[line], state.eMarks[line]) !== '<!-- more -->') return false
+  if (!silent) state.line = line + 1
+  return true
+}, { alt: ['paragraph'] })
+const bodyTabs = [el('write-tab'), el('preview-tab')]
+const splitPreview = el('split-preview')
+splitPreview.addEventListener('click', () => {
+  const enabled = splitPreview.getAttribute('aria-pressed') !== 'true'
+  splitPreview.setAttribute('aria-pressed', String(enabled))
+  if (enabled) renderArticlePreview()
+})
+let renderedMarkdown
+let previewFrame
+
+function followEditorScroll() {
+  if (splitPreview.offsetParent === null || articlePreview.offsetParent === null) return
+  const range = markdownInput.scrollHeight - markdownInput.clientHeight
+  const previewRange = articlePreview.scrollHeight - articlePreview.clientHeight
+  articlePreview.scrollTop = range > 0 ? markdownInput.scrollTop / range * previewRange : 0
+}
+
+function renderArticlePreview() {
+  if (articlePreview.offsetParent === null) return
+  const source = markdownInput.value
+  if (source !== renderedMarkdown) {
+    articlePreview.innerHTML = markdown.render(source)
+    for (const link of articlePreview.querySelectorAll('a')) {
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+    }
+    renderedMarkdown = source
+  }
+  followEditorScroll()
+}
+
+function selectBodyTab(index) {
+  bodyEditor.dataset.mode = index === 0 ? 'write' : 'preview'
+  bodyTabs.forEach((button, position) => {
+    button.setAttribute('aria-selected', String(position === index))
+    button.tabIndex = position === index ? 0 : -1
+  })
+  if (index === 1) {
+    renderArticlePreview()
+    articlePreview.scrollTop = 0
+  }
+}
+
+bodyTabs.forEach((button, index) => {
+  button.addEventListener('click', () => selectBodyTab(index))
+  button.addEventListener('keydown', event => {
+    const next = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    selectBodyTab(next)
+    bodyTabs[next].focus()
+  })
+})
+markdownInput.addEventListener('input', () => {
+  cancelAnimationFrame(previewFrame)
+  previewFrame = requestAnimationFrame(renderArticlePreview)
+})
+markdownInput.addEventListener('scroll', followEditorScroll)
+window.addEventListener('resize', renderArticlePreview)
 const authKey = 'gridea-remote-auth-v1'
+const siteTokensKey = 'gridea-remote-site-tokens-v1'
 const messages = {
   invalid_menu: '请填写菜单名称，以及有效的站内路径或 HTTP(S) 链接。',
   deletion_failed: 'Mac 无法删除这篇文章。已完成的删除会保留。',
   unauthorized: '浏览器授权已失效。可继续编辑本机草稿，重新配对后可同步。',
   invalid_pairing: '配对码无效或已过期，请在 Mac 上生成新配对码。',
   device_limit: '设备数量已达上限，请在 Mac 上撤销闲置设备。',
+  authorization_store_unavailable: '中继暂时无法保存浏览器授权，请检查中继的数据卷后重试。',
   mac_offline: 'Mac 暂时无法连接，本机草稿仍保留。',
+  web_reload_failed: '暂时无法重新加载网页，请检查网络后重试。',
+  connection_paused: '当前浏览器已断开 Mac，请在远程设置中重新连接。',
   busy: 'Mac 正在处理任务，请稍后重试。',
   timeout: '请求超时，本机草稿仍保留。',
   conflict: 'Mac 上的版本已发生变化。请同步查看并处理冲突。',
@@ -49,6 +127,9 @@ const messages = {
   invalid_article: '请检查标题、日期、网址文件名、标签和正文大小。',
   invalid_cover: '请输入有效的 HTTP 或 HTTPS 封面网址。',
   invalid_theme: '主题设置包含无效值，请检查字段范围。',
+  invalid_tag: '标签名称无效，或原标签已不存在。',
+  tag_conflict: '该标签名称或网址已存在，请使用其他名称。',
+  tag_refresh_required: '暂时无法刷新标签。请先刷新标签并确认操作结果，再继续修改。',
   deployment_unconfigured: '请先在 Mac 上设置站点域名、主题和发布目标。',
   generation_failed: '生成站点失败。错误详情见 Mac 日志。',
   deployment_failed: '同步到发布目标失败。错误详情见 Mac 日志。',
@@ -64,6 +145,11 @@ const stages = {
 }
 const finished = new Set(['success', 'failed', 'interrupted'])
 let auth
+let siteTokens = {}
+let siteDirectory
+let switching = false
+let additionalPairing = false
+let switchMessage = ''
 let data
 let db
 let tab = 'list'
@@ -75,6 +161,8 @@ let syncing = false
 let polling = false
 let draftTimer
 let statusTimer
+let connectionCheck = 0
+let tagRefreshRequired = false
 
 const feedbackTimers = new Map()
 
@@ -89,7 +177,9 @@ function showFeedback(id, text, duration) {
 
 function showError(error) {
   if (error) notice('')
-  showFeedback('error', error ? messages[error.message] || '暂时无法完成操作，请稍后重试。' : '', 6500)
+  const text = error ? messages[error.message] || '暂时无法完成操作，请稍后重试。' : ''
+  el('tag-error').textContent = el('tag-dialog').open ? text : ''
+  showFeedback('error', el('tag-dialog').open ? '' : text, 6500)
 }
 
 function notice(text, pending = false) {
@@ -117,16 +207,20 @@ function transaction(mode, operation) {
 async function persist(includeSnapshot = false) {
   clearTimeout(draftTimer)
   draftTimer = undefined
-  const { snapshot, ...local } = data
   try {
-    await transaction('readwrite', store => {
-      if (includeSnapshot) store.put(snapshot, auth.site + ':snapshot')
-      return store.put(local, auth.site)
-    })
+    await persistWorkspace(auth.site, data, includeSnapshot)
   } catch (error) {
     showError(error)
     throw error
   }
+}
+
+function persistWorkspace(site, workspace, includeSnapshot) {
+  const { snapshot, ...local } = workspace
+  return transaction('readwrite', store => {
+    if (includeSnapshot) store.put(snapshot, site + ':snapshot')
+    return store.put(local, site)
+  })
 }
 
 function persistDraftSoon() {
@@ -134,36 +228,48 @@ function persistDraftSoon() {
   draftTimer = setTimeout(() => void persist().catch(() => {}), 200)
 }
 
-async function api(route, body, requiresAuth = true) {
-  if (requiresAuth && !auth?.token) throw new Error('unauthorized')
+async function api(route, body, requiresAuth = true, token = auth?.token) {
+  if (requiresAuth && !token) throw new Error('unauthorized')
   try {
     const response = await fetch('/api/' + route, {
       method: body === undefined ? 'GET' : 'POST',
       headers: {
-        ...(requiresAuth ? { Authorization: auth.token } : {}),
+        ...(requiresAuth ? { Authorization: token } : {}),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: 'no-store',
+      signal: AbortSignal.timeout(body?.action === 'switchSite' ? 65_000 : route === 'status' || route === 'sites' ? 7_000 : 25_000),
     })
-    const result = await response.json()
+    const result = await response.json().catch(() => {
+      throw new Error(response.status === 504 ? 'timeout' : 'operation_failed')
+    })
     if (requiresAuth && response.status === 401) {
-      auth.token = ''
-      localStorage.setItem(authKey, JSON.stringify(auth))
-      online = false
-      renderStatus()
-      el('pair').hidden = false
+      siteTokens = Object.fromEntries(Object.entries(siteTokens).filter(([, value]) => value !== token))
+      localStorage.setItem(siteTokensKey, JSON.stringify(siteTokens))
+      if (auth?.token === token) {
+        auth.token = ''
+        localStorage.setItem(authKey, JSON.stringify(auth))
+        online = false
+        renderStatus()
+        el('pair').hidden = false
+      }
     }
     if (result.error) throw new Error(result.error)
     if (!response.ok) throw new Error('operation_failed')
     return result
   } catch (error) {
+    if (error.name === 'TimeoutError') throw new Error('timeout')
     if (error instanceof TypeError) throw new Error('mac_offline')
     throw error
   }
 }
 
-const command = (action, payload = {}) => api('command', { ...payload, action })
+async function command(action, payload = {}) {
+  if (data?.connectionPaused) throw new Error('connection_paused')
+  if (switching) throw new Error('switch_pending')
+  return api('command', { ...payload, action, site: auth.site })
+}
 const existingKey = fileName => 'article:' + fileName
 const entries = () => data.snapshot?.posts || []
 const currentEntry = name => entries().find(item => item.value.fileName === name)
@@ -172,12 +278,14 @@ const currentValue = () => currentDraft()?.value || entries().find(item => exist
 const currentTheme = () => data.snapshot?.theme
 
 function renderStatus() {
-  const toggle = el('connection-toggle')
+  renderSiteSwitch()
+  const toggle = el('connection-status')
   toggle.dataset.online = String(online)
   const name = data?.snapshot?.macName || 'Mac'
   el('mac-name').textContent = name
-  const connectionText = online ? '在线' : '离线'
-  el('remote-connection-state').textContent = el('connection').textContent = name + ' · ' + connectionText
+  const paused = data?.connectionPaused === true
+  const connectionText = paused ? '此浏览器已断开' : online ? '在线' : '离线'
+  el('remote-connection-state').textContent = name + ' · ' + connectionText
   toggle.setAttribute('aria-label', name + '，' + connectionText)
   toggle.title = name + ' · ' + connectionText
 
@@ -191,13 +299,44 @@ function renderStatus() {
   }
   el('refresh-label').textContent = syncing ? '正在与 Mac 同步…' : '与 Mac 同步'
   el('refresh').disabled = !online || busy || syncing || Boolean(data?.job)
-  el('check-remote').disabled = busy || !auth?.token
+  el('check-remote').disabled = busy || paused || !auth?.token
+  el('force-reload').disabled = busy
+  el('disconnect-mac').disabled = busy || !auth?.token || (!paused && Boolean(data?.job))
+  el('disconnect-mac').textContent = paused ? '重新连接 Mac' : '断开当前 Mac'
   el('sync-upstream').disabled = !online || busy || Boolean(data?.job)
   renderArticleSelection()
   el('save-article').disabled = !online || busy || Boolean(data?.job)
   for (const button of document.querySelectorAll('#theme-editor form button, #menus-page button')) {
     button.disabled = !online || busy || Boolean(data?.job) || button.dataset.unavailable === 'true'
   }
+  const tagRevision = data?.snapshot?.tagRevision
+  el('tag-status').textContent = tagRefreshRequired ? '请先刷新标签，确认上次操作的结果。'
+    : tagRevision ? '' : '请先刷新标签。若仍无法管理标签，请确认 Mac 上的 Gridea 支持远程标签管理。'
+  el('tag-refresh').disabled = !online || busy || syncing || Boolean(data?.job)
+  for (const button of document.querySelectorAll('#tag-new, [data-tag-write]')) {
+    button.disabled = el('tag-refresh').disabled || !tagRevision || tagRefreshRequired
+  }
+}
+
+function renderSiteSwitch() {
+  const form = el('site-switch')
+  const picker = el('site-target')
+  const selected = picker.value
+  const sites = (siteDirectory?.sites || []).filter(site =>
+    site.id !== auth?.site || siteDirectory.active !== auth?.site,
+  )
+  picker.replaceChildren(...sites.map(site => new Option(site.label, site.id)))
+  if (sites.some(site => site.id === selected)) picker.value = selected
+  form.hidden = !siteDirectory?.supported || !sites.length
+  picker.disabled = form.querySelector('button').disabled = busy || switching || polling || !siteDirectory?.online || data?.connectionPaused === true
+  el('pair-another-site').hidden = !siteDirectory?.supported
+  el('pair-another-site').disabled = busy || switching
+  el('pair-another-site-help').hidden = !additionalPairing
+  const unavailable = siteDirectory?.online === false && !switching
+  el('site-switch-status').textContent = unavailable ? 'Mac 离线，暂时无法切换站点。' : switchMessage || (siteDirectory?.supported === false
+    ? '当前中继或 Mac 上的 Gridea 版本暂不支持网页切换站点。'
+    : siteDirectory?.supported && !siteDirectory.active ? '当前浏览器尚未配对 Mac 正在使用的站点。'
+      : siteDirectory?.supported && !sites.length ? '没有其他已配对且允许切换的站点。' : '')
 }
 
 const articlesRoute = '#/articles'
@@ -210,7 +349,9 @@ const articleRoute = key => '#/article/' + encodeURIComponent(key)
 
 function renderRoute() {
   if (!data) return
+  const previousArticle = selected
   if (articleSettings.open) articleSettings.close()
+  el('tag-dialog').close()
   const route = location.hash
   const [baseRoute, query] = route.split('?')
   tab = Object.keys(pageRoutes).find(key => pageRoutes[key] === baseRoute) || 'list'
@@ -235,8 +376,10 @@ function renderRoute() {
   const suffix = settingsTab === 'basic' ? '' : '?tab=' + settingsTab
   const canonical = tab === 'article' ? articleRoute(selected) : (pageRoutes[tab] || articlesRoute) + suffix
   if (route !== canonical) history.replaceState(null, '', canonical)
+  if (selected !== previousArticle) selectBodyTab(0)
   render()
   document.querySelector('.workspace-main').scrollTop = 0
+  if (navigator.standalone === true) main.scrollTop = 0
 }
 
 function navigate(route) {
@@ -408,6 +551,7 @@ function renderArticle() {
   for (const name of ['title', 'fileName', 'content', 'featureImagePath']) {
     form.elements[name].value = value[name]
   }
+  renderArticlePreview()
   setDateFields(value.date)
   for (const name of ['published', 'hideInList', 'isTop']) form.elements[name].checked = value[name]
   const tags = el('tags')
@@ -555,17 +699,35 @@ function renderConflict() {
   el('mac-version').textContent = latest ? JSON.stringify(group ? latest[group] : latest.value, null, 2) : '文章已删除或改名'
 }
 
+const desktopLayout = matchMedia('(min-width: 720px) and (min-height: 540px), (min-width: 1024px)')
+
+function placeSiteActions() {
+  const desktop = desktopLayout.matches
+  const actions = el('site-actions')
+  const mobileActions = el('mobile-site-actions')
+  const destination = desktop ? el('desktop-site-actions') : mobileActions
+  if (actions.parentElement !== destination) destination.append(actions)
+  mobileActions.hidden = desktop || tab !== 'list'
+  actions.hidden = tab !== 'list'
+}
+
+desktopLayout.addEventListener('change', placeSiteActions)
+
 function render() {
   el('workspace').hidden = !data
-  el('pair').hidden = Boolean(auth?.token)
+  el('pair').hidden = Boolean(auth?.token) && !additionalPairing
   if (data) {
     el('workspace').dataset.view = tab
+    placeSiteActions()
     document.title = (tab === 'article' ? currentValue()?.title || '编辑文章' : pageTitles[tab]) + ' · Gridea'
     renderArticles()
     renderArticle()
     renderTheme()
     renderConflict()
-    el('remote-page').hidden = tab !== 'remote'
+    const remote = el('remote-page')
+    const openingRemote = remote.hidden && tab === 'remote'
+    remote.hidden = tab !== 'remote'
+    if (openingRemote) void checkRelayUpdate()
     const settingsPage = tab === 'theme' ? el('theme-editor') : null
     if (settingsPage) {
       for (const panel of settingsPage.querySelectorAll('[data-settings-panel]')) {
@@ -584,19 +746,121 @@ function render() {
     el('menus-page').hidden = tab !== 'menus'
     el('tags-page').hidden = tab !== 'tags'
     if (tab === 'menus') renderMenus(data.snapshot, submitMenu)
-    if (tab === 'tags') renderTags(data.snapshot)
+    if (tab === 'tags') renderTags(data.snapshot, submitTag)
   }
   renderStatus()
 }
 
-async function loadWorkspace() {
+async function readWorkspace(site) {
   const [local, cached] = await Promise.all([
-    transaction('readonly', store => store.get(auth.site)),
-    transaction('readonly', store => store.get(auth.site + ':snapshot')),
+    transaction('readonly', store => store.get(site)),
+    transaction('readonly', store => store.get(site + ':snapshot')),
   ])
-  data = { lastSync: null, drafts: {}, themeDrafts: {}, job: null, ...local, snapshot: cached ?? local?.snapshot ?? null }
+  return { lastSync: null, drafts: {}, themeDrafts: {}, job: null, ...local, snapshot: cached ?? local?.snapshot ?? null }
+}
+
+async function loadWorkspace() {
+  data = await readWorkspace(auth.site)
   if (data.job) notice('正在查询上次发布结果', true)
   renderRoute()
+}
+
+async function checkSiteDirectory() {
+  const token = auth?.token || Object.values(siteTokens)[0]
+  if (!token) return
+  try {
+    const tokens = Object.values(siteTokens).slice(0, 32)
+    siteDirectory = await api('sites', { tokens }, true, token)
+  } catch (error) {
+    if (error.message !== 'not_found') throw error
+    siteDirectory = { supported: false }
+  }
+  renderSiteSwitch()
+  return siteDirectory
+}
+
+function rememberSite({ site, token }) {
+  siteTokens[site] = token
+  localStorage.setItem(siteTokensKey, JSON.stringify(siteTokens))
+}
+
+async function openSite(site, token) {
+  const { snapshot } = await api('command', { action: 'snapshot', site }, true, token)
+  if (!snapshot || !Array.isArray(snapshot.posts)) throw new Error('switch_failed')
+  const next = await readWorkspace(site)
+  next.snapshot = snapshot
+  next.lastSync = snapshot.at
+  next.connectionPaused = false
+  await persistWorkspace(site, next, true)
+  auth = { site, token }
+  localStorage.setItem(authKey, JSON.stringify(auth))
+  data = next
+  checkedArticles.clear()
+  tagRefreshRequired = false
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
+  online = true
+  additionalPairing = false
+  history.replaceState(null, '', articlesRoute)
+  renderRoute()
+}
+
+async function switchSite(target) {
+  if (busy || switching || polling || !siteTokens[target]) return
+  switching = busy = true
+  online = false
+  let committed = false
+  switchMessage = '正在等待 Mac 切换站点…'
+  el('workspace').inert = true
+  renderStatus()
+  try {
+    if (data) await persist()
+    const directory = await checkSiteDirectory()
+    if (!directory?.online) throw new Error('mac_offline')
+    if (!directory.supported) throw new Error('switch_unsupported')
+    const source = directory.active
+    if (!source || !siteTokens[source] || !directory.sites.some(site => site.id === target)) throw new Error('site_forbidden')
+    let uncertain = false
+    if (source !== target) {
+      try {
+        await api('command', { action: 'switchSite', site: source, target, targetToken: siteTokens[target] }, true, siteTokens[source])
+      } catch (error) {
+        if (!['timeout', 'mac_offline', 'switch_pending', 'switch_expired', 'site_changed'].includes(error.message)) throw error
+        uncertain = true
+      }
+    }
+    switchMessage = '正在核对 Mac 当前站点并读取快照…'
+    renderSiteSwitch()
+    const deadline = Date.now() + 12_000
+    while (Date.now() < deadline) {
+      const observed = await checkSiteDirectory().catch(() => null)
+      if (observed?.active === target) {
+        await openSite(target, siteTokens[target])
+        committed = true
+        switchMessage = '已切换站点。'
+        notice('已切换站点')
+        return
+      }
+      if (uncertain && observed?.active === source && Date.now() + 1_000 >= deadline) {
+        switchMessage = 'Mac 仍在原站点，可以再次尝试切换。'
+        return
+      }
+      await new Promise(resolve => setTimeout(resolve, 500))
+    }
+    switchMessage = '暂未确认 Mac 的当前站点。再次切换前会先核对。'
+  } catch (error) {
+    switchMessage = ({
+      mac_offline: 'Mac 离线，站点和草稿已保留。',
+      site_forbidden: '当前浏览器没有目标站点的切换权限。',
+      switch_unsupported: '当前中继或 Mac 上的 Gridea 版本暂不支持网页切换站点。',
+      switch_failed: 'Mac 未能切换站点，当前界面和草稿已保留。',
+    })[error.message] || '未能加载目标站点。再次切换前会先核对 Mac 的当前站点。'
+  } finally {
+    switching = busy = false
+    el('workspace').inert = false
+    online = committed
+    renderStatus()
+    scheduleStatus(0)
+  }
 }
 
 async function refresh() {
@@ -608,6 +872,7 @@ async function refresh() {
     data.snapshot = snapshot
     data.lastSync = snapshot.at
     await persist(true)
+    tagRefreshRequired = false
     if (!data.job) notice('已与 Mac 同步')
     render()
   } finally {
@@ -617,7 +882,7 @@ async function refresh() {
 }
 
 async function run(action) {
-  if (busy || polling) return
+  if (busy || (polling && data?.job)) return
   busy = true
   renderStatus()
   showError()
@@ -724,15 +989,24 @@ async function applyJob(result) {
 }
 
 async function checkConnection() {
-  online = (await api('status')).online && navigator.onLine
+  if (data?.connectionPaused) return
+  const check = ++connectionCheck
+  try {
+    const result = await api('status')
+    if (check === connectionCheck) online = !data?.connectionPaused && result.online === true && navigator.onLine
+  } catch (error) {
+    if (check === connectionCheck) online = false
+    throw error
+  }
 }
 
 async function status() {
-  if (!auth?.token || polling || busy) return
+  if ((!auth?.token && !Object.keys(siteTokens).length) || !navigator.onLine || data?.connectionPaused || polling || busy) return
   polling = true
   try {
-    await checkConnection()
-    if (online && data?.job) {
+    if (auth?.token) await checkConnection()
+    await checkSiteDirectory().catch(() => {})
+    if (online && !busy && data?.job) {
       try {
         const { job } = await command('publishStatus', { job: data.job.id })
         await applyJob(job)
@@ -745,7 +1019,7 @@ async function status() {
       }
     }
   } catch {
-    online = false
+    // A failed status check already marked the connection offline.
   } finally {
     polling = false
     renderStatus()
@@ -761,10 +1035,136 @@ const submitMenu = wireMenus({
   },
 })
 
+function submitTag(operation, input, revision) {
+  return run(async () => {
+    if (!revision || tagRefreshRequired) throw new Error('tag_refresh_required')
+    let feedback = '标签已保存到 Mac'
+    try {
+      await command('saveTag', { operation, input, revision })
+    } catch (error) {
+      if (error.message === 'conflict') feedback = '标签已变化，已刷新列表。请确认后重新提交。'
+      else if (error.message === 'timeout') feedback = '请求超时，已刷新列表。请确认操作是否生效，再决定是否重试。'
+      else throw error
+    }
+    el('tag-dialog').close()
+    tagRefreshRequired = true
+    await refresh().catch(() => { throw new Error('tag_refresh_required') })
+    notice(feedback)
+  })
+}
+
+wireTags(submitTag, () => data.snapshot?.tagRevision)
+el('tag-refresh').addEventListener('click', () => run(refresh))
+
 el('check-remote').addEventListener('click', () => run(async () => {
   await checkConnection()
   if (!online) throw new Error('mac_offline')
-  notice('远程检测通过 · ' + el('mac-name').textContent + '在线')
+  const name = el('mac-name').textContent.trim()
+  const separator = /^[ -~]*[a-z][ -~]*$/i.test(name) ? ' ' : ''
+  notice(`远程检测通过 · ${name}${separator}在线`)
+}))
+
+async function checkRelayUpdate() {
+  const button = el('check-relay-update')
+  if (button.disabled || !auth?.token) return
+  const message = el('relay-update-message')
+  const dot = el('relay-update-dot')
+  button.disabled = true
+  dot.hidden = true
+  message.textContent = '正在检查更新…'
+  try {
+    const { current, latest, updateAvailable } = await api('relay-version')
+    el('relay-image-version').textContent = current || '未知'
+    dot.hidden = !updateAvailable
+    if (updateAvailable) message.textContent = '有新版本 ' + latest + '，可在部署面板更新镜像。'
+    else if (!current) message.textContent = '当前镜像没有版本信息。'
+    else if (!latest) message.textContent = '暂时无法检查更新，请稍后重试。'
+    else message.textContent = current === latest ? '当前已是最新版本。' : '当前版本高于发布版本 ' + latest + '。'
+  } catch {
+    message.textContent = '暂时无法检查更新，请稍后重试。'
+  } finally {
+    button.disabled = false
+  }
+}
+
+el('check-relay-update').addEventListener('click', checkRelayUpdate)
+
+function fetchFreshShell(worker) {
+  return new Promise((resolve, reject) => {
+    const channel = new MessageChannel()
+    const finish = success => {
+      clearTimeout(timer)
+      channel.port1.close()
+      if (success) resolve()
+      else reject(new Error('web_reload_failed'))
+    }
+    const timer = setTimeout(() => finish(false), 15_000)
+    channel.port1.onmessage = event => finish(event.data === true)
+    try {
+      worker.postMessage('reload-shell', [channel.port2])
+    } catch {
+      finish(false)
+    }
+  })
+}
+
+async function forceReload() {
+  if (!navigator.onLine) throw new Error('web_reload_failed')
+  await persist()
+  notice('正在重新加载网页…', true)
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration()
+    await registration?.update()
+    if (navigator.serviceWorker?.controller) {
+      await fetchFreshShell(registration?.active || navigator.serviceWorker.controller)
+    } else {
+      const response = await fetch(location.pathname, { cache: 'reload' })
+      if (!response.ok) throw new Error('web_reload_failed')
+    }
+  } catch {
+    throw new Error('web_reload_failed')
+  }
+  const url = new URL(location.href)
+  url.searchParams.set('reload', String(Date.now()))
+  location.replace(url.href)
+}
+
+el('force-reload').addEventListener('click', () => run(forceReload))
+const remoteLink = document.querySelector('.workspace-nav a[href="#/remote"]')
+remoteLink.addEventListener('dblclick', event => {
+  event.preventDefault()
+  void run(forceReload)
+})
+let lastRemoteTap = 0
+remoteLink.addEventListener('pointerup', event => {
+  if (event.pointerType !== 'touch' || !event.isPrimary) return
+  const now = performance.now()
+  if (lastRemoteTap && now - lastRemoteTap <= 400) {
+    lastRemoteTap = 0
+    void run(forceReload)
+  } else lastRemoteTap = now
+})
+
+el('disconnect-mac').addEventListener('click', () => run(async () => {
+  const previous = data.connectionPaused
+  data.connectionPaused = !previous
+  try {
+    await persist()
+  } catch (error) {
+    data.connectionPaused = previous
+    throw error
+  }
+  connectionCheck++
+  online = false
+  if (data.connectionPaused) {
+    clearTimeout(statusTimer)
+    notice('此浏览器已断开 Mac')
+  } else {
+    scheduleStatus(0)
+    await checkConnection()
+    if (online) notice('此浏览器已重新连接 Mac')
+    else throw new Error('mac_offline')
+  }
 }))
 
 el('theme-select-form').addEventListener('submit', event => {
@@ -781,12 +1181,15 @@ el('theme-select-form').addEventListener('submit', event => {
 })
 
 async function pairBrowser(code, name) {
-  auth = await api('pair', { code, name }, false)
-  localStorage.setItem(authKey, JSON.stringify(auth))
+  if (data && auth?.site) await persist()
+  const hints = await navigator.userAgentData?.getHighEntropyValues(['platformVersion']).catch(() => ({}))
+  const ipadDesktop = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1
+  const pairing = await api('pair', { code, name, platformVersion: hints?.platformVersion, ipadDesktop }, false)
+  rememberSite(pairing)
   el('pair').reset()
-  await loadWorkspace()
-  online = true
-  await refresh()
+  await openSite(pairing.site, pairing.token)
+  await checkSiteDirectory().catch(() => {})
+  notice('已与 Mac 同步')
 }
 
 function takePairingCode() {
@@ -797,7 +1200,7 @@ function takePairingCode() {
 }
 
 async function acceptPairingLink(code) {
-  if (auth?.token) {
+  if (auth?.token && !additionalPairing && !siteDirectory?.supported) {
     notice('当前浏览器已配对')
     return
   }
@@ -811,6 +1214,15 @@ el('pair').addEventListener('submit', event => {
   event.preventDefault()
   const values = new FormData(event.currentTarget)
   void run(() => pairBrowser(values.get('code').trim(), values.get('name')))
+})
+el('pair-another-site').addEventListener('click', () => {
+  additionalPairing = !additionalPairing
+  render()
+  if (additionalPairing) el('pair').querySelector('input[name=code]').focus()
+})
+el('site-switch').addEventListener('submit', event => {
+  event.preventDefault()
+  void switchSite(el('site-target').value)
 })
 
 el('workspace').addEventListener('click', event => {
@@ -883,14 +1295,16 @@ el('discard').addEventListener('click', () => run(async () => {
   render()
 }))
 el('forget').addEventListener('click', () => run(async () => {
-  if (!window.confirm('删除此浏览器中的站点缓存、草稿与配对信息？')) return
+  if (!window.confirm('确定清除此浏览器中保存的站点缓存和配对信息？\n\n只存在本机的草稿将被删除。清除后需要重新配对。')) return
   clearTimeout(draftTimer)
   draftTimer = undefined
-  await transaction('readwrite', store => {
-    store.delete(auth.site + ':snapshot')
-    return store.delete(auth.site)
-  })
+  await transaction('readwrite', store => store.clear())
   localStorage.removeItem(authKey)
+  localStorage.removeItem(siteTokensKey)
+  siteTokens = {}
+  siteDirectory = undefined
+  switchMessage = ''
+  additionalPairing = false
   auth = data = undefined
   online = false
   history.replaceState(null, '', articlesRoute)
@@ -899,9 +1313,10 @@ el('forget').addEventListener('click', () => run(async () => {
 
 function scheduleStatus(delay) {
   clearTimeout(statusTimer)
+  if (data?.connectionPaused) return
   statusTimer = setTimeout(async () => {
     if (!document.hidden) await status()
-    scheduleStatus(data?.job ? 2_000 : 12_000)
+    scheduleStatus(data?.job ? 2_000 : !online && navigator.onLine ? 3_000 : 12_000)
   }, delay)
 }
 
@@ -914,6 +1329,7 @@ function renderInstall() {
     : window.isSecureContext ? '可将远程网页添加到主屏幕或应用列表。'
       : '当前局域网地址使用 HTTP。安装网页应用需要通过 HTTPS 访问。'
   el('install').hidden = installed || !window.isSecureContext
+  el('install').textContent = installPrompt ? '安装应用' : '查看安装方法'
   if (el('install').hidden) {
     el('install-help').hidden = true
     el('install').setAttribute('aria-expanded', 'false')
@@ -923,6 +1339,7 @@ displayMode.addEventListener('change', renderInstall)
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault()
   installPrompt = event
+  renderInstall()
 })
 window.addEventListener('appinstalled', () => {
   installPrompt = undefined
@@ -932,6 +1349,7 @@ window.addEventListener('appinstalled', () => {
 el('install').addEventListener('click', async () => {
   const prompt = installPrompt
   installPrompt = undefined
+  renderInstall()
   if (prompt) {
     try {
       await prompt.prompt()
@@ -954,9 +1372,16 @@ new ResizeObserver(() => {
 
 async function start() {
   const pairingCode = takePairingCode()
-  if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/offline.js').catch(() => {})
+  const url = new URL(location.href)
+  if (url.searchParams.has('reload')) {
+    url.searchParams.delete('reload')
+    history.replaceState(null, '', url.href)
+  }
+  if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/offline.js', { updateViaCache: 'none' }).catch(() => {})
   db = await openDB()
   auth = JSON.parse(localStorage.getItem(authKey) || 'null')
+  siteTokens = JSON.parse(localStorage.getItem(siteTokensKey) || '{}')
+  if (auth?.token) rememberSite(auth)
   if (auth?.site) await loadWorkspace()
   else render()
   await status()
@@ -968,13 +1393,16 @@ async function start() {
   })
   scheduleStatus(2_000)
   window.addEventListener('offline', () => {
+    connectionCheck++
     online = false
+    if (siteDirectory) siteDirectory = { ...siteDirectory, online: false }
     renderStatus()
   })
-  window.addEventListener('online', () => void status())
+  window.addEventListener('online', () => scheduleStatus(0))
+  window.addEventListener('pageshow', event => { if (event.persisted) scheduleStatus(0) })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && draftTimer) void persist().catch(() => {})
-    else if (!document.hidden) void status()
+    else if (!document.hidden) scheduleStatus(0)
   })
 }
 

@@ -1,13 +1,23 @@
-const cacheName = 'gridea-editor-shell-v11'
+const cacheName = 'gridea-editor-shell-v37'
 const files = new Set([
-  '/', '/editor.js', '/manage.js', '/editor.css', '/remixicon.woff2', '/manifest.webmanifest',
-  '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
+  '/', '/editor.js', '/manage.js', '/markdown-it.js', '/markdown-toolbar.js',
+  '/editor.css', '/remixicon.woff2', '/manifest.webmanifest',
+  '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png',
 ])
 
+async function reloadShell() {
+  const cache = await caches.open(cacheName)
+  await cache.addAll([...files].map(file => new Request(file, { cache: 'reload' })))
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName)
-    .then(cache => cache.addAll([...files].map(file => new Request(file, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()))
+  event.waitUntil(reloadShell().then(() => self.skipWaiting()))
+})
+
+self.addEventListener('message', event => {
+  if (event.data !== 'reload-shell' || !event.ports[0]) return
+  const port = event.ports[0]
+  event.waitUntil(reloadShell().then(() => port.postMessage(true), () => port.postMessage(false)))
 })
 
 self.addEventListener('activate', event => {
