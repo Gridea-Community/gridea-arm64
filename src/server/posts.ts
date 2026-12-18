@@ -7,9 +7,12 @@ import matter from 'gray-matter'
 import moment from 'moment'
 import { isNotJunk } from 'junk'
 import Model from './model'
+import type { ITag } from './interfaces/tag'
 import { IPost, IPostDb } from './interfaces/post'
 import ContentHelper from '../helpers/content-helper'
-import { articleOptions } from '../helpers/article-options'
+import { validIcon } from './category-icons'
+import { categoryEntries, newCategorySlug, validSlug, CategoryEntry } from './categories'
+import { articleOptions, categoriesOf, categoryName } from '../helpers/article-options'
 import { exportFields } from '../helpers/export-fields'
 import { editFrontMatter } from './front-matter'
 import { atomicWrite } from '../helpers/atomic-file'
@@ -21,17 +24,20 @@ export function assertPostName(value: string) {
 }
 
 export default class Posts extends Model {
+  private indexedCategories: Set<string>
+
   postDir: string
 
   postImageDir: string
 
   constructor(appInstance: any) {
     super(appInstance)
+    this.indexedCategories = new Set(categoriesOf(this.$posts.data.posts || []))
     this.postDir = path.join(this.appDir, 'posts')
     this.postImageDir = `${this.appDir}/post-images`
   }
 
-  public async savePosts() {
+  public async savePosts(persist = true) {
     const resultList: any = []
     const entries = await fse.readdir(this.postDir, { withFileTypes: true })
     const files = entries.filter(item => item.isFile() && isNotJunk(item.name) && item.name.endsWith('.md'))
@@ -40,12 +46,13 @@ export default class Posts extends Model {
       const source = assertDestination(this.appDir, path.join(this.postDir, file))
       let result = fs.readFileSync(source, 'utf8')
       // Avoid gray-matter's shared cache: display normalization must stay in memory.
+      const original = result
       let postMatter = matter(result, {})
       if (typeof postMatter.data.tags === 'string') {
         const tags = postMatter.data.tags.split(/\s+/).filter(Boolean)
         result = editFrontMatter(result, { tags })
         postMatter = matter(result, {})
-        atomicWrite(source, result)
+        if (persist) atomicWrite(source, result)
       }
       const data = postMatter.data
       if (data.title != null) data.title = String(data.title)
@@ -64,7 +71,7 @@ export default class Posts extends Model {
         ...article,
         abstract: '',
         fileName: '',
-        revision: createHash('sha256').update(result).digest('hex'),
+        revision: createHash('sha256').update(persist ? result : original).digest('hex'),
       }
 
       const moreReg = /\n\s*<!--\s*more\s*-->\s*\n/i
@@ -100,12 +107,15 @@ export default class Posts extends Model {
     list.sort((a: any, b: any) => moment(b.data.date).unix() - moment(a.data.date).unix())
 
     this.$posts.data.posts = list
-    this.$posts.write()
+    if (persist) {
+      this.registerNewCategories(this.$posts.data.arm64Categories || [])
+      this.$posts.write()
+    }
     return true
   }
 
-  async list() {
-    await this.savePosts()
+  async list(persist = true) {
+    await this.savePosts(persist)
     const posts = await this.$posts.data.posts
     const helper = new ContentHelper()
 
@@ -132,9 +142,83 @@ export default class Posts extends Model {
     }
   }
 
+  categories(posts: IPostDb[]) {
+    return categoryEntries(categoriesOf(posts), this.$posts.data.arm64Categories, this.indexedCategories)
+  }
+
+  private registerNewCategories(stored: CategoryEntry[]) {
+    const known = new Set(stored.map(c => c.name))
+    const names = categoriesOf(this.$posts.data.posts)
+    for (const entry of categoryEntries(names, stored, this.indexedCategories)) {
+      if (!known.has(entry.name) && !this.indexedCategories.has(entry.name)) {
+        stored.push({ name: entry.name, slug: entry.slug })
+      }
+    }
+    if (stored.length) this.$posts.data.arm64Categories = stored
+  }
+
+  async editCategory(source: string, target: string, slug: string, expected: string, icon?: string, description?: string) {
+    if (description !== undefined && typeof description !== 'string') return 'failed'
+    if (icon !== undefined && icon !== '' && !validIcon(icon)) return 'failed'
+    if (![source, target, slug].every(s => typeof s === 'string' && s === s.trim() && !/[\x00-\x1f\x7f]/.test(s))
+      || (!source && !target) || (slug && !validSlug(slug))) return 'failed'
+    const posts: IPostDb[] = await this.list(false)
+    const entries = this.categories(posts)
+    const affected = posts.filter(p => source && categoryName(p.data.category) === source)
+      .map(p => ({ fileName: p.fileName, revision: p.revision! }))
+    if (expected !== JSON.stringify([entries, affected]) || (source && !entries.some(c => c.name === source))) return 'conflict'
+    const other = entries.filter(c => c.name !== source)
+    if (target && other.some(c => c.name === target || c.slug === slug)) return 'conflict'
+    const stored: CategoryEntry[] = [...(this.$posts.data.arm64Categories || [])]
+    const index = stored.findIndex(c => c.name === source)
+    if (!target) {
+      if (affected.length) return 'conflict'
+      if (index >= 0) stored.splice(index, 1)
+    } else {
+      const previous = entries.find(c => c.name === source)
+      if (affected.length && previous && slug && slug !== previous.slug) return 'conflict'
+      // Renaming keeps the existing identity, including metadata added by newer clients.
+      const keepSlug = source !== target || affected.length > 0
+      const entry: CategoryEntry = {
+        ...stored[index],
+        name: target,
+        slug: slug || (keepSlug && previous?.slug) || newCategorySlug(entries),
+      }
+      if (icon !== undefined && icon !== previous?.icon) {
+        if (icon) entry.icon = icon
+        else delete entry.icon
+      }
+      if (description !== undefined && description.trim() !== previous?.description) {
+        if (description.trim()) entry.description = description.trim()
+        else delete entry.description
+      }
+      if (index >= 0) stored[index] = entry
+      else stored.push(entry)
+    }
+    const persist = () => {
+      // Commit the new name and the matching article index in a single JSON replacement.
+      if (source && source !== target) {
+        for (const post of this.$posts.data.posts) {
+          if (categoryName(post.data.category) !== source) continue
+          if (target) post.data.category = target
+          else delete post.data.category
+          post.revision = this.postRevision(post.fileName)
+        }
+      }
+      this.$posts.data.arm64Categories = stored
+      this.registerNewCategories(stored)
+      this.$posts.write()
+    }
+    if (affected.length && source !== target) {
+      return this.batchEdit(affected, { category: target, mode: 'keep', tags: [] }, persist)
+    }
+    persist()
+    return 'saved'
+  }
+
   batchEdit(selection: { fileName: string, revision: string }[], changes: {
     category?: string, mode: 'keep' | 'add' | 'remove' | 'replace' | 'clear', tags: string[],
-  }) {
+  }, afterWrite?: () => void) {
     const { category, mode, tags } = changes
     const valid = (value: string) => typeof value === 'string' && !/[\x00-\x1f]/.test(value)
     if (!Array.isArray(selection) || !selection.length || !['keep', 'add', 'remove', 'replace', 'clear'].includes(mode)
@@ -168,6 +252,7 @@ export default class Posts extends Model {
         atomicWrite(item.file, item.updated)
         written.push(item)
       }
+      afterWrite?.()
     } catch (error) {
       for (const item of written.reverse()) {
         try { atomicWrite(item.file, item.original) } catch (failure) { console.error('Rollback failed', failure) }
@@ -175,6 +260,34 @@ export default class Posts extends Model {
       throw error
     }
     return 'saved'
+  }
+
+  // The caller has loaded the current Markdown snapshot with list(false).
+  commitTags(tags: ITag[], source?: string, target?: string) {
+    const undo: Array<() => void> = []
+    try {
+      if (source !== undefined && target !== undefined && source !== target) {
+        for (const post of this.$posts.data.posts as IPostDb[]) {
+          const names = post.data.tags
+          if (!Array.isArray(names) || !names.includes(source)) continue
+          if (!post.revision || this.postRevision(post.fileName) !== post.revision) {
+            throw new Error('Article changed during tag update')
+          }
+          const next = names.map(name => name === source ? target : name)
+          undo.push(this.updatePostTags(post.fileName, next))
+          post.data.tags = next
+          post.revision = this.postRevision(post.fileName)!
+        }
+      }
+      this.$posts.data.tags = tags
+      this.registerNewCategories(this.$posts.data.arm64Categories || [])
+      this.$posts.write()
+    } catch (error) {
+      for (const restore of undo.reverse()) {
+        try { restore() } catch (cause) { console.error('Could not restore article tags:', cause) }
+      }
+      throw error
+    }
   }
 
   updatePostTags(fileName: string, tags: string[]) {

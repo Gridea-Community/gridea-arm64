@@ -1,13 +1,19 @@
 <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
 <script type="application/javascript">
 
-AOS.init();
+if (window.AOS) AOS.init();
 
-var app = new Vue({
-  el: '#app',
-  data: {
-    menuVisible: false,
-  },
+const menuButton = document.querySelector('button.menu-btn')
+menuButton.addEventListener('click', () => {
+  const open = menuButton.getAttribute('aria-expanded') !== 'true'
+  menuButton.setAttribute('aria-expanded', String(open))
+  document.querySelector('.sidebar').classList.toggle('full-height', open)
+})
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+    menuButton.click()
+    menuButton.focus()
+  }
 })
 
 </script>
@@ -15,7 +21,7 @@ var app = new Vue({
 <% if (site.customConfig.renderCode) { %>
   <script src="//cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.5.1/build/highlight.min.js"></script>
   <script>
-    hljs.initHighlightingOnLoad()
+    if (window.hljs) hljs.highlightAll()
   </script>
 <% } %>
 

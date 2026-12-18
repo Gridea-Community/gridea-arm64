@@ -1,6 +1,6 @@
 {
   "name": "Fly",
-  "version": "1.0.0",
+  "version": "1.0.0-arm64",
   "author": "EryouHao",
   "repository": "https://github.com/getgridea/gridea-theme-fly",
   "customConfig": [
@@ -92,6 +92,62 @@
       "value": "",
       "type": "input",
       "note": "UA-xxxxxxxxx-x"
+    },
+    {
+      "name": "enableSearch",
+      "label": "首页全文搜索（会增加首页大小）",
+      "group": "文章",
+      "value": false,
+      "type": "switch"
+    },
+    {
+      "name": "showReadingStats",
+      "label": "显示字数和预计阅读时间",
+      "group": "文章",
+      "value": true,
+      "type": "switch"
+    },
+    {
+      "name": "openPostToc",
+      "label": "显示文章目录",
+      "group": "文章",
+      "value": true,
+      "type": "switch"
+    },
+    {
+      "name": "metaDescription",
+      "label": "站点搜索摘要",
+      "group": "SEO",
+      "value": "",
+      "type": "input"
+    },
+    {
+      "name": "systemDark",
+      "type": "switch",
+      "label": "系统深色时使用深色配色",
+      "group": "外观",
+      "value": false
+    },
+    {
+      "name": "showPostCategory",
+      "label": "显示文章分类",
+      "group": "文章分类",
+      "value": true,
+      "type": "switch"
+    },
+    {
+      "name": "showCategoryNavigation",
+      "label": "显示分类入口",
+      "group": "文章分类",
+      "value": true,
+      "type": "switch"
+    },
+    {
+      "name": "showUncategorized",
+      "label": "显示未分类分组",
+      "group": "文章分类",
+      "value": false,
+      "type": "switch"
     }
   ]
 }

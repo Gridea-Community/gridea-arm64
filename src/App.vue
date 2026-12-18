@@ -1,6 +1,6 @@
 <template>
   <div id="gridea-root">
-    <a-config-provider :locale="componentLocale" :theme="componentTheme">
+    <a-config-provider :auto-insert-space-in-button="false" :locale="componentLocale" :theme="componentTheme">
       <router-view />
     </a-config-provider>
   </div>
@@ -39,6 +39,13 @@ export default defineComponent({
           this.appearance === 'dark'
             ? theme.darkAlgorithm
             : theme.defaultAlgorithm,
+        components: {
+          Select: {
+            controlItemBgActive: this.appearance === 'dark' ? '#45402d' : '#fff1b8',
+            controlItemBgHover: this.appearance === 'dark' ? '#38383e' : '#f4f4f5',
+            controlOutline: this.appearance === 'dark' ? 'rgba(232,204,105,0.22)' : 'rgba(27,27,24,0.12)',
+          },
+        },
         token: {
           colorPrimary: this.appearance === 'dark' ? '#e8cc69' : '#1b1b18',
           colorLink: '#1a5ccf',

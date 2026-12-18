@@ -5,7 +5,7 @@
     <div class="social-container">
       <% ['github', 'twitter', 'weibo', 'zhihu', 'facebook'].forEach((item) => { %>
         <% if (site.customConfig[item]) { %>
-          <a href="<%= site.customConfig[item] %>" target="_blank">
+          <a href="<%= site.customConfig[item] %>" target="_blank" rel="noopener noreferrer">
             <i class="fab fa-<%= item %>"></i>
           </a>
         <% } %>
@@ -18,7 +18,7 @@
     </div>
     <div class="row">
       <ul>
-        <% site.posts.forEach(function(post, index) { %>
+        <% site.posts.filter(p => !p.hideInList).forEach(function(post, index) { %>
           <% if (index < 10) { %>
             <li>
               <a href="<%= post.link %>"><%= post.title %></a>
@@ -34,13 +34,13 @@
     </div>
     <div class="row">
       <% site.tags.forEach(function(tag, tagIndex) { %>
-        <a href="<%= tag.link %>" class="badge <%= ['', 'secondary', 'success', 'warning', 'secondary'][Math.floor(Math.random()*5)] %>">
+        <a href="<%= tag.link %>" class="badge <%= ['secondary', 'success', 'warning'][(tag.name.charCodeAt(0) || 0) % 3] %>">
           <%= tag.name %>
         </a>
       <% }); %>
     </div>
   </div>
   <div class="paper">
-    <%- themeConfig.footerInfo %> | <a class="rss" href="<%= themeConfig.domain %>/atom.xml" target="_blank">RSS</a>
+    <%- themeConfig.footerInfo %> | <a class="rss" href="<%= themeConfig.domain %>/atom.xml" target="_blank" rel="noopener noreferrer">RSS</a>
   </div>
 </div>

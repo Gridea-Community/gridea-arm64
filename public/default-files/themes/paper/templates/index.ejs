@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
   <head>
     <%- include('./_blocks/head', { siteTitle: themeConfig.siteName }) %>
   </head>
@@ -9,6 +9,7 @@
     <div id="top" class="row site">
       <div class="sm-12 md-8 col">
         <div class="paper">
+          <%- include('./_blocks/search') %>
           <%- include('./_blocks/post-list') %>
         </div>
         
@@ -18,5 +19,8 @@
       <%- include('./_blocks/sidebar') %>
     </div>
     <%- include('./_blocks/scripts') %>
+  <% if (site.customConfig.enableSearch) { %>
+      <script src="<%= themeConfig.domain.replace(/\/+$/, '') %>/media/gridea-search.js"></script>
+    <% } %>
   </body>
 </html>

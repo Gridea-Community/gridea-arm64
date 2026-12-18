@@ -1,14 +1,15 @@
-<% posts.forEach(function(post) { %>
+<% posts.filter(p => !p.hideInList).forEach(function(post) { %>
 <section class="post-item">
     <div class="content">
       <a href="<%= post.link %>">
-        <h2 class="post-title"><%= post.title %></h2>
+        <h2 class="post-title"><% if (post.isTop) { %><span class="gridea-pin">置顶</span><% } %><%= post.title %></h2>
       </a>
       <div class="post-abstract">
         <%- post.abstract %>
       </div>
       <div class="post-info">
-        <span><i class="icon icon-calendar-outline"></i> <%= post.dateFormat %></span>
+        <span><i class="icon icon-calendar-outline"></i> <%= post.dateFormat %><% if (post.stats && site.customConfig.showReadingStats !== false) { %> · <small class="gridea-reading"><%= post.stats.words %> 字 · 约 <%= Math.max(1, post.stats.minutes) %> 分钟</small><% } %></span>
+        <%- include('./post-category', { item: post }) %>
         <% if (post.tags.length > 0) { %>
           <span>
             <i class="icon icon-pricetags-outline"></i>

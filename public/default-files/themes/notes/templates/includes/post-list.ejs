@@ -1,16 +1,14 @@
 <div class="post-container">
-  <% posts.forEach(function(post) { %>
+  <% posts.filter(p => !p.hideInList).forEach(function(post) { %>
     <article class="post">
       <a href="<%= post.link %>">
-        <h2 class="post-title"><%= post.title %></h2>
+        <h2 class="post-title"><% if (post.isTop) { %><span class="gridea-pin">置顶</span><% } %><%= post.title %></h2>
       </a>
       <div class="post-info">
         <span>
-          <%= post.dateFormat %>
+          <%= post.dateFormat %><% if (post.stats && site.customConfig.showReadingStats !== false) { %> · <span class="gridea-reading"><%= post.stats.words %> 字 · 约 <%= Math.max(1, post.stats.minutes) %> 分钟</span><% } %>
         </span>
-        <span>
-          <%= post.stats.text %>
-        </span>
+        <%- include('./post-category', { item: post }) %>
         <% post.tags.forEach(function(tag) { %>
           <a href="<%= tag.link %>" class="post-tag">
             # <%= tag.name %>

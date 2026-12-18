@@ -12,7 +12,7 @@
     <div class="remote-sections">
       <div v-if="!enabled && relaySources.length" class="actions reuse-relay">
         <a-select v-model:value="relaySource" aria-label="选择其他站点的中继" placeholder="选择其他站点的中继"
-          :options="relaySources" :disabled="busy" />
+          popup-class-name="settings-long-options" :options="relaySources" :disabled="busy" />
         <a-button :disabled="busy || !relaySource" @click="reuseRelay">沿用中继并启用</a-button>
       </div>
       <section v-if="setupStep === 1" class="remote-section setup-step">
@@ -53,7 +53,7 @@
               <a-button v-if="!connected" :loading="connecting" :disabled="busy || connecting" @click="reconnect">
                 立即重连
               </a-button>
-              <a-button :disabled="busy || !connected" @click="pair">配对浏览器</a-button>
+              <a-button :disabled="busy || !connected" @click="pair">{{ $t('pairBrowser') }}</a-button>
             </div>
           </div>
           <p v-if="connected && relayVersion !== undefined" class="relay-version muted" role="status">
@@ -73,15 +73,24 @@
             <span>允许从 Remote 网页切换到此站点</span>
           </div>
           <figure v-if="invitation" class="quick-open">
-            <div class="qr-frame" role="img" aria-label="配对浏览器二维码">
+            <div class="qr-frame" role="img" :aria-label="$t('pairQr')">
               <QRCode :value="invitation.link" type="svg" :size="144" :bordered="false" color="#000000" bg-color="#ffffff" />
             </div>
             <figcaption>
-              <p>手机扫码，或在其他电脑的浏览器打开配对链接。邀请 5 分钟内有效，只能使用一次。</p>
-              <label>手动输入的配对码
-                <a-input :value="invitation.code" readonly @focus="selectCode" />
-              </label>
-              <a-button :disabled="busy" @click="copyPairingLink">{{ linkCopied ? '已复制链接' : '复制配对链接' }}</a-button>
+              <p>{{ $t('pairHint') }}</p>
+              <div class="pairing-field">
+                <label for="remote-pair-code">{{ $t('pairCode') }}</label>
+                <div class="pairing-row">
+                  <a-input id="remote-pair-code" :value="invitation.code" readonly @focus="selectCode" />
+                  <a-button class="copy-pair-code" :disabled="busy" :title="copyCodeLabel"
+                    :aria-label="copyCodeLabel" @click="copyInvitation('code')">
+                    <i :class="copiedPart === 'code' ? 'ri-check-line' : 'ri-file-copy-line'" aria-hidden="true"></i>
+                  </a-button>
+                </div>
+              </div>
+              <a-button :disabled="busy" @click="copyInvitation('link')">
+                {{ $t(copiedPart === 'link' ? 'pairLinkCopied' : 'copyPairLink') }}
+              </a-button>
             </figcaption>
           </figure>
         </section>
@@ -180,6 +189,7 @@
 
 <script setup lang="ts">
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { QRCode } from 'ant-design-vue'
 import { ipcRenderer } from '@/helpers/renderer-bridge'
 import type { RelayVersion } from '@/server/remote-connection'
@@ -205,7 +215,10 @@ const setupPending = ref(false)
 const copied = ref(false)
 const invitation = ref<{ code: string, link: string, expiresAt: number, previous: Set<string> }>()
 let expiryTimer: ReturnType<typeof setTimeout> | undefined
-const linkCopied = ref(false)
+const { t } = useI18n()
+const copiedPart = ref<'code' | 'link'>()
+const copyCodeLabel = computed(() => t(copiedPart.value === 'code' ? 'pairCodeCopied' : 'copyPairCode'))
+let copyTimer: ReturnType<typeof setTimeout> | undefined
 const error = ref('')
 type Device = { id: string, name: string, browser?: string, pairedAt?: string }
 const devices = ref<Device[]>([])
@@ -403,7 +416,8 @@ function forgetLocal() {
 function hideInvitation() {
   clearTimeout(expiryTimer)
   invitation.value = undefined
-  linkCopied.value = false
+  clearTimeout(copyTimer)
+  copiedPart.value = undefined
 }
 
 function pair() {
@@ -421,14 +435,18 @@ function pair() {
   })
 }
 
-function copyPairingLink() {
+function copyInvitation(part: 'code' | 'link') {
   return run(async () => {
-    if (!invitation.value || invitation.value.expiresAt <= Date.now()) {
+    const current = invitation.value
+    if (!current || current.expiresAt <= Date.now()) {
       hideInvitation()
-      throw new Error('邀请已过期，请重新配对浏览器')
+      throw new Error(t('pairExpired'))
     }
-    await navigator.clipboard.writeText(invitation.value.link)
-    linkCopied.value = true
+    await navigator.clipboard.writeText(current[part])
+    if (invitation.value !== current) return
+    clearTimeout(copyTimer)
+    copiedPart.value = part
+    copyTimer = setTimeout(() => { copiedPart.value = undefined }, 2000)
   })
 }
 
@@ -494,7 +512,7 @@ onUnmounted(stopRefresh)
 .forget-local { margin-inline-start: 16px; }
 .remote-unconfigured { margin-inline-start: 10px; }
 .reuse-relay { margin-bottom: 20px; }
-.reuse-relay .ant-select { min-width: 215px; }
+.reuse-relay .ant-select { flex: 1 1 300px; min-width: 0; max-width: 100%; }
 .switch-access { margin-top: 12px; }
 .remote-sections { margin-inline: 12.5%; }
 .remote-intro-content { max-width: 720px; line-height: 1.55; }
@@ -502,7 +520,7 @@ onUnmounted(stopRefresh)
 .remote-intro ul { margin: 0; padding-inline-start: 20px; list-style: disc; }
 .remote-intro li + li { margin-top: 3px; }
 .remote-intro ul + p { margin-top: 10px; }
-.remote-guide-link { display: inline-block; margin-top: 8px; text-decoration: underline; }
+.remote-guide-link { display: inline-block; margin-top: 8px; }
 .remote-section + .remote-section { margin-top: 24px; }
 .remote-section { border-top: 1px solid var(--gridea-border, rgba(128, 128, 128, 0.25)); padding-top: 20px; }
 .remote-section h3 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
@@ -549,7 +567,10 @@ onUnmounted(stopRefresh)
 .quick-open { display: flex; flex-wrap: wrap; align-items: start; gap: 16px; margin: 16px 0 0; }
 .qr-frame { flex: none; padding: 12px; background: #fff; border-radius: 6px; }
 .quick-open figcaption { display: grid; flex: 1 1 240px; min-width: 0; gap: 10px; justify-items: start; }
-.quick-open label { width: 100%; }
+.pairing-field { width: 100%; min-width: 0; }
+.pairing-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.pairing-row input { flex: 1; min-width: 0; }
+.copy-pair-code { flex: none; width: 30px; padding: 0; font-size: 16px; }
 .device-table-scroll { overflow-x: auto; }
 .device-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .device-heading h3 { margin: 0; }

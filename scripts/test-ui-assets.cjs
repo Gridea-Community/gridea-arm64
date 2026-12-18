@@ -24,3 +24,32 @@ assert.match(fontCSS, /font-weight:\s*400/)
 assert.match(fontCSS, /font-style:\s*normal/)
 for (const match of fontCSS.matchAll(/url\(['"]?([^)'"\s]+)['"]?\)/g)) assert.ok(fs.existsSync(path.join(path.dirname(require.resolve('@fontsource/noto-serif/index.css')), match[1])), 'Missing font: ' + match[1])
 console.log(`PASS UI resources: ${classes.size} icon names and glyph mappings, Noto Serif family/weight and all CSS font files`)
+
+// Catch missing translations, accidental spacing and lost interpolation parameters.
+const ts = require('typescript')
+function readMessages(name) {
+  const source = fs.readFileSync(path.join(root, 'src/assets', name + '.ts'), 'utf8')
+  const output = {}
+  new Function('exports', ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(output)
+  return output.default
+}
+function checkMessages(reference, actual, label) {
+  assert.deepEqual(Object.keys(actual).sort(), Object.keys(reference).sort(), label)
+  for (const [key, original] of Object.entries(reference)) {
+    const value = actual[key], id = label + '.' + key
+    if (typeof original === 'object') {
+      checkMessages(original, value, id)
+      continue
+    }
+    assert.equal(value.trim(), value, id)
+    assert.doesNotMatch(value, /[\u3000]| {2}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}] [\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u, id)
+    const slots = text => (text.match(/\{\w+\}/g) || []).sort()
+    assert.deepEqual(slots(value), slots(original), id)
+  }
+}
+const ui = readMessages('locales')
+const menus = readMessages('locales-menu')
+for (const [lang, messages] of Object.entries(ui)) checkMessages(ui.zhHans, messages, lang)
+for (const [lang, messages] of Object.entries(menus)) checkMessages(menus['zh-CN'], messages, lang)
+for (const lang of ['fr_FR', 'ru', 'ja_JP']) assert.notEqual(ui[lang].remoteEditConflict, ui.en.remoteEditConflict)
+console.log('PASS desktop localization: UI and menu keys, spacing, placeholders and conflict notices')

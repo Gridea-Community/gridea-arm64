@@ -1,12 +1,20 @@
 <script type="application/javascript">
 
-hljs.initHighlightingOnLoad()
+if (window.hljs) hljs.highlightAll()
 
-var app = new Vue({
-  el: '#app',
-  data: {
-    menuVisible: false,
-  },
+const menuButton = document.querySelector('button.menu-btn')
+menuButton.addEventListener('click', () => {
+  const open = menuButton.getAttribute('aria-expanded') !== 'true'
+  menuButton.setAttribute('aria-expanded', String(open))
+  document.querySelector('.menu-container').style.display = open ? 'flex' : 'none'
+  menuButton.classList.toggle('icon-close-outline', open)
+  menuButton.classList.toggle('icon-menu-outline', !open)
+})
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+    menuButton.click()
+    menuButton.focus()
+  }
 })
 
 </script>

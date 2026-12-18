@@ -12,7 +12,7 @@ export default class SiteEvents {
     ipcMain.removeAllListeners('app-source-folder-set')
 
     ipcMain.on('app-site-reload', async (event: IpcMainEvent, params: any) => {
-      const result = await appInstance.loadSite()
+      const result = await appInstance.loadSite(true, params?.persistIndex === true)
       if (!event.sender.isDestroyed()) event.sender.send('app-site-loaded', result)
     })
 

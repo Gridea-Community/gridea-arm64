@@ -1,11 +1,22 @@
+import { createHash } from 'node:crypto'
 import Model from './model'
+import Posts from './posts'
+import type { IApplication } from './interfaces/application'
+import type { IPostDb } from './interfaces/post'
 import { ITag } from './interfaces/tag'
 import slug from '../helpers/slug'
 import { UrlFormats } from '../helpers/enums'
 
+// Markdown-only tags need the same URL across read-only loads and machines.
+// Explicitly created tags and existing stored slugs retain their IDs.
+function inferredTagId(name: string) {
+  const hex = createHash('sha256').update('gridea-tag:' + name).digest('hex')
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32)].join('-')
+}
+
 export default class Tags extends Model {
-  public async saveTags() {
-    const posts = this.$posts.data.posts
+  public async saveTags(snapshot?: IPostDb[]) {
+    const posts = snapshot ?? this.$posts.data.posts
     let list: any = []
     posts.forEach((post: any) => {
       if (Array.isArray(post.data.tags)) {
@@ -47,7 +58,7 @@ export default class Tags extends Model {
 
         return {
           name: item,
-          slug: tagUrlFormat === UrlFormats.Slug ? slug(item) : globalThis.crypto.randomUUID(),
+          slug: tagUrlFormat === UrlFormats.Slug ? slug(item) : inferredTagId(item),
           used: true,
         }
       })
@@ -55,11 +66,11 @@ export default class Tags extends Model {
     const tags = [...newUsedTags, ...existUsedTags, ...unusedTags]
 
     this.$posts.data.tags = tags
-    this.$posts.write()
+    if (!snapshot) this.$posts.write()
   }
 
-  async list() {
-    await this.saveTags()
+  async list(snapshot?: IPostDb[]) {
+    await this.saveTags(snapshot)
     const tags = await this.$posts.data.tags
     return tags
   }
@@ -69,22 +80,31 @@ export default class Tags extends Model {
     this.$posts.write()
   }
 
-  public async saveTag(tag: ITag) {
-    const tags = await this.$posts.data.tags
-    if (typeof tag.index === 'number' && tag.index >= 0) {
-      tags[tag.index] = tag
-    } else {
-      tags.push(tag)
-    }
-    this.$posts.data.tags = tags
-    this.$posts.write()
-    return tags
-  }
-
   public async deleteTag(tagValue: string) {
     const tag = this.$posts.data.tags.filter((item: any) => item.name === tagValue)
     this.$posts.data.tags = this.$posts.data.tags.filter((item: any) => item.name !== tagValue)
     this.$posts.write()
     return tag
   }
+}
+
+export async function editTag(site: IApplication, tag: ITag, base: string) {
+  const posts = new Posts(site)
+  const tags: ITag[] = await new Tags(site).list(await posts.list(false))
+  if (base !== JSON.stringify([site.appDir, tags])) return 'conflict'
+  const index = tag.index ?? -1
+  if (!Number.isInteger(index) || index < -1 || index >= tags.length) return 'conflict'
+  const original = tags[index]
+  const name = tag.name.trim()
+  const url = (tag.slug || '').trim()
+  if (original?.used && url !== (original.slug || '')) return 'locked'
+  if (!name || /[\x00-\x1f\x7f\u0085\u2028\u2029]/u.test(name)) return 'failed'
+  if (url !== original?.slug && (!url || url === '.' || url === '..' || /[\\/\x00-\x1f]/.test(url))) return 'failed'
+  const key = (value: string) => value.normalize('NFC').toLowerCase()
+  if (tags.some((item, i) => i !== index && (key(item.name) === key(name)
+    || (url && key(item.slug || '') === key(url))))) return 'duplicate'
+  if (original) tags[index] = { ...original, name, slug: url }
+  else tags.push({ name, slug: url, used: false })
+  posts.commitTags(tags, original?.name, name)
+  return 'saved'
 }

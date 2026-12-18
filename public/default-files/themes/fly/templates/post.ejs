@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
   <head>
     <%- include('./includes/head', { siteTitle: `${post.title} | ${themeConfig.siteName}` }) %>
   </head>
@@ -16,7 +16,8 @@
           <% } %>
           <h2 class="post-title"><%= post.title %></h2>
           <div class="post-info post-detail-info">
-            <span><i class="icon-calendar-outline"></i> <%= post.dateFormat %></span>
+            <span><i class="icon-calendar-outline"></i> <%= post.dateFormat %><% if (post.stats && site.customConfig.showReadingStats !== false) { %> · <small class="gridea-reading"><%= post.stats.words %> 字 · 约 <%= Math.max(1, post.stats.minutes) %> 分钟</small><% } %></span>
+            <%- include('./includes/post-category', { item: post }) %>
             <% if (post.tags.length > 0) { %>
               <span>
                 <i class="icon-pricetags-outline"></i>
@@ -31,14 +32,29 @@
               </span>
             <% } %>
           </div>
-          <div class="post-content" v-pre>
+          <% if (site.customConfig.openPostToc !== false && post.toc && post.toc.includes('<a ')) { %>
+              <details class="gridea-toc" v-pre>
+                <summary>文章目录</summary>
+                <%- post.toc %>
+              </details>
+            <% } %>
+            <div class="post-content" v-pre>
             <%- post.content %>
           </div>
         </div>
 
+        <% if (post.prevPost && !post.hideInList) { %>
+          <div class="next-post">
+            <a class="purple-link" rel="prev" href="<%= post.prevPost.link %>">
+              <h3 class="post-title">
+                上一篇：<%= post.prevPost.title %>
+              </h3>
+            </a>
+          </div>
+          <% } %>
         <% if (post.nextPost && !post.hideInList) { %>
           <div class="next-post">
-            <a class="purple-link" href="<%= post.nextPost.link %>">
+            <a class="purple-link" rel="next" href="<%= post.nextPost.link %>">
               <h3 class="post-title">
                 下一篇：<%= post.nextPost.title %>
               </h3>

@@ -1,6 +1,5 @@
-
 <!DOCTYPE html>
-<html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
   <head>
     <%- include('./includes/head', { siteTitle: `${tag.name} | ${themeConfig.siteName}` }) %>
   </head>
@@ -13,7 +12,7 @@
         <div class="current-tag-container">
           <h2 class="title">
             <i class="icon icon-pricetags-outline"></i> <%= tag.name %>
-          </h2> 
+          </h2>
         </div>
 
         <%- include('./includes/post-list') %>

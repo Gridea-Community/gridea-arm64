@@ -1,0 +1,37 @@
+<%
+  // site is recreated on every build. Group public articles once, across all pages.
+  if (!site.categoryView) {
+    const nameOf = value => (typeof value === 'string' ? value : value?.name || '').trim()
+    const base = themeConfig.domain.replace(/\/+$/, '')
+    const groups = new Map()
+    const links = new Map()
+    const nativeLink = value => typeof value === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(value)
+    const index = nativeLink(site.categoriesLink) ? site.categoriesLink : base + '/' + (site.categoryIndexPath || 'categories') + '/'
+    for (const value of site.categories || []) {
+      const name = nameOf(value)
+      if (name) groups.set(name, [])
+      if (nativeLink(value?.link)) links.set(name, value.link)
+    }
+    for (const article of site.posts) {
+      if (article.hideInList || article.published === false) continue
+      const name = nameOf(article.category)
+      if (!name && !site.customConfig.showUncategorized) continue
+      if (!groups.has(name)) groups.set(name, [])
+      groups.get(name).push(article)
+      const link = article.categoryLink || article.category?.link
+      if (nativeLink(link)) links.set(name, link)
+    }
+    for (const [name, posts] of groups) if (!posts.length) groups.delete(name)
+    const id = name => name ? 'category-' + encodeURIComponent(name) : 'uncategorized'
+    // Prefer native links when supplied. Otherwise encode the fragment separately from the DOM id.
+    const href = name => links.get(name) || index + '#' + encodeURIComponent(id(name))
+    const navigate = site.customConfig.showCategoryNavigation !== false
+    site.categoryView = { groups, index, nameOf, id, href, navigate,
+      show: site.customConfig.showPostCategory !== false,
+      menu: navigate && groups.size && !(site.menus || []).some(m => {
+        const href = m.link.replace(/\/+$/, '')
+        return href === index.replace(/\/+$/, '') || base + href === index.replace(/\/+$/, '')
+      })
+    }
+  }
+-%>

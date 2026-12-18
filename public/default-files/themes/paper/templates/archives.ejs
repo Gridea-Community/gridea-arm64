@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
   <head>
     <%- include('./_blocks/head', { siteTitle: `文章归档 | ${themeConfig.siteName}` }) %>
   </head>
@@ -15,7 +15,7 @@
           <div class="archives-container">
             <% years.forEach(function(year) { %>
               <h3 class="year" data-aos-delay="500"><%- year %></h3>
-              <% posts.forEach(function(post) { %>
+              <% posts.filter(p => !p.hideInList).forEach(function(post) { %>
                 <%if (post.date.indexOf(year) !== -1) { %>
                   <article class="post">
                     <a href="<%= post.link %>">
@@ -23,6 +23,7 @@
                         <%= post.title %>
                       </h4>
                     </a>
+                    <%- include('./_blocks/post-category', { item: post }) %>
                   </article>
                 <% } %>
               <% }); %>

@@ -1,3 +1,4 @@
+import { categoryIcons } from './server/category-icons'
 import { versionDisplay } from './helpers/version-display'
 import { setPreviewSound } from './helpers/preview-sound'
 import fs from 'node:fs'
@@ -10,7 +11,7 @@ import editorPermission from './helpers/editor-permissions'
 import ipcMain, { setTrustedWindow } from './helpers/trusted-ipc'
 import shell from './helpers/external-link'
 import {
-  app, protocol, BrowserWindow, Menu, clipboard, dialog, nativeTheme, powerMonitor, screen,
+  app, protocol, BrowserWindow, Menu, clipboard, dialog, nativeTheme, powerMonitor, screen, shell as systemShell,
 } from 'electron'
 import createProtocol from './helpers/protocol'
 import App from './server/app'
@@ -49,6 +50,22 @@ ipcMain.handle('app-select-folder', async () => {
   if (!result.canceled) result.filePaths.forEach(grantFolder)
   return result
 })
+ipcMain.handle('app-open-site-folder', (_event, expected) => siteOperation(async () => {
+  const folder = currentApp?.appDir
+  if (!folder || folder !== expected || !fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) return false
+  return (await systemShell.openPath(folder)) === ''
+}))
+ipcMain.handle('app-category-icons', () => categoryIcons)
+ipcMain.handle('app-category', (_event, folder, source, target, slug, expected, icon, description) => siteOperation(async () => {
+  const site = currentApp
+  if (!site || site.appDir !== folder) return 'conflict'
+  try {
+    return await new Posts(site).editCategory(source, target, slug, expected, icon, description)
+  } catch (error) {
+    console.error('Category edit failed', error)
+    return 'failed'
+  }
+}))
 ipcMain.handle('app-batch-posts', (_event, folder, selection, changes) => siteOperation(() => {
   const site = currentApp
   if (!site || site.appDir !== folder) return 'conflict'
@@ -284,8 +301,10 @@ function createWindow() {
 
   }
 
+  win.on('focus', () => currentApp?.monitor.check())
   win.on('closed', () => {
     if (win === createdWindow) {
+      currentApp?.monitor.stop()
       win = null
       // A disconnected relay may still be retrying. Keep its site and queue alive on macOS.
       if (!quitting && process.platform === 'darwin' && currentApp?.remote.status().enabled) return
@@ -303,6 +322,7 @@ function createWindow() {
     // The new renderer reloads the active site, including changes made while closed.
     currentApp.mainWindow = createdWindow
     currentApp.previewServer = s.app
+    currentApp.monitor.start()
     return
   }
 
@@ -316,6 +336,7 @@ function createWindow() {
   // Init app
   const appInstance = new App(setting)
   currentApp = appInstance
+  appInstance.monitor.start()
   appInstance.remote.restore()
   console.log('Main process runing...', appInstance.appDir) // DELETE ME
 }
@@ -442,7 +463,10 @@ app.on('activate', () => {
 app.on('ready', async () => {
   if (!primaryInstance || quitting) return
   powerMonitor.on('suspend', () => currentApp?.remote.suspend(true))
-  powerMonitor.on('resume', () => currentApp?.remote.suspend(false))
+  powerMonitor.on('resume', () => {
+    currentApp?.remote.suspend(false)
+    currentApp?.monitor.check()
+  })
   // if (isDevelopment && !process.env.IS_TEST) {
   //   // Install Vue Devtools
   //   await installVueDevtools()

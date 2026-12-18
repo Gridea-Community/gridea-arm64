@@ -35,7 +35,7 @@
       </a-form-item>
       <template v-if="['netlify'].includes(form.platform)">
         <a-form-item
-          label="Site ID"
+          :label="$t('deploySiteId')"
           :labelCol="formLayout.label"
           :wrapperCol="formLayout.wrapper"
           :colon="false"
@@ -43,7 +43,7 @@
           <a-input v-model:value="form.netlifySiteId" />
         </a-form-item>
         <a-form-item
-          label="Access Token"
+          :label="$t('deployToken')"
           :labelCol="formLayout.label"
           :wrapperCol="formLayout.wrapper"
           :colon="false"
@@ -121,7 +121,7 @@
       </template>
       <template v-if="['sftp'].includes(form.platform)">
         <a-form-item
-          label="Port"
+          :label="$t('deployPort')"
           :labelCol="formLayout.label"
           :wrapperCol="formLayout.wrapper"
           :colon="false"
@@ -129,7 +129,7 @@
           <a-input-number v-model:value="form.port" />
         </a-form-item>
         <a-form-item
-          label="Server"
+          :label="$t('deployServer')"
           :labelCol="formLayout.label"
           :wrapperCol="formLayout.wrapper"
           :colon="false"
@@ -137,7 +137,7 @@
           <a-input v-model:value="form.server" />
         </a-form-item>
         <a-form-item
-          label="Username"
+          :label="$t('deployUser')"
           :labelCol="formLayout.label"
           :wrapperCol="formLayout.wrapper"
           :colon="false"
@@ -145,18 +145,18 @@
           <a-input v-model:value="form.username" />
         </a-form-item>
         <a-form-item
-          label="Connect Type"
+          :label="$t('deployAuth')"
           :labelCol="formLayout.label"
           :wrapperCol="formLayout.wrapper"
           :colon="false"
         >
           <a-radio-group name="remoteType" v-model:value="remoteType">
-            <a-radio value="password">Password</a-radio>
+            <a-radio value="password">{{ $t('deployPassword') }}</a-radio>
             <a-radio value="key">SSH Key</a-radio>
           </a-radio-group>
         </a-form-item>
         <a-form-item
-          label="Password"
+          :label="$t('deployPassword')"
           :labelCol="formLayout.label"
           :wrapperCol="formLayout.wrapper"
           :colon="false"
@@ -165,7 +165,7 @@
           <a-input-password v-model:value="form.password" />
         </a-form-item>
         <a-form-item
-          label="Private Key Path"
+          :label="$t('deployKeyPath')"
           :labelCol="formLayout.label"
           :wrapperCol="formLayout.wrapper"
           :colon="false"
@@ -175,7 +175,7 @@
           <a-input v-model:value="form.privateKey" />
         </a-form-item>
         <a-form-item
-          label="Remote Path"
+          :label="$t('deployPath')"
           :labelCol="formLayout.label"
           :wrapperCol="formLayout.wrapper"
           :colon="false"
@@ -281,6 +281,8 @@ export default defineComponent({
     } as ISetting
     const remoteType = 'password'
     return {
+      savedForm: '',
+      base: '',
       detectLoading,
       formLayout,
       protocol,
@@ -323,6 +325,7 @@ export default defineComponent({
     },
   },
   methods: {
+    snapshot(): string { return JSON.stringify([this.form, this.protocol, this.remoteType]) },
     submit(): any {
       // const formValid = this.checkFormValid()
       // if (!formValid) { return false }
@@ -338,10 +341,17 @@ export default defineComponent({
         form.password = ''
       }
 
-      ipcRenderer.send('setting-save', form)
+      const submitted = this.snapshot()
+      const base = JSON.stringify([this.site.appDir, form])
+      ipcRenderer.send('setting-save', form, this.base)
       ipcRenderer.once(
         'setting-saved',
-        (event: IpcRendererEvent, result: any) => {
+        (event: IpcRendererEvent, result: any, reason?: string) => {
+          if (reason === 'conflict') return this.$message.error(String(this.$t('remoteEditConflict')))
+          if (result) {
+            this.base = base
+            this.savedForm = submitted
+          }
           if (!result) {
             this.$message.error(String(this.$t('saveError')))
             return
@@ -359,10 +369,17 @@ export default defineComponent({
         domain: `${this.protocol}${this.form.domain}`,
       }
 
-      ipcRenderer.send('setting-save', form)
+      const submitted = this.snapshot()
+      const base = JSON.stringify([this.site.appDir, form])
+      ipcRenderer.send('setting-save', form, this.base)
       ipcRenderer.once(
         'setting-saved',
-        (event: IpcRendererEvent, result: any) => {
+        (event: IpcRendererEvent, result: any, reason?: string) => {
+          if (reason === 'conflict') return this.$message.error(String(this.$t('remoteEditConflict')))
+          if (result) {
+            this.base = base
+            this.savedForm = submitted
+          }
           if (!result) {
             this.$message.error(String(this.$t('saveError')))
             return
@@ -404,29 +421,21 @@ export default defineComponent({
     },
   },
   watch: {
+    'site.setting': {
+      immediate: true,
+      handler(setting: ISetting) {
+        if (!setting || (this.savedForm && this.snapshot() !== this.savedForm)) return
+        this.base = JSON.stringify([this.site.appDir, setting])
+        for (const key of Object.keys(this.form)) this.form[key] = setting[key]
+        const domain = setting.domain || ''
+        const end = domain.indexOf('://')
+        this.protocol = end < 0 ? 'https://' : domain.slice(0, end + 3)
+        this.form.domain = end < 0 ? domain : domain.slice(end + 3)
+        this.remoteType = this.form.privateKey ? 'key' : 'password'
+        this.savedForm = this.snapshot()
+      },
+    },
     'form.token': [{ handler: 'onTokenChanged' }],
-  },
-  mounted(): any {
-    const {
-      form,
-      site: { setting },
-    } = this
-    console.log('setting', setting)
-    Object.keys(form).forEach((key: string) => {
-      if (key === 'domain') {
-        const protocolEndIndex = setting[key].indexOf('://')
-        if (protocolEndIndex !== -1) {
-          form[key] = setting[key].substring(protocolEndIndex + 3)
-          this.protocol = setting[key].substring(0, protocolEndIndex + 3)
-        }
-      } else {
-        form[key] = setting[key]
-      }
-    })
-
-    if (form.privateKey) {
-      this.remoteType = 'key'
-    }
   },
 })
 </script>

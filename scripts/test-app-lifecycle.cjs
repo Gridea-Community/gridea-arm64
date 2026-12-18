@@ -11,6 +11,7 @@ function launch(primary = true, enabled = false) {
  const instances = []
  class Site {
   constructor(settings) { Object.assign(this, settings); instances.push(this) }
+  monitor = { checks: 0, start() { this.active = true }, stop() { this.active = false }, check() { this.checks++ } }
   remote = {
    status: () => ({ enabled, connected: false }),
    restore() { this.restores = (this.restores || 0) + 1 },
@@ -21,6 +22,7 @@ function launch(primary = true, enabled = false) {
  app.setAboutPanelOptions = options => { app.aboutPanelOptions = options }
  const mocks = { './helpers/version-display': { versionDisplay: 'Test version' }, './helpers/preview-sound': { setPreviewSound() {} }, 'node:fs': fs, 'node:crypto': require('node:crypto'), './helpers/atomic-file': { atomicWrite() {} }, './helpers/draft-recovery': { isDraftSnapshot: () => false }, './helpers/app-language': { systemLanguage: () => 'zhHans', isAppLanguage: () => true, menuLocaleByLanguage: { zhHans: 'zh-CN' } }, url: require('node:url'), './helpers/process-diagnostics': () => {}, electron: { app, BrowserWindow: Window, protocol: { registerSchemesAsPrivileged() {} }, Menu: { buildFromTemplate: () => ({}), setApplicationMenu() {} }, dialog: {}, nativeTheme: {}, powerMonitor, screen: { getCursorScreenPoint: () => ({x:0,y:0}), getDisplayNearestPoint: () => ({ workArea: { x:0,y:24,width:1440,height:876 } }) } }, './helpers/file-access': { grantFolder() {} }, './helpers/editor-permissions': () => false, './helpers/trusted-ipc': { ...ipc, default: ipc, __esModule: true, setTrustedWindow() {} }, './helpers/external-link': { openExternal: () => Promise.resolve() }, './helpers/protocol': () => {}, './helpers/media-protocol': { registerMediaProtocol() {}, grantImage() {} }, './server/app': Site, './assets/locales-menu': { 'zh-CN': {} }, './server': () => { const s = { app: {}, closes: 0, close() { this.closes++ } }; servers.push(s); return s }, path }
  mocks['./server/posts'] = class Posts {}
+ mocks['./server/category-icons'] = {}
  mocks['./server/export-site'] = {}
  mocks['./helpers/site-operation'] = { siteOperation: operation => Promise.resolve().then(operation) }
  const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src/background.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText
@@ -29,6 +31,9 @@ function launch(primary = true, enabled = false) {
 }
 const m = launch(); m.app.emit('ready'); assert.equal(m.windows.length, 1)
 m.powerMonitor.emit('suspend'); m.powerMonitor.emit('resume')
+m.windows[0].emit('focus')
+assert.equal(m.instances[0].monitor.checks, 2)
+assert.equal(m.instances[0].monitor.active, true)
 assert.deepEqual(m.remoteEvents, [true, false])
 assert.deepEqual(m.windows[0].position,[120,62])
 assert.equal(m.app.aboutPanelOptions.applicationVersion, 'Test version')
@@ -38,6 +43,7 @@ for (let i = 0; i < 5; i++) m.commands['app-refresh']()
 assert.equal(m.windows[0].reloads, 5); assert.equal(m.quits, 0)
 m.app.emit('second-instance'); m.app.emit('activate'); assert.equal(m.windows.length, 1)
 const old = m.windows[0]; old.destroyed = true; old.emit('closed'); m.app.emit('window-all-closed'); assert.equal(m.servers[0].closes, 1)
+assert.equal(m.instances[0].monitor.active, false)
 m.app.emit('activate'); assert.equal(m.windows.length, 2)
 old.emit('closed'); m.app.emit('activate'); assert.equal(m.windows.length, 2)
 m.app.emit('before-quit'); m.app.emit('activate'); m.app.emit('second-instance'); m.commands['app-refresh'](); m.app.emit('will-quit')

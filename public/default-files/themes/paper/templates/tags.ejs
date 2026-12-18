@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
   <head>
     <%- include('./_blocks/head', { siteTitle: `标签列表 | ${themeConfig.siteName}` }) %>
   </head>
@@ -11,8 +11,8 @@
           <h2 class="tag-list-title">标签列表</h2>
           <div class="row tags-container">
             <% tags.forEach(function(tag, tagIndex) { %>
-              <a href="<%= tag.link %>" class="badge <%= ['', 'secondary', 'success', 'warning', 'secondary'][Math.floor(Math.random()*5)] %>">
-                <%= tag.name %>
+              <a href="<%= tag.link %>" class="badge <%= ['secondary', 'success', 'warning'][(tag.name.charCodeAt(0) || 0) % 3] %>">
+                <%= tag.name %><small class="gridea-filter-count">（<%= tag.count %>）</small>
               </a>
             <% }); %>
           </div>

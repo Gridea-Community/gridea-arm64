@@ -60,7 +60,7 @@ async function main() {
     const previous = fs.realpathSync(site)
     atomicWrite(appConfig, JSON.stringify({ sourceFolder: previous }))
     let remoteSwitches = 0
-    const instance = { remote: { switchSite() { remoteSwitches++ } }, appDir: previous, app: { getPath: () => home }, initEvents() {}, updateStaticServer() {}, checkDir() { this.appDir = JSON.parse(fs.readFileSync(appConfig)).sourceFolder } }
+    const instance = { monitor: { rebind() {} }, remote: { switchSite() { remoteSwitches++ } }, appDir: previous, app: { getPath: () => home }, initEvents() {}, updateStaticServer() {}, checkDir() { this.appDir = JSON.parse(fs.readFileSync(appConfig)).sourceFolder } }
     const changeFolder = folder => App.prototype.saveSourceFolderSetting.call(instance, folder)
     // A granted non-site folder containing unrelated files is not initialized.
     assert.equal(await changeFolder(other), false)

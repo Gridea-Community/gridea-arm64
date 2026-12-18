@@ -1,0 +1,24 @@
+<% const view = site.categoryView %>
+<div class="gridea-category-index" data-category-index>
+  <h1 id="all-categories">文章分类</h1>
+  <% if (!view.groups.size) { %><p>暂无文章分类。</p><% } %>
+  <nav aria-label="分类索引">
+    <a href="#all-categories" data-category-link>全部分类</a>
+    <% for (const [name, articles] of view.groups) { %>
+      <a class="gridea-category"<% if (articles[0].categoryIcon) { %> data-category-icon="<%= articles[0].categoryIcon %>"<% } %> data-category-link href="<%= view.index + '#' + encodeURIComponent(view.id(name)) %>"><%= name || '未分类' %>（<%= articles.length %>）</a>
+    <% } %>
+  </nav>
+  <% for (const [name, articles] of view.groups) { %>
+    <section id="<%= view.id(name) %>" data-category-group>
+      <h2><% if (articles[0].categoryLink) { %><a href="<%= articles[0].categoryLink %>"><%= name %></a><% } else { %><%= name || '未分类' %><% } %></h2>
+      <ul>
+        <% articles.forEach(article => { %>
+          <li><a href="<%= article.link %>"><%= article.title %></a> <small><%= article.dateFormat %></small></li>
+        <% }) %>
+      </ul>
+      <a href="#all-categories">返回分类索引 ↑</a>
+    </section>
+  <% } %>
+  <p><a href="<%= themeConfig.domain.replace(/\/+$/, '') %>/<%= themeConfig.archivesPath ? themeConfig.archivesPath.replace(/^\/+|\/+$/g, '') + '/' : '' %>">全部文章</a></p>
+</div>
+<script defer src="<%= themeConfig.domain.replace(/\/+$/, '') %>/media/gridea-categories.js"></script>

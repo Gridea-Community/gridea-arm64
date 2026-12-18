@@ -1,6 +1,6 @@
-const cacheName = 'gridea-editor-shell-v37'
+const cacheName = 'gridea-editor-shell-v56'
 const files = new Set([
-  '/', '/editor.js', '/manage.js', '/markdown-it.js', '/markdown-toolbar.js',
+  '/', '/category-icons.js', '/choices.js', '/i18n.js', '/translations.js', '/editor.js', '/manage.js', '/article-tools.js', '/markdown-it.js', '/markdown-toolbar.js',
   '/editor.css', '/remixicon.woff2', '/manifest.webmanifest',
   '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png',
 ])

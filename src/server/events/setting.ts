@@ -6,8 +6,6 @@ import { ISetting } from '../../interfaces/setting'
 
 export default class SettingEvents {
   constructor(appInstance: any) {
-    const settingInstance = new Setting(appInstance)
-
     ipcMain.removeAllListeners('setting-save')
     ipcMain.removeAllListeners('setting-saved')
     ipcMain.removeAllListeners('comment-setting-save')
@@ -17,16 +15,26 @@ export default class SettingEvents {
     ipcMain.removeAllListeners('avatar-upload')
     ipcMain.removeAllListeners('avatar-uploaded')
 
-    ipcMain.on('setting-save', async (event: IpcMainEvent, setting: ISetting) => {
+    ipcMain.on('setting-save', async (event: IpcMainEvent, setting: ISetting, base?: string) => {
       try {
-        const data = await settingInstance.saveSetting(setting)
+        const model = new Setting(appInstance)
+        if (base && base !== JSON.stringify([appInstance.appDir, model.$setting.data.config])) {
+          event.sender.send('setting-saved', false, 'conflict')
+          return
+        }
+        const data = await model.saveSetting(setting)
         event.sender.send('setting-saved', data)
       } catch (_) { event.sender.send('setting-saved', false) }
     })
 
-    ipcMain.on('comment-setting-save', async (event: IpcMainEvent, setting: ICommentSetting) => {
+    ipcMain.on('comment-setting-save', async (event: IpcMainEvent, setting: ICommentSetting, base?: string) => {
       try {
-        const data = await settingInstance.saveCommentSetting(setting)
+        const model = new Setting(appInstance)
+        if (base && base !== JSON.stringify([appInstance.appDir, model.$setting.data.comment])) {
+          event.sender.send('comment-setting-saved', false, 'conflict')
+          return
+        }
+        const data = await model.saveCommentSetting(setting)
         event.sender.send('comment-setting-saved', data)
       } catch (_) { event.sender.send('comment-setting-saved', false) }
     })
@@ -34,7 +42,7 @@ export default class SettingEvents {
     ipcMain.on('favicon-upload', async (event: IpcMainEvent, filePath: string) => {
       console.log('执行了上传图片', filePath)
       try {
-        const data = await settingInstance.uploadFavicon(filePath)
+        const data = await new Setting(appInstance).uploadFavicon(filePath)
         event.sender.send('favicon-uploaded', data)
       } catch (_) { event.sender.send('favicon-uploaded', false) }
     })
@@ -42,7 +50,7 @@ export default class SettingEvents {
     ipcMain.on('avatar-upload', async (event: IpcMainEvent, filePath: string) => {
       console.log('执行了上传头像', filePath)
       try {
-        const data = await settingInstance.uploadAvatar(filePath)
+        const data = await new Setting(appInstance).uploadAvatar(filePath)
         event.sender.send('avatar-uploaded', data)
       } catch (_) { event.sender.send('avatar-uploaded', false) }
     })

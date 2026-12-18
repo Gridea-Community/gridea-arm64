@@ -107,6 +107,12 @@ app.whenReady().then(async () => {
       const title = document.querySelector('#editor [name="title"]')
       title.value = ${JSON.stringify(title)}
       title.dispatchEvent(new Event('input', { bubbles: true }))
+      const fields = document.getElementById('article').elements
+      fields.seoEnabled.click()
+      for (const key of ['category', 'seoDescription']) {
+        fields[key].value = key + title.value
+        fields[key].dispatchEvent(new Event('input', { bubbles: true }))
+      }
     })()`)
   }
   async function selectSite(site, visible = true) {
@@ -115,7 +121,16 @@ app.whenReady().then(async () => {
       `Array.from(document.getElementById('site-target').options).some(option => option.value === ${JSON.stringify(site.id)})
         && !document.querySelector('#site-switch button').disabled`, 'Target site is unavailable',
     )
-    await web(`document.getElementById('site-target').value = ${JSON.stringify(site.id)};
+    if (visible) await web(`(() => {
+      const select = document.getElementById('site-target')
+      const index = Array.from(select.options).findIndex(option => option.value === ${JSON.stringify(site.id)})
+      document.querySelector('#site-switch .choice-trigger').click()
+      const row = document.querySelectorAll('#choice-list button')[index]
+      if (row.textContent !== select.options[index].label) throw Error('Wrong site label')
+      row.click()
+    })()`)
+    else await web(`document.getElementById('site-target').value = ${JSON.stringify(site.id)}`)
+    await web(`
       document.getElementById('site-switch').requestSubmit()`)
   }
   function switchCommand(from, to, token = to.token) {
@@ -127,6 +142,14 @@ app.whenReady().then(async () => {
       && document.getElementById('article-list').textContent.includes(${JSON.stringify(draftTitle)})`,
     'Wrong site snapshot or missing site draft')
     assert.equal(actualFolder(), site.folder)
+    await web(`Array.from(document.querySelectorAll('#article-list a')).find(a => a.textContent.includes(${JSON.stringify(draftTitle)})).click()`)
+    await checkWeb("!document.getElementById('editor').hidden", 'Draft did not reopen')
+    assert.deepEqual(await web(`(() => {
+      const fields = document.getElementById('article').elements
+      return [fields.category.value, fields.seoEnabled.checked, fields.seoDescription.value]
+    })()`), ['category' + draftTitle, true, 'seoDescription' + draftTitle])
+    await web("document.getElementById('article-home').click()")
+    await checkWeb("location.hash === '#/articles'", 'Article list did not reopen')
   }
 
   await desktop.executeJavaScript('Boolean(window.gridea)')

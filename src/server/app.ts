@@ -11,6 +11,7 @@ import Menus from './menus'
 import Theme from './theme'
 import Renderer from './renderer'
 import Setting from './setting'
+import SiteMonitor from './site-monitor'
 import RemoteConnection from './remote-connection'
 import RemotePreference from './remote-preference'
 
@@ -56,6 +57,8 @@ export default class App {
   db: IApplicationDb
 
   buildDir: string
+
+  monitor = new SiteMonitor(this)
 
   remote = new RemoteConnection(this, new RemotePreference(() => this.app.getPath('userData')))
 
@@ -119,12 +122,20 @@ export default class App {
   /**
    *  Load site config and data
    */
-  public async loadSite(registerEvents = true) {
+  public async loadSite(registerEvents = true, persistIndex = false) {
+    const result = await this.readSite(persistIndex)
+    this.db = result.data
+    this.updateStaticServer()
+    if (registerEvents) this.initEvents()
+    return { ...this.db, appDir: this.appDir, themeRevision: result.themeRevision }
+  }
+
+  public async readSite(persist = false) {
     const postsInstance = new Posts(this)
-    const posts = await postsInstance.list()
+    const posts = await postsInstance.list(persist)
 
     const tagsInstance = new Tags(this)
-    const tags = await tagsInstance.list()
+    const tags = await tagsInstance.list(persist ? undefined : posts)
 
     const menusInstance = new Menus(this)
     const menus = await menusInstance.list()
@@ -139,25 +150,19 @@ export default class App {
     const setting = await settingInstance.getSetting()
     const commentSetting = await settingInstance.getCommentSetting()
 
-    this.db = {
+    const data = {
       posts,
+      categoryEntries: postsInstance.categories(posts),
       tags,
       menus,
-      themeConfig: Object.assign(this.db.themeConfig, themeConfig),
+      themeConfig: { ...defaultThemeConfig(), ...themeConfig },
       themeCustomConfig,
       currentThemeConfig,
       themes,
       setting,
       commentSetting: commentSetting || this.db.commentSetting,
     }
-    this.updateStaticServer()
-    if (registerEvents) this.initEvents()
-    return {
-      ...this.db,
-      currentThemeConfig,
-      appDir: this.appDir,
-      themeRevision: themeInstance.configRevision(),
-    }
+    return { data, themeRevision: themeInstance.configRevision() }
   }
 
   public renderHtml() {
@@ -197,6 +202,7 @@ export default class App {
         this.updateStaticServer()
         if (previous !== this.appDir) this.remote.switchSite()
       }
+      if (previous !== this.appDir) this.monitor.rebind()
       return true
     } catch (e) {
       this.appDir = previous
@@ -255,47 +261,29 @@ export default class App {
       const appConfig = fse.readJsonSync(appConfigPath)
       this.appDir = appConfig.sourceFolder
 
-      // Site folder exists
-      if (fse.pathExistsSync(this.appDir)) {
-        // Check if the `images`, `config`, 'output', `post-images`, 'posts', 'themes', 'static' folder exists, if it does not exist, copy it from default-files
-        ['images', 'config', 'post-images', 'posts', 'themes', 'static'].forEach((folder: string) => {
-          const folderPath = path.join(this.appDir, folder)
-          if (!fse.pathExistsSync(folderPath)) {
-            fse.copySync(
-              path.join(__static, 'default-files', folder),
-              folderPath,
-            )
-          }
-        })
-
-        // Check default theme folder if includes [notes、fly、simple、paper] themes
-        this.checkTheme('notes')
-        this.checkTheme('fly')
-        this.checkTheme('simple')
-        this.checkTheme('paper')
-
-        // move output/favicon.ico to Gridea/favicon.ico
-        const outputFavicon = path.join(this.buildDir, 'favicon.ico')
-        const sourceFavicon = path.join(this.appDir, 'favicon.ico')
-        const existFaviconOutput = fse.pathExistsSync(outputFavicon)
-        const existFaviconSource = fse.pathExistsSync(sourceFavicon)
-        if (existFaviconOutput && !existFaviconSource) {
-          fse.moveSync(outputFavicon, sourceFavicon)
-        }
-
-        return
+      if (!fse.pathExistsSync(this.appDir)) {
+        this.appDir = defaultAppDir
+        atomicWrite(appConfigPath, JSON.stringify({ sourceFolder: defaultAppDir }))
       }
 
-      // Site folder not exists
-      this.appDir = defaultAppDir
-      const jsonString = JSON.stringify({ sourceFolder: defaultAppDir })
-      atomicWrite(appConfigPath, jsonString)
-      fse.mkdirSync(this.appDir)
+      const defaults = path.join(__static, 'default-files')
+      const fresh = !fse.pathExistsSync(this.appDir)
+      if (fresh) fse.mkdirSync(this.appDir)
+      for (const folder of ['images', 'config', 'post-images', 'posts', 'static']) {
+        const target = path.join(this.appDir, folder)
+        if (!fse.pathExistsSync(target)) {
+          fse.copySync(path.join(defaults, folder), target, { overwrite: false })
+        }
+      }
+      this.installMissingThemes(defaults)
 
-      fse.copySync(
-        path.join(__static, 'default-files'),
-        path.join(this.appDir),
-      )
+      const outputFavicon = path.join(this.buildDir, 'favicon.ico')
+      const sourceFavicon = path.join(this.appDir, 'favicon.ico')
+      if (fresh) {
+        fse.copySync(path.join(defaults, 'favicon.ico'), sourceFavicon, { overwrite: false })
+      } else if (fse.pathExistsSync(outputFavicon) && !fse.pathExistsSync(sourceFavicon)) {
+        fse.moveSync(outputFavicon, sourceFavicon)
+      }
     } catch (e) {
       console.log('Error', e)
       return false
@@ -304,16 +292,22 @@ export default class App {
     }
   }
 
-  /**
-   * Check whether the theme is included, and if not, initialize one copy of the theme within the application.
-   */
-  private checkTheme(themeName: string): void {
-    const themePath = path.join(this.appDir, 'themes', themeName)
-    if (!fse.pathExistsSync(themePath)) {
-      fse.copySync(
-        path.join(__static, 'default-files', 'themes', themeName),
-        themePath,
-      )
+  private installMissingThemes(defaults: string): void {
+    const root = path.join(this.appDir, 'themes')
+    fse.ensureDirSync(root)
+    // A linked theme collection may be shared by several sites.
+    if (fse.lstatSync(root).isSymbolicLink()) return
+    for (const name of ['notes', 'fly', 'simple', 'paper']) {
+      const target = path.join(root, name)
+      // Claim the whole directory exclusively. Even empty folders, links and
+      // incomplete copies belong to the user and must never be merged into.
+      try {
+        fse.mkdirSync(target)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue
+        throw error
+      }
+      fse.copySync(path.join(defaults, 'themes', name), target, { overwrite: false, errorOnExist: true })
     }
   }
 

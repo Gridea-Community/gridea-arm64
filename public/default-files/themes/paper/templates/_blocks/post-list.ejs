@@ -1,19 +1,23 @@
-<% posts.forEach(function(post) { %>
+<% posts.filter(p => !p.hideInList).forEach(function(post) { %>
   <article class="article">
     <h2 class="article-title">
-      <a href="<%= post.link %>"><%= post.title %></a>
+      <a href="<%= post.link %>"><% if (post.isTop) { %><span class="gridea-pin">置顶</span><% } %><%= post.title %></a>
     </h2>
     <p class="article-meta">
-      <%= post.dateFormat %>
+      <%= post.dateFormat %><% if (post.stats && site.customConfig.showReadingStats !== false) { %> · <span class="gridea-reading"><%= post.stats.words %> 字 · 约 <%= Math.max(1, post.stats.minutes) %> 分钟</span><% } %>
+      <%- include('./post-category', { item: post }) %>
       <% post.tags.forEach(function(tag, tagIndex) { %>
-        <a href="<%= tag.link %>" class="badge <%= ['', 'secondary', 'success', 'warning', 'secondary'][Math.floor(Math.random()*5)] %>">
+        <a href="<%= tag.link %>" class="badge <%= ['secondary', 'success', 'warning'][(tag.name.charCodeAt(0) || 0) % 3] %>">
           <%= tag.name %>
         </a>
       <% }); %>
     </p>
-    <p class="text-lead">
+    <% if (themeConfig.showFeatureImage && post.feature) { %>
+      <a href="<%= post.link %>"><img loading="lazy" src="<%= post.feature %>" alt="<%= post.title %>"></a>
+    <% } %>
+    <div class="text-lead">
       <%- post.abstract %>
-    </p>
+    </div>
     <div class="row">
       <a href="<%= post.link %>" class="readmore-link">
         <button>

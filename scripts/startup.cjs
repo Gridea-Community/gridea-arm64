@@ -16,7 +16,7 @@ if (!process.env.GRIDEA_TEST_HOME) {
       if (error.code !== 'EEXIST') {
         if (error.code !== 'ENOENT') throw error
         const blog = path.join(home, 'Gridea')
-        if (!fs.existsSync(blog)) fs.cpSync(path.join(__dirname, 'default-files'), blog, { recursive: true })
+        // App.checkDir initializes the selected folder with the same rules as development.
         try {
           fs.writeFileSync(config, JSON.stringify({ sourceFolder: blog }), { flag: 'wx' })
         } catch (writeError) {

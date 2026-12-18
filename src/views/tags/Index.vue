@@ -7,20 +7,22 @@
         </div>
       </a-tooltip>
     </div>
-    <div class="content-container">
+    <div v-if="!site.tags.length" class="taxonomy-empty">
+      <a-empty :description="$t('tag')" />
+    </div>
+    <div v-else class="content-container">
       <div
         v-for="(tag, index) in site.tags"
         :key="tag.name"
         class="tag-wrapper"
       >
-        <div class="tag" @click="tag.used ? null : updateTag(tag, index)">
-          <i class="zwicon-price-tag text-base mr-1"></i> {{ tag.name }}
+        <div class="tag" @click="updateTag(tag, index)">
+          <i class="ri-hashtag text-base mr-1"></i> {{ tag.name }}
         </div>
-        <i
-          class="zwicon-trash delete-icon"
-          v-if="!tag.used"
-          @click="handleDelete(tag.name)"
-        ></i>
+        <button v-if="!tag.used" type="button" class="delete-icon"
+          :aria-label="$t('deleteAction') + ' ' + tag.name" @click="handleDelete(tag.name)">
+          <i class="zwicon-trash" aria-hidden="true"></i>
+        </button>
       </div>
     </div>
     <a-drawer
@@ -28,44 +30,31 @@
       width="400"
       :open="visible"
       @close="close"
-      :wrapStyle="{
-        height: 'calc(100% - 108px)',
-        overflow: 'auto',
-        paddingBottom: '108px',
-      }"
     >
       <a-form :model="form" layout="vertical">
         <a-form-item :label="$t('tagName')">
           <a-input v-model:value="form.name" @input="handleNameChange" />
         </a-form-item>
-        <a-form-item label="标签 URL">
-          <a-input v-model:value="form.slug" @input="handleSlugChange" />
+        <a-form-item :label="$t('tagUrl')" :help="urlLocked ? $t('tagUrlLocked') : undefined">
+          <a-input :disabled="urlLocked" v-model:value="form.slug" @input="handleSlugChange" />
         </a-form-item>
       </a-form>
-      <div
-        :style="{
-          position: 'absolute',
-          left: 0,
-          bottom: 0,
-          width: '100%',
-          padding: '10px 16px',
-          background: '#fff',
-          textAlign: 'right',
-        }"
-      >
-        <a-button :style="{ marginRight: '8px' }" @click="close">
-          {{ $t('cancel') }}
-        </a-button>
-        <a-button type="primary" :disabled="!canSubmit" @click="saveTag">{{
-          $t('save')
-        }}</a-button>
-      </div>
+      <template #footer>
+        <div style="text-align:right">
+          <a-button :style="{ marginRight: '8px' }" @click="close">
+            {{ $t('cancel') }}
+          </a-button>
+          <a-button type="primary" :disabled="!canSubmit" @click="saveTag">{{
+            $t('save')
+          }}</a-button>
+        </div>
+      </template>
     </a-drawer>
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, markRaw, type PropType } from 'vue'
+import { defineComponent } from 'vue'
 
 import { ipcRenderer, IpcRendererEvent } from '@/helpers/renderer-bridge'
 
@@ -76,8 +65,6 @@ import { Site } from '../../store/modules/site'
 
 import { UrlFormats } from '../../helpers/enums'
 
-import { ITag } from '../../interfaces/tag'
-
 import ga from '../../helpers/analytics'
 export default defineComponent({
   name: 'Tags',
@@ -85,12 +72,12 @@ export default defineComponent({
     const visible = false
     const isUpdate = false
     const form = {
-      name: null,
+      name: '',
       slug: '',
       index: -1,
     }
     const slugChanged = false
-    return { visible, isUpdate, form, slugChanged, editBase: '' }
+    return { urlLocked: false, saving: false, visible, isUpdate, form, slugChanged, editBase: '' }
   },
   computed: {
     listBase(): string {
@@ -100,13 +87,13 @@ export default defineComponent({
       return this.$site
     },
     canSubmit(): any {
-      return this.form.name
+      return !this.saving && !!this.form.name.trim()
     },
   },
   methods: {
     handleNameChange(val: string): any {
       if (
-        !this.slugChanged &&
+        !this.isUpdate && !this.slugChanged &&
         this.site.themeConfig.tagUrlFormat === UrlFormats.Slug
       ) {
         this.form.slug = slug(this.form.name)
@@ -119,7 +106,9 @@ export default defineComponent({
       this.visible = false
     },
     newTag(): any {
-      this.form.name = null
+      this.urlLocked = false
+      this.slugChanged = false
+      this.form.name = ''
       this.form.index = -1
       this.form.slug = ''
       this.editBase = this.listBase
@@ -142,50 +131,35 @@ export default defineComponent({
       }
     },
     updateTag(tag: any, index: number): any {
-      console.log(tag)
+      this.urlLocked = !!tag.used
       this.editBase = this.listBase
       this.visible = true
       this.isUpdate = true
       this.form.name = tag.name
-      this.form.slug = tag.slug
+      this.form.slug = tag.slug || ''
       this.form.index = index
     },
-    checkTagValid(): any {
-      const siteTags = this.site.tags
-
-      const tags = JSON.parse(JSON.stringify(siteTags))
-      if (this.isUpdate) {
-        tags.splice(this.form.index, 1)
-      }
-
-      const foundTagIndex = tags.findIndex(
-        (tag: ITag) =>
-          tag.name === this.form.name || tag.slug === this.form.slug,
-      )
-      if (foundTagIndex !== -1) {
-        return false
-      }
-
-      return true
-    },
     saveTag(): any {
-      this.buildSlug()
-
-      const valid = this.checkTagValid()
-      if (!valid) {
-        this.$message.error('标签的名称或 URL 与其他标签重复')
-        return
-      }
-
-      ipcRenderer.send('tag-save', { ...this.form, used: false }, this.editBase)
+      if (!this.canSubmit) return
+      this.form.name = this.form.name.trim()
+      this.form.slug = this.form.slug.trim()
+      if (!this.urlLocked) this.buildSlug()
+      this.saving = true
+      ipcRenderer.send('tag-save', { ...this.form }, this.editBase)
       ipcRenderer.once('tag-saved', (event: IpcRendererEvent, result: any, error?: string) => {
+        this.saving = false
+        if (error && error !== 'conflict') {
+          const key = error === 'duplicate' ? 'tagDuplicate' : error === 'locked' ? 'tagUrlLocked' : 'saveError'
+          this.$message.error(String(this.$t(key)))
+          return
+        }
         if (error === 'conflict') {
           this.$message.error(String(this.$t('remoteEditConflict')))
           this.$bus.$emit('site-reload')
           return
         }
         this.$bus.$emit('site-reload')
-        this.$message.success('标签已保存')
+        this.$message.success(String(this.$t('tagSaved')))
         this.visible = false
 
         ga.event('Tags', 'Tags - save', { evLabel: this.form.name })
@@ -196,9 +170,9 @@ export default defineComponent({
       this.$confirm({
         title: `${this.$t('warning')}`,
         content: `${this.$t('deleteWarning')}`,
-        okText: 'Yes',
+        okText: String(this.$t('deleteAction')),
         okType: 'danger',
-        cancelText: 'No',
+        cancelText: String(this.$t('cancel')),
         onOk: () => {
           ipcRenderer.send('tag-delete', tagValue, base)
           ipcRenderer.once(
@@ -210,7 +184,7 @@ export default defineComponent({
                 return
               }
               this.$bus.$emit('site-reload')
-              this.$message.success('标签已删除')
+              this.$message.success(String(this.$t('tagDeleted')))
               this.visible = false
             },
           )
@@ -245,18 +219,10 @@ export default defineComponent({
     margin-right: 0px;
     border-radius: 0;
     padding: 6px 16px 6px 12px;
-    cursor: default;
+    cursor: pointer;
     &:not(:last-child) {
-      cursor: pointer;
       border-right: 1px solid #e8e8e8;
     }
-  }
-}
-.delete-icon {
-  padding: 4px 8px;
-  &:hover {
-    color: #fa5252;
-    cursor: pointer;
   }
 }
 </style>

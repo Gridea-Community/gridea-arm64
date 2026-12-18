@@ -12,6 +12,14 @@ module.exports = async function batchPosts({ run, check, folder, web }) {
   await reload()
   await check("document.querySelector('.articles-page').textContent.includes('BatchCase')")
   await run("document.querySelector('.articles-page .zwicon-search').parentElement.click()")
+  await check("document.activeElement === document.querySelector('.search-input input')")
+  assert.ok(await run(`(() => {
+    const filter = document.querySelector('.article-filter-button').getBoundingClientRect()
+    return ['.search-input', '.search-input button'].every(selector => {
+      const rect = document.querySelector(selector).getBoundingClientRect()
+      return rect.top === filter.top && rect.height === filter.height
+    })
+  })()`), 'Expanded search should align with the filter button')
   const search = value => run(`(()=>{const el=document.querySelector('.search-input input');el.value='${value}';el.dispatchEvent(new Event('input',{bubbles:true}))})()`)
   await search('BatchCase')
   await check("document.querySelector('.batch-toolbar').textContent.includes('/ 22')")

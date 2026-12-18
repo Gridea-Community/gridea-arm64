@@ -30,7 +30,7 @@
                 <div
                   class="text-xs flex items-center px-2 rounded border bg-gray-100 border-gray-200 text-gray-500 mr-4"
                 >
-                  {{ menu.openType }}
+                  {{ $t(menu.openType === 'External' ? 'menuNewWindow' : 'menuCurrentWindow') }}
                   <i
                     class="ri-external-link-line ml-2"
                     v-if="menu.openType === 'External'"
@@ -51,23 +51,17 @@
       </draggable>
     </div>
     <a-drawer
-      title="Menu"
+      :title="$t('menu')"
       width="400"
       :open="visible"
       @close="close"
-      :wrapStyle="{
-        height: 'calc(100% - 108px)',
-        overflow: 'auto',
-        paddingBottom: '108px',
-      }"
     >
       <a-form :model="form" layout="vertical">
         <a-form-item :label="$t('name')">
           <a-input v-model:value="form.name" />
         </a-form-item>
-        <a-form-item label=" ">
+        <a-form-item :label="$t('openType')">
           <a-radio-group
-            defaultValue="a"
             buttonStyle="solid"
             v-model:value="form.openType"
           >
@@ -75,44 +69,25 @@
               v-for="item in menuTypes"
               :key="item"
               :value="item"
-              >{{ item }}</a-radio-button
+              >{{ $t(item === 'External' ? 'menuNewWindow' : 'menuCurrentWindow') }}</a-radio-button
             >
           </a-radio-group>
         </a-form-item>
-        <a-form-item label="Link">
-          <a-input
-            v-model:value="form.link"
-            class="link-input"
-            placeholder="输入或从下面选择"
-          ></a-input>
-          <a-select v-model:value="form.link">
-            <a-select-option
-              v-for="item in menuLinks"
-              :key="item.value"
-              :value="item.value"
-              >{{ item.text }}</a-select-option
-            >
-          </a-select>
+        <a-form-item :label="$t('link')">
+          <a-auto-complete v-model:value="form.link" :options="menuLinks"
+            :placeholder="$t('menuLinkHint')" />
         </a-form-item>
       </a-form>
-      <div
-        :style="{
-          position: 'absolute',
-          left: 0,
-          bottom: 0,
-          width: '100%',
-          padding: '10px 16px',
-          background: '#fff',
-          textAlign: 'right',
-        }"
-      >
-        <a-button :style="{ marginRight: '8px' }" @click="close">
-          {{ $t('cancel') }}
-        </a-button>
-        <a-button type="primary" :disabled="!canSubmit" @click="saveMenu">{{
-          $t('save')
-        }}</a-button>
-      </div>
+      <template #footer>
+        <div style="text-align:right">
+          <a-button :style="{ marginRight: '8px' }" @click="close">
+            {{ $t('cancel') }}
+          </a-button>
+          <a-button type="primary" :disabled="!canSubmit" @click="saveMenu">{{
+            $t('save')
+          }}</a-button>
+        </div>
+      </template>
     </a-drawer>
   </div>
 </template>
@@ -169,21 +144,21 @@ export default defineComponent({
       const { setting, themeConfig } = this.site
       const posts = this.site.posts.map((item: IPost) => {
         return {
-          text: `📄 ${item.data.title}`,
+          label: `📄 ${item.data.title}`,
           value: urlJoin(setting.domain, themeConfig.postPath, item.fileName),
         }
       })
       return [
         {
-          text: '🏠 Homepage',
+          label: '🏠 ' + this.$t('menuHome'),
           value: setting.domain,
         },
         {
-          text: '📚 Archives',
+          label: '📚 ' + this.$t('menuArchives'),
           value: urlJoin(setting.domain, themeConfig.archivesPath),
         },
         {
-          text: '🏷️ Tags',
+          label: '# ' + this.$t('menuTags'),
           value: urlJoin(setting.domain, 'tags'),
         },
         ...posts,
@@ -236,9 +211,9 @@ export default defineComponent({
       this.$confirm({
         title: `${this.$t('warning')}`,
         content: `${this.$t('deleteWarning')}`,
-        okText: 'Yes',
+        okText: String(this.$t('deleteAction')),
         okType: 'danger',
-        cancelText: 'No',
+        cancelText: String(this.$t('cancel')),
         onOk: () => {
           ipcRenderer.send('menu-delete', menuValue, base)
           ipcRenderer.once(
@@ -284,9 +259,6 @@ export default defineComponent({
 </script>
 
 <style lang="less" scoped>
-.link-input {
-  margin-bottom: 8px;
-}
 .menu-icon {
   font-size: 18px;
 }

@@ -40,9 +40,12 @@ async function testSitemap(renderer) {
     assert.ok(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'))
     const locations = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1])
     const routes = [
-      '', 'page/2/', 'writing/', 'writing/page/2/', 'tags/', 'topic/topics/', 'topic/topics/page/2/',
+      '', 'page/2/', 'writing/', 'writing/page/2/', 'tags/', 'categories/', 'topic/topics/', 'topic/topics/page/2/',
       `${postPath}${encodeURIComponent('中文札记')}/`, `${postPath}abc123/`, 'projects/',
     ]
+    for (const item of renderer.siteData.categoryDetails) {
+      routes.push('category/' + item.slug + '/', 'category/' + item.slug + '/page/2/')
+    }
     assert.deepEqual(locations.sort(), routes.map(route => xmlDomain + route).sort())
     for (const route of routes) assert.ok(fs.existsSync(path.join(outputDir, decodeURIComponent(route), 'index.html')), route)
     assert.ok(fs.existsSync(path.join(outputDir, postPath, 'unlisted/index.html')))
@@ -144,6 +147,7 @@ async function main() {
       const descriptions = dom.window.document.head.querySelectorAll('meta[name="description"]')
       assert.equal(descriptions.length, 1)
       assert.equal(descriptions[0].content, custom)
+      assert.equal(dom.window.document.head.querySelector('meta[property="og:description"]').content, custom)
       assert.ok(!page.includes('<script>unsafe()'))
       dom.window.close()
       assert.equal(renderer.postsData[0].category, 'Writing')
@@ -156,6 +160,9 @@ async function main() {
       renderer.formatDataForRender()
       assert.equal(renderer.postsData[0].description, fallback)
       console.log('PASS category and escaped SEO description with fallback:', name)
+      await require('./fixtures/theme-categories.cjs')(new Renderer({
+        ...instance, db: structuredClone(instance.db), buildDir: path.join(blog, 'category-output'),
+      }))
       if (name === siteNames[0]) {
         await testSitemap(renderer)
         results.push({ test: 'generated-sitemap-visibility-routes-and-manual-override', status: 'passed' })
@@ -178,4 +185,4 @@ async function main() {
   fs.writeFileSync(path.join(fixtureRoot, 'results.json'), JSON.stringify(results, null, 2))
   console.log(JSON.stringify(results, null, 2))
 }
-main().catch(error => { console.error(error.message); process.exitCode = 1 }).finally(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }))
+main().catch(error => { console.error(error); process.exitCode = 1 }).finally(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }))

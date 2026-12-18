@@ -5,4 +5,18 @@ const mismatches=fixtures.filter(f=>slug(f.text,f.filenameMode,f.saveLowerChars)
 assert.deepEqual(mismatches.map(f=>({...f,actual:slug(f.text,f.filenameMode,f.saveLowerChars)})),[])
 console.log('PASS '+fixtures.length+' legacy slug results, including multilingual titles, dots, case, symbols and empty input')
 const less=require('less')
-;(async()=>{for(const theme of ['fly','notes','paper','simple']){const f=path.resolve(__dirname,'../public/default-files/themes',theme,'assets/styles/main.less');const css=(await less.render(fs.readFileSync(f,'utf8'),{filename:f,math:'always'})).css;assert.equal(require('node:crypto').createHash('sha256').update(css).digest('hex'),require('./fixtures/less3-theme-css.json')[theme],theme+' CSS differs from Less 3')}const css=(await less.render('.sample { width: 12px / 2; height: (12px / 2); font: 16px/1.5 sans-serif; }',{math:'always'})).css;assert.match(css,/width: 6px/);assert.match(css,/height: 6px/);console.log('PASS Less 4: four original themes and legacy division behavior')})().catch(e=>{console.error(e);process.exitCode=1})
+;(async () => {
+  for (const theme of ['fly', 'notes', 'paper', 'simple']) {
+    const filename = path.resolve(__dirname, '../public/default-files/themes', theme, 'assets/styles/main.less')
+    const { css } = await less.render(fs.readFileSync(filename, 'utf8'), { filename, math: 'always' })
+    // ARM64 additions follow the original theme. Keep checking the full Less 3 baseline.
+    const start = css.indexOf('.gridea-search {')
+    assert.ok(start > 0, theme + ' missing enhanced styles')
+    assert.equal(require('node:crypto').createHash('sha256').update(css.slice(0, start)).digest('hex'),
+      require('./fixtures/less3-theme-css.json')[theme], theme + ' CSS differs from Less 3')
+  }
+  const { css } = await less.render('.sample { width: 12px / 2; height: (12px / 2); font: 16px/1.5 sans-serif; }', { math: 'always' })
+  assert.match(css, /width: 6px/)
+  assert.match(css, /height: 6px/)
+  console.log('PASS Less 4: four original themes and legacy division behavior')
+})().catch(e => { console.error(e); process.exitCode = 1 })

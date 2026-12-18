@@ -1,0 +1,8 @@
+<% const view = site.categoryView, name = view.nameOf(item.category) %>
+<% if (view.show && name) { %>
+  <% if (view.navigate && view.groups.has(name)) { %>
+    <a class="gridea-category"<% if (item.categoryIcon) { %> data-category-icon="<%= item.categoryIcon %>"<% } %> href="<%= view.href(name) %>" aria-label="分类：<%= name %>"><%= name %></a>
+  <% } else { %>
+    <span class="gridea-category"<% if (item.categoryIcon) { %> data-category-icon="<%= item.categoryIcon %>"<% } %>><%= name %></span>
+  <% } %>
+<% } %>

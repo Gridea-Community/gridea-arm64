@@ -119,6 +119,121 @@ app.whenReady().then(async()=>{
    clearTimeout(watchdog);app.quit();return;
   }
   await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(process.env.GRIDEA_TEST_HOME+'/A')));
+  if(process.env.GRIDEA_TEST_EMPTY_TAXONOMIES){
+    for(const icon of ['ri-node-tree','ri-hashtag']){
+      await run("document.querySelector('#app').__vue__.$site.tags=[];document.querySelector('.sider ."+icon+"').click()")
+      await wait(()=>run("!!document.querySelector('.taxonomy-empty .ant-empty') && location.hash.includes('/"+(icon==='ri-node-tree'?'categories':'tags')+"')"))
+      for(const mode of ['light','dark']){
+        await setAppearance(mode)
+        await delay(250)
+        const metrics=await run("(()=>{const el=document.querySelector('.taxonomy-empty .ant-empty'),box=el.getBoundingClientRect(),bar=document.querySelector('.tool-container').getBoundingClientRect();return [box.x+box.width/2-(innerWidth+bar.left)/2,box.y+box.height/2-(innerHeight+bar.bottom)/2,el.querySelectorAll('button,.ant-empty-footer').length,document.querySelectorAll('.tool-container .zwicon-plus').length]})()")
+        assert.ok(Math.abs(metrics[0])<2 && Math.abs(metrics[1])<2,JSON.stringify(metrics))
+        assert.deepEqual(metrics.slice(2),[0,1])
+        console.log('PASS centered empty state',icon,mode,metrics)
+      }
+      await run("document.querySelector('.tool-container .zwicon-plus').click()")
+      await wait(()=>run("!!document.querySelector('.ant-drawer-open input')"))
+      await run("document.querySelector('.ant-drawer-open .ant-drawer-close').click()")
+      await delay(400)
+    }
+    clearTimeout(watchdog);app.quit();return
+  }
+  if(process.env.GRIDEA_TEST_CATEGORIES){
+    const capture=async name=>{
+      if(!process.env.GRIDEA_UI_SCREENSHOTS)return
+      await delay(450)
+      fs.mkdirSync(process.env.GRIDEA_UI_SCREENSHOTS,{recursive:true})
+      fs.writeFileSync(path.join(process.env.GRIDEA_UI_SCREENSHOTS,name+'.png'),(await win.webContents.capturePage()).toPNG())
+    }
+    const folders=[]
+    shell.openPath=async folder=>{folders.push(folder);return ''}
+    await run("document.querySelector('.sider .ri-equalizer-line').click()")
+    await wait(()=>run("!!document.querySelector('.open-site-folder')"))
+    assert.ok(await run("!!document.querySelector('.site-export + :last-child .update-actions')"))
+    await run("document.querySelector('.open-site-folder').click()")
+    await wait(()=>folders.length===1)
+    assert.equal(folders[0],process.env.GRIDEA_TEST_HOME+'/A')
+    assert.equal(await run("window.gridea.invoke('app-open-site-folder','/tmp')"),false)
+    await run("document.querySelector('.system-settings-drawer .ant-drawer-close').click()")
+    console.log('PASS version last, open active site only')
+    await run("document.querySelector('.articles-page .zwicon-search').click()")
+    await wait(()=>run("!!document.querySelector('.search-input input')"))
+    for(const mode of ['light','dark']){
+      await setAppearance(mode)
+      await run("document.querySelector('.search-input input').focus()")
+      await delay(350)
+      const metrics=await run("(()=>{const el=document.querySelector('.search-input input'),style=getComputedStyle(el);return [el.parentElement.clientWidth-el.offsetWidth,style.boxShadow,style.outlineStyle]})()")
+      console.log('PASS search metrics', mode, JSON.stringify(metrics))
+      assert.deepEqual(metrics,[0,'none','none'])
+    }
+    await run("document.querySelector('.article-filter-button').click()")
+    await wait(()=>run("!!document.querySelector('.article-filters')"))
+    await capture('article-filter-dark')
+    assert.ok(await run("!document.querySelector('.article-filters').closest('.ant-popover').querySelector('.ant-popover-arrow')"))
+    assert.equal(await run("document.querySelectorAll('.article-filters button').length"),0)
+    await run("document.querySelector('.article-filter-button').click()")
+    await run("document.querySelector('.sider .ri-node-tree').click()")
+    await wait(()=>run("location.hash.includes('/categories') && !!document.querySelector('.zwicon-plus')"))
+    assert.ok(await run("document.querySelector('.ri-node-tree').closest('li').nextElementSibling.querySelector('.ri-hashtag') !== null"))
+    for(const [mode,name] of [['light','Science'],['dark','Research']]){
+      await setAppearance(mode)
+      await run(mode==='light'?"document.querySelector('.tool-container .zwicon-plus').click()":"document.querySelector('.tag-wrapper .tag').click()")
+      await wait(()=>run("!!document.querySelector('.ant-drawer-open .category-name')"))
+      assert.equal(await run("document.querySelector('.category-form textarea').value"),mode==='dark'?'探索科学':'')
+      if(mode==='dark'){
+        await capture('category-dark')
+        const colors=await run("['.category-icon-field > i','.category-form > p',...Array.from(document.querySelectorAll('.category-form .ant-form-item-explain > div'))].map(el=>getComputedStyle(typeof el==='string'?document.querySelector(el):el).color)")
+        console.log('Category colors',colors)
+        assert.deepEqual(colors,['rgb(237, 237, 240)',...Array(3).fill('rgb(167, 167, 177)')])
+      }
+      await run("(()=>{const el=document.querySelector('.ant-drawer-open .category-name');el.value='"+name+"';el.dispatchEvent(new Event('input',{bubbles:true}))})()")
+      if(mode==='light'){
+        await run("(()=>{const el=document.querySelector('.category-icon-field input');el.value='ri-book-line';el.dispatchEvent(new Event('input',{bubbles:true}))})()")
+        await wait(()=>run("!!document.querySelector('.category-icon-field .ri-book-line')"))
+      }
+      await run("(()=>{const el=document.querySelector('.category-form textarea');el.focus();el.value='"+(mode==='light'?'探索科学':'')+"';el.dispatchEvent(new Event('input',{bubbles:true}))})()")
+      await capture('description-'+mode)
+      await wait(()=>run("!!document.querySelector('.ant-drawer-footer .ant-btn-primary:not([disabled])')"))
+      await run("document.querySelector('.ant-drawer-footer .ant-btn-primary').click()")
+      await wait(()=>run("document.querySelector('.tag-wrapper .tag')?.innerText.includes('"+name+"')"))
+      await delay(400)
+    }
+    await wait(()=>run("document.querySelector('#app').__vue__.$site.categoryEntries.some(e=>e.name==='Research' && !e.description)"))
+    console.log('PASS category description saved, reopened and cleared')
+    for(const mode of ['light','dark']){
+      await setAppearance(mode)
+      const focusStyles=await run("Array.from(document.querySelectorAll('.tag-wrapper > button'),button=>{button.focus();const style=getComputedStyle(button);return [button===document.activeElement,style.outlineStyle,style.boxShadow]})")
+      assert.deepEqual(focusStyles,[[true,'none','none'],[true,'none','none']])
+    }
+    console.log('PASS category buttons focus without outlines in light and dark')
+    assert.ok(await run("!!document.querySelector('.tag-wrapper .ri-book-line')"))
+    await run("document.querySelector('.tag-wrapper .delete-icon').click()")
+    await wait(()=>run("!!document.querySelector('.ant-modal-confirm-btns button:last-child')"))
+    await run("document.querySelector('.ant-modal-confirm-btns button:last-child').click()")
+    await wait(()=>run("!document.querySelector('.tag-wrapper')"))
+    console.log('PASS categories menu order, create, rename, delete in light and dark')
+    for(const route of ['menu','tags']){
+      await run("location.hash='#/"+route+"'")
+      await wait(()=>run("location.hash==='#/"+route+"' && !!document.querySelector('"+(route==='menu'?'.menu-container':'.tag-wrapper .tag')+"')"))
+      await run(route==='menu'?"document.querySelector('.menu-container').click()":"document.querySelector('.tool-container .zwicon-plus').click()")
+      await wait(()=>run("!!document.querySelector('.ant-drawer-open .ant-drawer-footer')"))
+      for(const mode of ['light','dark']){
+        await setAppearance(mode)
+        await delay(350)
+        await capture(route+'-'+mode)
+        const panel=await run("(()=>{const d=document.querySelector('.ant-drawer-open');return [d.innerText,getComputedStyle(d.querySelector('.ant-drawer-footer')).backgroundColor,d.querySelectorAll('.ant-form-item:last-child input').length]})()")
+        if(mode==='dark')assert.notEqual(panel[1],'rgb(255, 255, 255)')
+        if(route==='menu'){
+          assert.ok(panel[0].includes('当前窗口') && panel[0].includes('新窗口') && panel[0].includes('链接'),panel[0])
+          assert.equal(panel[2],1)
+        }
+      }
+      await run("document.querySelector('.ant-drawer-open .ant-drawer-close').click()")
+      await delay(400)
+      console.log('PASS drawer',route,'light and dark')
+    }
+    clearTimeout(watchdog);app.quit();return
+  }
   if(process.env.GRIDEA_TEST_EXPORT){
    target=process.env.GRIDEA_TEST_HOME;
    const file=path.join(target,'A/posts/about.md');
@@ -126,6 +241,8 @@ app.whenReady().then(async()=>{
    fs.writeFileSync(file,original);
    await run("document.querySelector('.ri-equalizer-line').click()");
    await wait(()=>run("document.querySelectorAll('.site-export input:checked').length===3"));
+   const labels=await run("Array.from(document.querySelectorAll('.site-export .ant-checkbox-wrapper'),el=>el.textContent.trim())")
+   assert.deepEqual(labels,await run("['category','exportSeoSwitch','customSEO'].map(key=>document.querySelector('#app').__vue__.$t(key))"))
    await run("document.querySelector('.site-export input').click()");
    await wait(()=>run("document.querySelectorAll('.site-export input:checked').length===2"));
    await run("document.querySelector('.site-export button').click()");
@@ -406,8 +523,12 @@ app.whenReady().then(async()=>{
      if(key==='ja_JP') assert.equal(layout.sync,'同期');
      if(key==='ru') assert.equal(layout.sync,'Синхронизация');
      if(key==='zh_HK' || key==='zh_TW'){
-      assert.deepEqual(layout.labels,['文章','選單','標籤','主題','遠程']);
-      assert.ok(parseFloat(layout.spacing[0])>0 && layout.spacing.every(value=>value===layout.spacing[0]));
+      assert.deepEqual(layout.labels,['文章','選單','分類','標籤','主題','遠程']);
+     }
+     if(key.startsWith('zh')){
+      if(key==='zhHans') assert.deepEqual(layout.labels,['文章','菜单','分类','标签','主题','远程']);
+      assert.ok(layout.spacing.every(value=>value==='normal' || value==='0px'));
+      assert.equal(layout.sync,'同步');
      }
     }
     await run("document.querySelector('#app').__vue__.$router.push('/articles').then(()=>true,()=>true)");
@@ -704,7 +825,7 @@ app.whenReady().then(async()=>{
     await click('.right-tool-container .zwicon-cog');
     await wait(()=>run("Boolean(document.querySelector('.article-settings-drawer.ant-drawer-open .post-settings-form'))"));
     await delay(350);
-    const dateGroup = '.article-settings-drawer .post-setting-group:nth-child(3)';
+    const dateGroup = '.article-settings-drawer .date-setting';
     if(!await run("document.querySelector("+JSON.stringify(dateGroup)+").open")) await click(dateGroup+' summary');
     const dateInput = dateGroup+' .ant-picker input';
     const dateValue = () => run("document.querySelector("+JSON.stringify(dateInput)+").value");
@@ -755,8 +876,8 @@ app.whenReady().then(async()=>{
     await click(popup+' .ant-picker-now-btn');
     assert.ok(Math.abs(Date.now()-new Date((await dateValue()).replace(' ','T')).getTime())<5000,'Now should apply the current date and time');
     if(await run("document.querySelector("+JSON.stringify(dateGroup)+").open")) await click(dateGroup+' summary');
-    for(const group of [5,6]){
-     const section='.article-settings-drawer .post-setting-group:nth-child('+group+')';
+    for(const group of ['top-setting','hide-setting']){
+     const section='.article-settings-drawer .'+group;
      if(!await run("document.querySelector("+JSON.stringify(section)+").open")) await click(section+' summary');
      const control=section+' [role=switch]';
      for(const checked of [false,true]){

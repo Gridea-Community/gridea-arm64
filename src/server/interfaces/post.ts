@@ -26,7 +26,7 @@ export interface IPostData extends ArticleOptions {
   published: boolean
   hideInList: boolean
   isTop: boolean
-  tags?: []
+  tags?: string[]
   feature: string
 }
 
@@ -59,6 +59,8 @@ export interface IStats {
 
 export interface IPostRenderData {
   category: string
+  categoryLink?: string
+  categoryIcon?: string
   hasCustomDescription: boolean
   content: string
   fileName: string

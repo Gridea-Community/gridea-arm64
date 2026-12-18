@@ -11,6 +11,7 @@ import {
 export interface Site {
   appDir: string
   config: any
+  categoryEntries: {name: string; slug: string; icon?: string; description?: string}[]
   posts: IPost[]
   tags: ITag[]
   menus: IMenu[]
@@ -26,6 +27,7 @@ function initialSite(): Site {
   return {
     appDir: '',
     config: {},
+    categoryEntries: [],
     posts: [],
     tags: [],
     menus: [],
@@ -95,6 +97,7 @@ export const useSiteStore = defineStore('site', {
     updateSite(siteData: Site) {
       this.appDir = siteData.appDir
       this.posts = siteData.posts
+      this.categoryEntries = siteData.categoryEntries || []
       this.tags = siteData.tags
       this.menus = siteData.menus
       this.config = siteData.config

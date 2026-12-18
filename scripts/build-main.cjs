@@ -10,6 +10,7 @@ webpack([{
   node: { __dirname: false, __filename: false },
   resolve: { extensions: ['.ts', '.js'], alias: { '@': path.resolve('src') } },
   externals: ({ request }, cb) => {
+    if (request === 'remixicon/fonts/remixicon.glyph.json') return cb()
     if (request.startsWith('.') || request.startsWith('@/') || path.isAbsolute(request)) return cb()
     if (request !== 'electron' && !isBuiltin(request)) {
       const parts = request.split('/')
@@ -17,7 +18,11 @@ webpack([{
     }
     cb(null, 'commonjs ' + request)
   },
-  module: { rules: [{ test: /\.ts$/, loader: 'ts-loader', options: { transpileOnly: true } }] },
+  module: { rules: [{
+    test: /remixicon\.glyph\.json$/,
+    type: 'json',
+    parser: { parse: source => Object.fromEntries(Object.entries(JSON.parse(source)).map(([name, { path }]) => [name, { path }])) },
+  }, { test: /\.ts$/, loader: 'ts-loader', options: { transpileOnly: true } }] },
   plugins: [new webpack.DefinePlugin({ __static: '__dirname', 'process.env.NODE_ENV': JSON.stringify('production') })],
 }, {
   mode: 'production', target: 'webworker',

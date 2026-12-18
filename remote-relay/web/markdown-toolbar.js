@@ -1,3 +1,4 @@
+import { t } from './i18n.js'
 function replaceSelection(input, start, end, text, selectionStart, selectionEnd) {
   const scroll = input.scrollTop
   input.focus({ preventScroll: true })
@@ -61,10 +62,10 @@ function formatInline(input, format) {
   if (format === 'math-block') return insertBlock(input, '$$', selected || 'x^2')
   if (format === 'code-block') {
     const longest = (selected.match(/`+/g) || []).reduce((length, run) => Math.max(length, run.length), 0)
-    return insertBlock(input, '`'.repeat(Math.max(3, longest + 1)), selected || '代码')
+    return insertBlock(input, '`'.repeat(Math.max(3, longest + 1)), selected || t('代码'))
   }
   if (format === 'link' || format === 'image') {
-    const label = (selected || (format === 'image' ? '图片说明' : '链接文字')).replace(/[\[\]\\]/g, '\\$&').replace(/\n/g, ' ')
+    const label = (selected || (format === 'image' ? t('图片说明') : t('链接文字'))).replace(/[\[\]\\]/g, '\\$&').replace(/\n/g, ' ')
     const prefix = (format === 'image' ? '![' : '[') + label + ']('
     const url = 'https://'
     replaceSelection(input, start, end, prefix + url + ')', prefix.length, prefix.length + url.length)
@@ -93,7 +94,7 @@ function formatInline(input, format) {
     replaceSelection(input, first, last, prefix + text + suffix, prefix.length, prefix.length + text.length)
     return
   }
-  const text = selected || ({ code: '代码', math: 'x^2' }[format] || '文字')
+  const text = selected || ({ code: t('代码'), math: 'x^2' }[format] || t('文字'))
   replaceSelection(input, start, end, prefix + text + suffix, prefix.length, prefix.length + text.length)
 }
 

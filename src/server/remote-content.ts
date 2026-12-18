@@ -3,7 +3,7 @@ import { hostname } from 'node:os'
 import moment from 'moment'
 import type App from './app'
 import type { IPost, IPostDb } from './interfaces/post'
-import { articleOptions, categoriesOf } from '../helpers/article-options'
+import { articleOptions, categoryName, categoriesOf } from '../helpers/article-options'
 import Posts, { assertPostName } from './posts'
 import Theme from './theme'
 import Menus from './menus'
@@ -93,6 +93,26 @@ export function notifyDesktop(site: App, updated: Awaited<ReturnType<App['loadSi
   if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
 }
 
+function categoryVersion(site: App) {
+  return revision([site.db.categoryEntries, site.db.posts.map(p => [p.fileName, p.revision, categoryName(p.data.category)])])
+}
+
+export async function saveRemoteCategory(site: App, command: any) {
+  const entries = site.db.categoryEntries
+  if (!entries || command.revision !== categoryVersion(site)) throw new RemoteError('conflict')
+  const { source, target, slug, icon, description } = command.input || {}
+  if ((description !== undefined && typeof description !== 'string') || ![source, target, slug, icon].every(v => typeof v === 'string')
+    || (target && !target.trim()) || (!source && !target)) throw new RemoteError('invalid_request')
+  if (target && entries.some(c => c.name !== source && (c.name === target || c.slug === slug))) throw new RemoteError('conflict')
+  const operation = !source ? 'create' : !target ? 'delete' : 'update'
+  if (command.operation !== operation) throw new RemoteError('conflict')
+  const affected = site.db.posts.filter(p => source && categoryName(p.data.category) === source)
+    .map(({ fileName, revision }) => ({ fileName, revision }))
+  const result = await new Posts(site).editCategory(source, target, slug, JSON.stringify([entries, affected]), icon, description)
+  if (result !== 'saved') throw new RemoteError(result === 'conflict' ? 'conflict' : 'operation_failed')
+  notifyDesktop(site, await site.loadSite(false))
+}
+
 export function snapshot(site: App) {
   return {
     at: new Date().toISOString(),
@@ -102,7 +122,10 @@ export function snapshot(site: App) {
     themes: (site.db.themes || []).map(item => ({ name: item.folder, label: item.name || item.folder })),
     posts: site.db.posts.map(post => article(site, post)),
     tags: site.db.tags.map(tag => tag.name),
-    categories: categoriesOf(site.db.posts),
+    categories: site.db.categoryEntries?.map(c => c.name) ?? categoriesOf(site.db.posts),
+    categoryEntries: site.db.categoryEntries,
+    categoryRevision: site.db.categoryEntries ? categoryVersion(site) : undefined,
+    tagEntries: site.db.tags.map(({ name, slug, used }) => ({ name, slug: slug ?? '', used })),
     tagRevision: revision(site.db.tags),
     theme: { ...themeFields(site), name: site.db.themeConfig.themeName, revision: themeRevision(site) },
   }
@@ -159,7 +182,7 @@ export async function saveRemotePost(site: App, input: any, publish: boolean) {
     deleteFileName: previous?.fileName,
   }
   if (!await posts.savePostToFile(post)) throw new RemoteError('save_failed')
-  notifyDesktop(site, await site.loadSite(false))
+  notifyDesktop(site, await site.loadSite(false, true))
   const saved = site.db.posts.find(item => item.fileName === post.fileName)
   if (!saved?.revision) throw new RemoteError('save_failed')
   return { ...article(site, saved), revision: saved.revision }
@@ -177,7 +200,7 @@ export async function deleteRemotePost(site: App, input: any) {
     throw new RemoteError('conflict')
   }
   if (!await posts.deletePost(post)) throw new RemoteError('deletion_failed')
-  notifyDesktop(site, await site.loadSite(false))
+  notifyDesktop(site, await site.loadSite(false, true))
 }
 
 export async function saveRemoteMenu(site: App, command: any) {
@@ -228,7 +251,8 @@ export async function saveRemoteTag(site: App, command: any) {
   const index = operation === 'create' ? -1 : tags.findIndex(tag => tag.name === input.name)
   if (operation !== 'create' && index < 0) throw new RemoteError('invalid_tag')
 
-  const requestedName = operation === 'create' ? input.name : input.newName
+  const requestedName = operation === 'create' || (input.newName === undefined && input.slug !== undefined)
+    ? input.name : input.newName
   const name = typeof requestedName === 'string' ? requestedName.trim() : ''
   if (operation !== 'delete') {
     if (!name || name.length > 200 || /[\x00-\x1f\x7f\x85\u2028\u2029]/u.test(name)) {
@@ -239,38 +263,38 @@ export async function saveRemoteTag(site: App, command: any) {
     }
   }
 
-  if (operation === 'create') {
-    const tagSlug = site.db.themeConfig.tagUrlFormat === UrlFormats.ShortId ? randomUUID() : slug(name) || randomUUID()
-    if (tags.some(tag => tag.slug === tagSlug)) throw new RemoteError('tag_conflict')
-    tags.push({ name, slug: tagSlug, used: false })
-  } else if (operation === 'rename') {
-    if (input.name === name) return
-    tags[index] = { ...tags[index], name }
-  } else {
+  if (operation === 'delete') {
+    if (tags[index].used) throw new RemoteError('conflict')
     tags.splice(index, 1)
-  }
-
-  const tagStore = new Tags(site)
-  const undo: Array<() => void> = []
-  try {
-    if (operation !== 'create') {
-      const posts = new Posts(site)
-      for (const post of site.db.posts) {
-        const existingTags: string[] = post.data.tags || []
-        if (!Array.isArray(existingTags) || !existingTags.includes(input.name)) continue
-        const next = operation === 'delete'
-          ? existingTags.filter(tag => tag !== input.name)
-          : existingTags.map(tag => tag === input.name ? name : tag)
-        undo.push(posts.updatePostTags(post.fileName, next))
+  } else {
+    const previous = tags[index]
+    let tagSlug = previous?.slug
+    if (input.slug !== undefined) {
+      if (typeof input.slug !== 'string') throw new RemoteError('invalid_tag_slug')
+      const requested = input.slug.trim()
+      if (requested !== (previous?.slug ?? '')) {
+        if (previous?.used) throw new RemoteError('tag_url_locked')
+        if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(requested)) throw new RemoteError('invalid_tag_slug')
+        tagSlug = requested
       }
     }
-    tagStore.saveTagList(tags)
-  } catch (error) {
-    for (const restore of undo.reverse()) {
-      try { restore() } catch (cause) { console.error('Could not restore article tags:', cause) }
+    if (!previous && !tagSlug) {
+      tagSlug = site.db.themeConfig.tagUrlFormat === UrlFormats.ShortId ? randomUUID() : slug(name) || randomUUID()
     }
-    throw error
+    if (tagSlug && tags.some((tag, i) => i !== index && resembles(tag.slug || '', tagSlug!))) {
+      throw new RemoteError('tag_conflict')
+    }
+    if (!previous) tags.push({ name, slug: tagSlug, used: false })
+    else {
+      if (previous.name === name && previous.slug === tagSlug) return
+      tags[index] = { ...previous, name, slug: tagSlug }
+    }
   }
+
+  const posts = new Posts(site)
+  const live = await new Tags(site).list(await posts.list(false))
+  if (revision(live) !== command.revision) throw new RemoteError('conflict')
+  posts.commitTags(tags, operation === 'rename' ? input.name : undefined, name)
   notifyDesktop(site, await site.loadSite(false))
 }
 

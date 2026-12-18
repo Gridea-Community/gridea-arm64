@@ -26,7 +26,7 @@
               />
 
               <!-- 带颜色卡片输入 -->
-              <a-popover title="Color" trigger="click" placement="bottomLeft">
+              <a-popover :arrow="false" :title="$t('themeColor')" trigger="click" placement="bottomLeft">
                 <template #content
                   ><color-card
                     @change="handleColorChange($event, item.name)"
@@ -49,7 +49,7 @@
               </a-popover>
 
               <!-- 带文章卡片输入 -->
-              <a-popover title="文章" trigger="click" placement="bottomLeft">
+              <a-popover :arrow="false" :title="$t('article')" trigger="click" placement="bottomLeft">
                 <template #content
                   ><posts-card
                     :posts="postsWithLink"
@@ -77,6 +77,7 @@
               <!-- 下拉选择 -->
               <a-select
                 v-if="item.type === 'select'"
+                popup-class-name="settings-long-options"
                 v-model:value="form[item.name]"
                 style="width: 100%"
               >
@@ -154,7 +155,7 @@
                     />
                   </div>
                 </a-upload>
-                <a-tooltip placement="left" title="Reset">
+                <a-tooltip placement="left" :title="$t('reset')">
                   <a-button
                     style="margin-left: 8px"
                     v-if="form[item.name]"
@@ -223,8 +224,8 @@
                           />
 
                           <!-- 带颜色卡片输入 -->
-                          <a-popover
-                            title="Color"
+                          <a-popover :arrow="false"
+                            :title="$t('themeColor')"
                             trigger="click"
                             placement="bottomLeft"
                           >
@@ -261,8 +262,8 @@
                           </a-popover>
 
                           <!-- 带文章卡片输入 -->
-                          <a-popover
-                            title="文章"
+                          <a-popover :arrow="false"
+                            :title="$t('article')"
                             trigger="click"
                             placement="bottomLeft"
                           >
@@ -302,6 +303,7 @@
                           <!-- 下拉选择 -->
                           <a-select
                             v-if="field.type === 'select'"
+                            popup-class-name="settings-long-options"
                             v-model:value="configItem[field.name]"
                             style="width: 100%"
                           >
@@ -393,7 +395,7 @@
                                 />
                               </div>
                             </a-upload>
-                            <a-tooltip placement="left" title="Reset">
+                            <a-tooltip placement="left" :title="$t('reset')">
                               <a-button
                                 style="margin-left: 8px"
                                 v-if="configItem[field.name]"
@@ -604,10 +606,10 @@ export default defineComponent({
     },
     resetThemeCustomConfig(): any {
       this.$confirm({
-        title: '重置',
-        content: '此操作将会使该主题配置恢复到初始状态，确认重置吗？',
-        okText: '确认',
-        cancelText: '取消',
+        title: String(this.$t('reset')),
+        content: String(this.$t('resetThemeWarning')),
+        okText: String(this.$t('reset')),
+        cancelText: String(this.$t('cancel')),
         onOk: () => {
           ipcRenderer.send('theme-custom-config-save', {}, this.baseRevision)
           ipcRenderer.once(

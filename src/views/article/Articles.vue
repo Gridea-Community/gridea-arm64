@@ -17,9 +17,10 @@
           </a-button>
         </template>
       </div>
-      <div class="flex">
+      <div class="flex items-center">
         <a-input-search
           class="search-input"
+          autofocus
           :placeholder="$t('searchArticle')"
           :aria-label="String($t('searchArticle'))"
           allow-clear
@@ -43,13 +44,13 @@
             <i class="zwicon-search"></i>
           </div>
         </a-tooltip>
-        <a-popover trigger="click" placement="bottomRight" :title="$t('articleFilters')">
+        <a-popover :arrow="false" trigger="click" placement="bottomRight" :title="$t('articleFilters')">
           <template #content>
             <div class="article-filters">
               <label>{{ $t('category') }}
-                <a-select v-model:value="filters.category" allow-clear :placeholder="$t('allArticles')">
+                <a-select v-model:value="filters.category" allow-clear show-search :placeholder="$t('allArticles')">
                   <a-select-option value="">{{ $t('uncategorized') }}</a-select-option>
-                  <a-select-option v-for="name in categories" :key="name" :value="name">{{ name }}</a-select-option>
+                  <a-select-option v-for="name in categories" :key="name" :value="name">{{ name }} ({{ categoryCounts.get(name) || 0 }})</a-select-option>
                 </a-select>
               </label>
               <label>{{ $t('tag') }}
@@ -66,7 +67,6 @@
               </label>
               <a-checkbox v-model:checked="filters.hidden">{{ $t('hideInList') }}</a-checkbox>
               <a-checkbox v-model:checked="filters.top">{{ $t('topArticles') }}</a-checkbox>
-              <a-button size="small" :disabled="!filterCount" @click="filters = emptyFilters()">{{ $t('reset') }}</a-button>
             </div>
           </template>
           <button type="button" class="op-btn article-filter-button" :class="{ active: filterCount }"
@@ -99,7 +99,7 @@
           :class="{ 'is-selected': selectedPost.includes(post) }"
           @click="editPost(post)"
         >
-          <div class="p-4 flex-1 flex">
+          <div class="p-4 flex-1 flex post-body">
             <div class="flex flex-shrink-0 items-center pr-4">
               <input
                 type="checkbox"
@@ -110,7 +110,7 @@
                 @change="onSelectChange(post)"
               />
             </div>
-            <div class="flex-1">
+            <div class="flex-1 post-summary">
               <a
                 role="button"
                 tabindex="0"
@@ -119,7 +119,7 @@
                 class="post-title block text-base text-gray-700 mb-2"
                 >{{ post.data.title }}</a
               >
-              <div class="text-xs flex items-center text-gray-300">
+              <div class="post-meta text-xs flex items-center text-gray-300">
                 <div class="text-xs flex items-center mr-2">
                   <div
                     class="rounded-full w-1 h-1 mr-1"
@@ -135,22 +135,9 @@
                   {{ $moment(post.data.date).format('YYYY-MM-DD') }}
                 </div>
                 <div v-if="categoryName(post.data.category)" class="ml-2 article-category" :title="categoryName(post.data.category)">
-                  <i class="ri-folder-3-line mr-1"></i>{{ categoryName(post.data.category) }}
+                  <i class="mr-1" :class="categoryIcons.get(categoryName(post.data.category)) || 'ri-folder-3-line'"></i>{{ categoryName(post.data.category) }}
                 </div>
-                <div
-                  class="flex-1 flex flex-wrap items-center ml-2"
-                  v-if="(post.data.tags || []).length > 0"
-                >
-                  <i class="ri-price-tag-3-line"></i>
-                  <div v-for="(tag, index) in post.data.tags" :key="index">
-                    <div class="text-xs ml-1 flex" v-if="Number(index) < 2">
-                      {{ tag }}
-                    </div>
-                  </div>
-                  <div v-if="(post.data.tags || []).length > 2" class="ml-1">
-                    ...
-                  </div>
-                </div>
+                <ArticleTags v-if="post.data.tags?.length" :tags="post.data.tags" />
               </div>
             </div>
           </div>
@@ -225,7 +212,7 @@
         :visible="articleUpdateVisible"
         :articleFileName="currentArticleFileName"
         @close="close"
-        @fetchData="$bus.$emit('site-reload')"
+        @fetchData="$bus.$emit('site-reload', true)"
       ></article-update>
     </fade-transition>
   </div>
@@ -242,6 +229,7 @@ import { IPost } from '../../interfaces/post'
 import { categoriesOf, categoryName } from '@/helpers/article-options'
 import { indexArticles, searchArticles } from '@/helpers/article-search'
 
+import ArticleTags from './ArticleTags.vue'
 import ArticleUpdate from './ArticleUpdate.vue'
 
 import ga from '../../helpers/analytics'
@@ -257,6 +245,7 @@ function emptyFilters() {
 export default defineComponent({
   name: 'Articles',
   components: {
+    ArticleTags,
     ArticleUpdate,
     FadeTransition,
   },
@@ -284,6 +273,17 @@ export default defineComponent({
     needsTags(): boolean {
       return ['add', 'remove', 'replace'].includes(this.batch.mode)
     },
+    categoryIcons(): Map<string, string> {
+      return new Map((this.site.categoryEntries || []).map((entry: {name: string; icon?: string}) => [entry.name, entry.icon || '']))
+    },
+    categoryCounts(): Map<string, number> {
+      const counts = new Map<string, number>()
+      for (const post of this.site.posts) {
+        const name = categoryName(post.data.category)
+        counts.set(name, (counts.get(name) || 0) + 1)
+      }
+      return counts
+    },
     batchReady(): boolean {
       const { action, category, mode, tags } = this.batch
       return !!this.selectedPost.length && (action !== 'keep' || mode !== 'keep')
@@ -297,7 +297,7 @@ export default defineComponent({
       return indexArticles(this.site.posts)
     },
     categories(): string[] {
-      return categoriesOf(this.site.posts)
+      return (this.site.categoryEntries?.map((c: {name: string}) => c.name) ?? categoriesOf(this.site.posts))
     },
     filterCount(): number {
       return Object.values(this.filters).filter(value => value !== undefined && value !== false).length
@@ -339,7 +339,7 @@ export default defineComponent({
         this.$message.error(String(this.$t('saveError')))
       } finally {
         this.savingBatch = false
-        this.$bus.$emit('site-reload')
+        this.$bus.$emit('site-reload', true)
       }
     },
     emptyFilters,
@@ -389,9 +389,9 @@ export default defineComponent({
       this.$confirm({
         title: `${this.$t('warning')}`,
         content: `${this.$t('deleteWarning')}`,
-        okText: 'Yes',
+        okText: String(this.$t('deleteAction')),
         okType: 'danger',
-        cancelText: 'No',
+        cancelText: String(this.$t('cancel')),
         onOk: () => {
           ipcRenderer.send('app-post-delete', post)
           ipcRenderer.once(
@@ -399,7 +399,7 @@ export default defineComponent({
             (event: IpcRendererEvent, data: any) => {
               if (data) {
                 this.$message.success(String(this.$t('articleDelete')))
-                this.$bus.$emit('site-reload')
+                this.$bus.$emit('site-reload', true)
               }
             },
           )
@@ -410,9 +410,9 @@ export default defineComponent({
       this.$confirm({
         title: `${this.$t('batchDelete')} · ${this.selectedPost.length}`,
         content: `${this.$t('deleteWarning')}`,
-        okText: 'Yes',
+        okText: String(this.$t('deleteAction')),
         okType: 'danger',
-        cancelText: 'No',
+        cancelText: String(this.$t('cancel')),
         onOk: () => {
           ipcRenderer.send('app-post-list-delete', this.selectedPost)
           ipcRenderer.once(
@@ -421,7 +421,7 @@ export default defineComponent({
               console.log(data)
               if (data) {
                 this.$bus.$emit('snackbar-display', this.$t('articleDelete'))
-                this.$bus.$emit('site-reload')
+                this.$bus.$emit('site-reload', true)
 
                 ga.event('Post', 'Post - delete', {
                   evLabel: this.site.setting.domain,
@@ -468,6 +468,37 @@ export default defineComponent({
 <style lang="less" scoped>
 @import '~@/assets/styles/var.less';
 
+.search-input {
+  -webkit-app-region: no-drag;
+  // Keep legacy input styles from stacking the clear control above the text.
+  :deep(.ant-input-affix-wrapper) {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0;
+    &:focus-within {
+      border-color: var(--gridea-accent, #555) !important;
+      box-shadow: 0 0 0 2px var(--gridea-border, #ddd) !important;
+    }
+  }
+  :deep(.ant-input-affix-wrapper input.ant-input) {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 10px !important;
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  :deep(.ant-input-suffix) {
+    position: static;
+    transform: none;
+    margin: 0;
+    &:has(.ant-input-clear-icon-hidden) { display: none; }
+    .ant-input-clear-icon { margin-right: 10px; }
+  }
+}
 .batch-toolbar { margin-right: auto; gap: 8px; -webkit-app-region: no-drag; }
 .batch-form {
   display: grid;
@@ -490,12 +521,15 @@ export default defineComponent({
   &.active { color: var(--gridea-link, #2869cf); }
   span { font-size: 12px; margin-left: 2px; }
 }
-.article-category { max-width: 160px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.post-body, .post-summary { min-width: 0; overflow-wrap: anywhere; }
+.post-meta { white-space: nowrap; }
+.article-category { flex-shrink: 0; max-width: 160px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .articles-page {
   position: relative;
 }
 
 .post-container {
+  min-height: 84px;
   box-shadow: inset 0 0 0 1px #eaeaea;
   border-radius: 6px;
   &:hover {
@@ -544,6 +578,7 @@ export default defineComponent({
 }
 
 .feature-img {
+  flex-shrink: 0;
   height: 84px;
   width: 176px;
   object-fit: cover;

@@ -1,6 +1,7 @@
 import { IpcMainEvent } from 'electron'
 import ipcMain from '../../helpers/trusted-ipc'
-import Tags from '../tags'
+import Tags, { editTag } from '../tags'
+import Posts from '../posts'
 import { ITag } from '../interfaces/tag'
 
 export default class TagEvents {
@@ -10,9 +11,10 @@ export default class TagEvents {
     ipcMain.removeAllListeners('tag-save')
     ipcMain.removeAllListeners('tag-saved')
 
-    ipcMain.on('tag-delete', async (event: IpcMainEvent, tagName: string, base?: string) => {
+    ipcMain.on('tag-delete', async (event: IpcMainEvent, tagName: string, base: string) => {
       const tags = new Tags(appInstance)
-      if (base && base !== JSON.stringify([appInstance.appDir, tags.$posts.data.tags])) {
+      await tags.list(await new Posts(appInstance).list(false))
+      if (tags.$posts.data.tags.some((tag: ITag) => tag.name === tagName && tag.used) || base !== JSON.stringify([appInstance.appDir, tags.$posts.data.tags])) {
         event.sender.send('tag-deleted', null, 'conflict')
         return
       }
@@ -20,14 +22,13 @@ export default class TagEvents {
       event.sender.send('tag-deleted', data)
     })
 
-    ipcMain.on('tag-save', async (event: IpcMainEvent, tag: ITag, base?: string) => {
-      const tags = new Tags(appInstance)
-      if (base && base !== JSON.stringify([appInstance.appDir, tags.$posts.data.tags])) {
-        event.sender.send('tag-saved', null, 'conflict')
-        return
+    ipcMain.on('tag-save', async (event: IpcMainEvent, tag: ITag, base: string) => {
+      try {
+        const status = await editTag(appInstance, tag, base)
+        event.sender.send('tag-saved', status === 'saved', status === 'saved' ? undefined : status)
+      } catch {
+        event.sender.send('tag-saved', false, 'failed')
       }
-      const data = await tags.saveTag(tag)
-      event.sender.send('tag-saved', data)
     })
   }
 }

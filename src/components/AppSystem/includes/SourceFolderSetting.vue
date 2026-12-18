@@ -19,6 +19,9 @@
         :colon="false"
       >
         <a-button type="primary" @click="save">{{ $t('save') }}</a-button>
+        <a-button class="open-site-folder" :disabled="!site.appDir" @click="openSiteFolder">
+          <i class="ri-folder-open-line mr-1" aria-hidden="true"></i>{{ $t('openSiteFolder') }}
+        </a-button>
       </a-form-item>
     </a-form>
   </div>
@@ -43,7 +46,14 @@ export default defineComponent({
       return this.$site
     },
   },
+  watch: {
+    'site.appDir'(folder: string) { this.currentFolderPath = folder },
+  },
   methods: {
+    async openSiteFolder() {
+      const ok = await ipcRenderer.invoke('app-open-site-folder', this.site.appDir).catch(() => false)
+      if (!ok) this.$message.error(String(this.$t('openSiteFolderFailed')))
+    },
     save(): any {
       ipcRenderer.once(
         'app-source-folder-set',
@@ -75,7 +85,5 @@ export default defineComponent({
 :deep(.ant-input-group-addon) {
   padding: 0;
 }
-.folder-btn {
-  padding: 0 8px;
-}
+.open-site-folder { margin-left: 8px; }
 </style>

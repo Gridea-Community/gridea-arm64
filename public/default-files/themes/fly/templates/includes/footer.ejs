@@ -3,11 +3,11 @@
   <div class="social-container">
     <% ['github', 'twitter', 'weibo', 'zhihu', 'facebook'].forEach((item) => { %>
       <% if (site.customConfig[item]) { %>
-        <a href="<%= site.customConfig[item] %>" target="_blank">
+        <a href="<%= site.customConfig[item] %>" target="_blank" rel="noopener noreferrer">
           <i class="fab fa-<%= item %>"></i>
         </a>
       <% } %>
     <% }) %>
   </div>
-  <%- themeConfig.footerInfo %> | <a class="rss" href="<%= themeConfig.domain %>/atom.xml" target="_blank">RSS</a>
+  <%- themeConfig.footerInfo %> | <a class="rss" href="<%= themeConfig.domain %>/atom.xml" target="_blank" rel="noopener noreferrer">RSS</a>
 </div>

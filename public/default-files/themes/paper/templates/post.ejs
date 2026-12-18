@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
   <head>
     <%- include('./_blocks/head', { siteTitle: `${post.title} | ${themeConfig.siteName}` }) %>
   </head>
@@ -12,35 +12,56 @@
           <article class="article">
             <h1><%= post.title %></h1>
             <p class="article-meta">
-              <%= post.dateFormat %>
+              <%= post.dateFormat %><% if (post.stats && site.customConfig.showReadingStats !== false) { %> · <span class="gridea-reading"><%= post.stats.words %> 字 · 约 <%= Math.max(1, post.stats.minutes) %> 分钟</span><% } %>
+              <%- include('./_blocks/post-category', { item: post }) %>
               <% post.tags.forEach(function(tag, tagIndex) { %>
-                <a href="<%= tag.link %>" class="badge <%= ['', 'secondary', 'success', 'warning', 'secondary'][Math.floor(Math.random()*5)] %>">
+                <a href="<%= tag.link %>" class="badge <%= ['secondary', 'success', 'warning'][(tag.name.charCodeAt(0) || 0) % 3] %>">
                   <%= tag.name %>
                 </a>
               <% }); %>
             </p>
-            <% if (post.feature) { %>
+            <% if (themeConfig.showFeatureImage && post.feature) { %>
               <img src="<%= post.feature %>" alt="<%= post.title %>">
+            <% } %>
+            <% if (site.customConfig.openPostToc !== false && post.toc && post.toc.includes('<a ')) { %>
+              <details class="gridea-toc" v-pre>
+                <summary>文章目录</summary>
+                <%- post.toc %>
+              </details>
             <% } %>
             <div class="post-content" v-pre>
               <%- post.content %>
             </div>
           </article>
         </div>
-        <div class="paper" data-aos="fade-in">
+        <% if (!post.hideInList && (post.prevPost || post.nextPost)) { %>
+          <div class="paper" data-aos="fade-in">
+            <% if (post.prevPost && !post.hideInList) { %>
+            <div class="next-post">
+              <div class="next">
+                <%= site.customConfig.prevArticleText || '上一篇' %>
+              </div>
+              <a rel="prev" href="<%= post.prevPost.link %>">
+                <h3 class="post-title">
+                  <%= post.prevPost.title %>
+                </h3>
+              </a>
+            </div>
+          <% } %>
           <% if (post.nextPost && !post.hideInList) { %>
             <div class="next-post">
               <div class="next">
                 <%= site.customConfig.nextArticleText || '下一篇' %>
               </div>
-              <a href="<%= post.nextPost.link %>">
+              <a rel="next" href="<%= post.nextPost.link %>">
                 <h3 class="post-title">
                   <%= post.nextPost.title %>
                 </h3>
               </a>
             </div>
           <% } %>
-        </div>
+          </div>
+        <% } %>
         <% if (typeof commentSetting !== 'undefined' && commentSetting.showComment) { %>
           <% if (commentSetting.commentPlatform === 'gitalk') { %>
             <div class="paper" data-aos="fade-in">

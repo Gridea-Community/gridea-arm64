@@ -7,7 +7,7 @@
       :colon="false"
     >
       <a @click.prevent="openPage('https://github.com/SukkaW/DisqusJS')"
-        >DisqusJS Document</a
+        >DisqusJS {{ $t('commentDocs') }}</a
       >
     </a-form-item>
     <a-form-item
@@ -19,7 +19,7 @@
       <a-input v-model:value="form.shortname"></a-input>
     </a-form-item>
     <a-form-item
-      label="apikey"
+      :label="$t('commentApiKey')"
       :labelCol="formLayout.label"
       :wrapperCol="formLayout.wrapper"
       :colon="false"
@@ -27,14 +27,14 @@
       <a-input v-model:value="form.apikey"></a-input>
     </a-form-item>
     <a-form-item
-      label="api"
+      label="API"
       :labelCol="formLayout.label"
       :wrapperCol="formLayout.wrapper"
       :colon="false"
     >
       <a-input
         v-model:value="form.api"
-        placeholder="default: https://disqus.skk.moe/disqus/"
+        :placeholder="$t('default') + ' https://disqus.skk.moe/disqus/'"
       ></a-input>
     </a-form-item>
   </div>

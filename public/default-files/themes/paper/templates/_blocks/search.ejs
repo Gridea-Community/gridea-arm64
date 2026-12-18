@@ -1,0 +1,41 @@
+<% if (site.customConfig.enableSearch) { %>
+  <section class="gridea-search" role="search" data-show-category="<%= site.customConfig.showPostCategory !== false %>" hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>
+    </svg>
+    <input type="search" placeholder="搜索标题、标签或正文" aria-label="搜索文章">
+    <% const view = site.categoryView %>
+    <div class="gridea-filters">
+      <% if (view.groups.size) { %>
+        <select class="gridea-category-filter" name="category" aria-label="按分类筛选">
+          <option value="">全部分类</option>
+          <% for (const name of view.groups.keys()) { %>
+            <option value="<%= name %>"<% if (!name) { %> data-uncategorized<% } %>><%= name || '未分类' %></option>
+          <% } %>
+        </select>
+      <% } %>
+      <% if (site.tags.length) { %>
+        <select name="tag" aria-label="按标签筛选">
+          <option value="">全部标签</option>
+          <% site.tags.forEach(tag => { %>
+            <option value="<%= tag.name %>">#<%= tag.name %>（<%= tag.count %>）</option>
+          <% }) %>
+          <option value="" data-untagged>无标签</option>
+        </select>
+      <% } %>
+      <button type="button" data-pinned aria-pressed="false">仅置顶</button>
+      <button type="button" data-clear hidden>清除筛选</button>
+    </div>
+    <div role="status"></div>
+    <ul></ul>
+    <% const entries = site.posts.filter(p => !p.hideInList && p.published !== false).map(p => ({
+      title: p.title, link: p.link, pinned: p.isTop, tags: p.tags.map(({ name, link }) => ({ name, link })),
+      category: view.nameOf(p.category),
+      categoryIcon: p.categoryIcon, categoryLink: view.show && view.navigate && view.nameOf(p.category) ? view.href(view.nameOf(p.category)) : '',
+      text: p.tags.map(t => t.name).join(' ') + ' ' + p.content
+        .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<\/?(?:em|strong|mark|del|span|a|b|i|code)\b[^>]*>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    })) %>
+    <template data-index><%= JSON.stringify(entries) %></template>
+  </section>
+<% } %>

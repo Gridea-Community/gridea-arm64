@@ -11,6 +11,9 @@ for name in ['gridea.icns','electron.icns']:
 for name in ['background.js','preload.js','editor.worker.js','startup.cjs']:
  assert (res/'app'/name).is_file(),name
 assert {p.name for p in (res/'app/default-files/themes').iterdir()}=={'fly','notes','paper','simple'}
+def theme_files(folder):
+ return {f.relative_to(folder): f.read_bytes() for f in folder.rglob('*') if f.is_file() and f.name != '.DS_Store'}
+assert theme_files(res/'app/default-files/themes') == theme_files(root/'public/default-files/themes'), 'Stale or incomplete bundled themes'
 for name in ['sample-blog','build-patches','BUILD-PATCHES.json']:
  assert not (res/name).exists(),name
 assert not (res/'app/node_modules/typescript').exists()

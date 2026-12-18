@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
+  <head>
+    <%- include('./_blocks/head', { siteTitle: `文章分类 | ${themeConfig.siteName}` }) %>
+  </head>
+  <body>
+    <%- include('./_blocks/header') %>
+    <div id="top" class="row site">
+      <div class="sm-12 md-8 col">
+        <div class="paper">
+          <%- include('./_blocks/category-index') %>
+        </div>
+      </div>
+      <%- include('./_blocks/sidebar') %>
+    </div>
+
+    <%- include('./_blocks/scripts') %>
+  </body>
+</html>

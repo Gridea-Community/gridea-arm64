@@ -3,6 +3,7 @@ import Main from './components/Main.vue'
 // import ArticleUpdate from './views/article/ArticleUpdate.vue'
 import Articles from './views/article/Articles.vue'
 import Menu from './views/menu/Index.vue'
+import Categories from './views/categories/Index.vue'
 import Tags from './views/tags/Index.vue'
 import Theme from './views/theme/Index.vue'
 import Setting from './views/setting/Index.vue'
@@ -26,6 +27,11 @@ const router = createRouter({
           path: '/menu',
           name: 'menu',
           component: Menu,
+        },
+        {
+          path: '/categories',
+          name: 'categories',
+          component: Categories,
         },
         {
           path: '/tags',

@@ -1,3 +1,5 @@
+import { categoryIconCss } from './category-icons'
+import { categoryEntries } from './categories'
 import * as fs from 'fs'
 import path from 'node:path'
 import urlJoin from '../helpers/url-join'
@@ -48,6 +50,12 @@ export default class Renderer extends Model {
   }
 
   private katexAssetsReady: Promise<void> | null = null
+
+  private categoryGroups = new Map<string, IPostRenderData[]>()
+  private categoryTemplate?: string
+  private categoryRoot = 'category'
+  private categoryIndexFolder = 'categories'
+
   private sitemapPages = new Set<string>()
 
   private async updateKatexStyles(html: string) {
@@ -124,6 +132,7 @@ export default class Renderer extends Model {
 
     // Render custom page
     await this.renderCustomPage()
+    await this.renderCategoryPages()
 
     await this.buildCname()
 
@@ -240,7 +249,64 @@ export default class Renderer extends Model {
       }
     })
 
+    // A root-level post or a custom archive can already own /categories/.
+    // Choose the fallback before rendering navigation, never after writing a post.
+    this.categoryGroups.clear()
+    this.categoryRoot = 'category'
+    this.categoryIndexFolder = 'categories'
+    const templates = path.join(this.themePath, 'templates')
+    this.categoryTemplate = ['category.ejs', 'category/index.ejs']
+      .map(file => path.join(templates, file))
+      .find(file => fs.statSync(file, { throwIfNoEntry: false })?.isFile())
+    if (this.categoryTemplate || fs.existsSync(path.join(templates, 'categories.ejs'))) {
+      const routes = [
+        themeConfig.archivesPath,
+        ...this.postsData.map(post => path.posix.join(themeConfig.postPath || '', post.fileName)),
+        ...this.db.tags.filter(tag => tag.used && tag.slug).map(tag => path.posix.join(themeConfig.tagPath || '', tag.slug || '')),
+      ]
+      const occupied = new Set(routes.map(route => (route || '').replace(/^\/+|\/+$/g, '').toLowerCase()))
+      let suffix = 1
+      while (occupied.has(this.categoryIndexFolder) ||
+        fs.existsSync(path.join(this.appDir, 'static', this.categoryIndexFolder, 'index.html')) ||
+        (suffix > 1 && fs.existsSync(path.join(this.themePath, 'templates', `${this.categoryIndexFolder}.ejs`)))) {
+        this.categoryIndexFolder = `categories-${++suffix}`
+      }
+      if (this.categoryTemplate) {
+        const roots = new Set([...occupied].map(route => route.split('/')[0]))
+        for (const dir of ['static', 'templates']) {
+          const folder = dir === 'static' ? path.join(this.appDir, dir) : path.join(this.themePath, dir)
+          if (!fs.existsSync(folder)) continue
+          for (const file of fs.readdirSync(folder)) {
+            // The detail template itself does not occupy /category/.
+            if (dir === 'templates' && file === 'category.ejs') continue
+            if (dir === 'static' || file.endsWith('.ejs')) roots.add(file.toLowerCase().replace(/\.ejs$/, ''))
+          }
+        }
+        let n = 1
+        while (roots.has(this.categoryRoot)) this.categoryRoot = `category-${++n}`
+        for (const post of this.postsData) {
+          if (post.hideInList || !post.category) continue
+          const group = this.categoryGroups.get(post.category) || []
+          group.push(post)
+          this.categoryGroups.set(post.category, group)
+        }
+      }
+    }
+
+    const registry = new Map(categoryEntries([...this.categoryGroups.keys()], this.db.categoryEntries)
+      .map(item => [item.name, item]))
+    for (const post of this.postsData) post.categoryIcon = registry.get(post.category)?.icon || ''
+    const categoryDetails = [...this.categoryGroups].map(([name, posts]) => {
+      // Keep paths safe and independent of article ordering, case and punctuation.
+      const { slug, icon, description } = registry.get(name)!
+      const link = urlJoin(themeConfig.domain, this.categoryRoot, slug, '/')
+      for (const post of posts) post.categoryLink = link
+      return { name, slug, icon, description, link, count: posts.length }
+    }).sort((a, b) => a.name.localeCompare(b.name))
+
     this.siteData = {
+      categoryDetails,
+      categoryIndexPath: this.categoryIndexFolder,
       categories: categoriesOf(this.db.posts.filter(post => post.data.published && !post.data.hideInList)),
       posts: this.postsData,
       tags: this.tagsData,
@@ -402,17 +468,19 @@ export default class Renderer extends Model {
         return post.tags.find((tag: ITagRenderData) => tag.slug === usedTag.slug)
       })
 
+      // Keep hidden-only tag URLs reachable, but never paginate hidden posts.
+      const visible = posts.filter(post => !post.hideInList)
       const currentTag = usedTag
 
       const tagFolderPath = urlJoin(this.outputDir, tagPath, `${currentTag.slug}`)
       const tagDomainPath = urlJoin(domain, tagPath, `${currentTag.slug}`)
       fse.ensureDirSync(tagFolderPath)
 
-      for (let i = 0; i * pageSize < posts.length; i += 1) {
+      for (let i = 0; i === 0 || i * pageSize < visible.length; i += 1) {
         const renderData = {
           tag: currentTag,
           menus: this.menuData,
-          posts: posts.slice(i * pageSize, (i + 1) * pageSize),
+          posts: visible.slice(i * pageSize, (i + 1) * pageSize),
           pagination: {
             prev: '',
             next: '',
@@ -424,11 +492,11 @@ export default class Renderer extends Model {
         // Paging
         let renderPath = urlJoin(tagFolderPath, 'index.html')
 
-        if (i === 0 && posts.length > pageSize) {
+        if (i === 0 && visible.length > pageSize) {
           fse.ensureDirSync(urlJoin(tagFolderPath, 'page'))
 
           renderData.pagination.next = urlJoin(tagDomainPath, 'page', '2')
-        } else if (i > 0 && posts.length > pageSize) {
+        } else if (i > 0 && visible.length > pageSize) {
           fse.ensureDirSync(urlJoin(tagFolderPath, 'page', `${i + 1}`))
 
           renderPath = urlJoin(tagFolderPath, 'page', `${i + 1}`, 'index.html')
@@ -437,7 +505,7 @@ export default class Renderer extends Model {
             ? tagDomainPath
             : urlJoin(tagDomainPath, 'page', `${i}/`)
 
-          renderData.pagination.next = (i + 1) * pageSize < posts.length
+          renderData.pagination.next = (i + 1) * pageSize < visible.length
             ? urlJoin(tagDomainPath, 'page', `${i + 2}/`)
             : ''
         }
@@ -445,6 +513,30 @@ export default class Renderer extends Model {
         const html = await this.renderTemplate(urlJoin(this.themePath, 'templates', 'tag.ejs'), renderData)
         console.log('👏  Tag Page:', renderPath)
         this.writePage(renderPath, html, renderData.posts.some(post => !post.hideInList))
+      }
+    }
+  }
+
+  private async renderCategoryPages() {
+    if (!this.categoryTemplate) return
+    const themeConfig = this.db.themeConfig
+    const size = Math.max(1, Number(themeConfig.postPageSize) || DEFAULT_POST_PAGE_SIZE)
+    for (const category of this.siteData.categoryDetails) {
+      const group = this.categoryGroups.get(category.name)!
+      const pagePath = (n: number) => n === 1 ? '' : `page/${n}/`
+      for (let start = 0, n = 1; start < group.length; start += size, n++) {
+        const folder = path.join(this.outputDir, this.categoryRoot, category.slug, pagePath(n))
+        const html = await this.renderTemplate(this.categoryTemplate, {
+          themeConfig, site: this.siteData, menus: this.menuData, category,
+          posts: group.slice(start, start + size),
+          categoryPageUrl: category.link + pagePath(n),
+          pagination: {
+            prev: n > 1 ? category.link + pagePath(n - 1) : '',
+            next: start + size < group.length ? category.link + pagePath(n + 1) : '',
+          },
+        })
+        fse.ensureDirSync(folder)
+        this.writePage(path.join(folder, 'index.html'), html)
       }
     }
   }
@@ -465,6 +557,7 @@ export default class Renderer extends Model {
           'tag.ejs',
           'tags.ejs',
           'archives.ejs',
+          'category.ejs',
           // 👇 Gridea protected word, because these filename is gridea folder's name
           'images.ejs',
           'media.ejs',
@@ -483,7 +576,11 @@ export default class Renderer extends Model {
     }
 
     for (const name of customTemplates) {
-      let renderFolder = urlJoin(this.outputDir, name.substring(0, name.length - 4))
+      // Native generation owns its index when it supplies an explicit URL.
+      if (name === 'categories.ejs' && typeof this.siteData.categoriesLink === 'string' &&
+        /^(https?:\/\/|\/(?!\/))/i.test(this.siteData.categoriesLink)) continue
+      const folder = name === 'categories.ejs' ? this.categoryIndexFolder : name.slice(0, -4)
+      let renderFolder = urlJoin(this.outputDir, folder)
       let renderPath = urlJoin(renderFolder, 'index.html')
 
       if (name === '404.ejs') {
@@ -524,6 +621,7 @@ export default class Renderer extends Model {
       const generateOverride = __non_webpack_require__(styleOverridePath)
       css += generateOverride(this.db.themeCustomConfig)
     }
+    css += '\n' + categoryIconCss(this.postsData.filter(post => !post.hideInList).map(post => ({ icon: post.categoryIcon })))
     await fse.writeFile(urlJoin(cssFolderPath, 'main.css'), css)
     return true
   }

@@ -1,10 +1,41 @@
+<%- include('./category-data') %>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title><%= siteTitle %></title>
+<%
+  const article = typeof post !== 'undefined' ? post : null
+  // The renderer passes already escaped custom SEO text and HTML-derived excerpts.
+  const section = typeof categoryPageUrl !== 'undefined' ? category : null
+  const raw = article ? article.description : section?.description || site.customConfig.metaDescription || themeConfig.siteDescription
+  const summary = article ? (raw || '').replace(/&(amp|lt|gt|quot|#34|#39|apos);/g,
+    (_, key) => ({amp:'&', lt:'<', gt:'>', quot:'"', '#34':'"', '#39':"'", apos:"'"})[key]) : raw
+  const base = themeConfig.domain.replace(/\/+$/, '')
+%>
+<meta name="description" content="<%= summary %>">
+<meta property="og:title" content="<%= siteTitle %>">
+<meta property="og:description" content="<%= summary %>">
+<meta property="og:type" content="<%= article ? 'article' : 'website' %>">
+<link rel="alternate" type="application/atom+xml" title="<%= themeConfig.siteName %>" href="<%= base %>/atom.xml">
+<% if (article) { %>
+  <% if (site.categoryView.show && article.category) { %>
+    <meta property="article:section" content="<%= site.categoryView.nameOf(article.category) %>">
+  <% } %>
+  <link rel="canonical" href="<%= article.link %>">
+  <meta property="og:url" content="<%= article.link %>">
+  <meta name="keywords" content="<%= article.tags.map(t => t.name).join(', ') %>">
+  <% if (article.hideInList) { %><meta name="robots" content="noindex"><% } %>
+  <% if (themeConfig.showFeatureImage && article.feature) { %>
+    <meta property="og:image" content="<%= article.feature %>">
+  <% } %>
+<% } %>
+<% if (typeof pagination !== 'undefined') { %>
+  <% if (pagination.prev) { %><link rel="prev" href="<%= pagination.prev %>"><% } %>
+  <% if (pagination.next) { %><link rel="next" href="<%= pagination.next %>"><% } %>
+<% } %>
+
 <link rel="shortcut icon" href="<%= themeConfig.domain %>/favicon.ico?v=<%= site.utils.now %>">
 <link href="https://cdn.jsdelivr.net/npm/remixicon@2.3.0/fonts/remixicon.css" rel="stylesheet">
 <link rel="stylesheet" href="<%= themeConfig.domain %>/styles/main.css">
-<link rel="alternate" type="application/atom+xml" title="<%= siteTitle %> - Atom Feed" href="<%= themeConfig.domain %>/atom.xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Droid+Serif:400,700">
 
 <% if (site.customConfig.ga) { %>

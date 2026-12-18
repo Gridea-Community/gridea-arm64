@@ -1,3 +1,7 @@
+import { categoryIcon } from './category-icons.js'
+import { syncChoices, showFullValue } from './choices.js'
+import { t, locale, wireLanguage, friendlyMacName } from './i18n.js'
+import { batchValue, filterArticles, resetArticleTools, showSelection, wireArticleTools } from './article-tools.js'
 import { renderMenus, renderTags, wireMenus, wireTags } from './manage.js'
 import MarkdownIt from './markdown-it.js'
 import { wireMarkdownToolbar } from './markdown-toolbar.js'
@@ -5,6 +9,22 @@ import { wireMarkdownToolbar } from './markdown-toolbar.js'
 const el = id => document.getElementById(id)
 
 if (navigator.standalone === true) document.documentElement.dataset.appleStandalone = ''
+
+new ResizeObserver(([entry]) => {
+  document.documentElement.style.setProperty('--header-height', entry.target.offsetHeight + 'px')
+}).observe(document.querySelector('.app-header'))
+
+wireLanguage(() => {
+  const pendingTheme = el('theme-picker').value
+  applyAppearance()
+  renderInstall()
+  render()
+  if (tab === 'theme' && pendingTheme) {
+    el('theme-picker').value = pendingTheme
+    syncChoices(el('theme-picker'))
+  }
+  if (tab === 'remote') void checkRelayUpdate()
+})
 
 const appearance = el('appearance')
 const appearanceKey = 'gridea-remote-appearance'
@@ -21,10 +41,11 @@ function applyAppearance() {
   for (const icon of appearance.querySelectorAll('[data-mode]')) {
     icon.toggleAttribute('hidden', icon.dataset.mode !== mode)
   }
-  appearance.title = '当前外观：' + appearanceLabels[mode] + '，点击切换到' + appearanceLabels[next]
+  appearance.title = t('当前外观：') + t(appearanceLabels[mode]) + t('，点击切换到') + t(appearanceLabels[next])
   appearance.setAttribute('aria-label', appearance.title)
   const dark = mode === 'dark' || (mode === 'system' && systemAppearance.matches)
-  el('browser-theme-color').content = dark ? '#191a18' : '#f5f5f6'
+  document.documentElement.toggleAttribute('data-dark', dark)
+  el('browser-theme-color').content = dark ? '#1b1b1e' : '#f5f5f6'
 }
 function setAppearance(index) {
   appearanceIndex = index
@@ -49,6 +70,50 @@ markdown.block.ruler.before('paragraph', 'gridea_summary', (state, line, end, si
   if (!silent) state.line = line + 1
   return true
 }, { alt: ['paragraph'] })
+function publicImageURL(value) {
+  if (!/^https:\/\//i.test(value)) return
+  try {
+    const url = new URL(value)
+    if (url.protocol === 'https:' && !url.username && !url.password && url.origin !== location.origin) return url
+  } catch { return }
+}
+
+const previewBase = el('preview-base')
+previewBase.addEventListener('input', () => previewBase.setCustomValidity(''))
+el('preview-settings').addEventListener('submit', event => {
+  event.preventDefault()
+  const url = publicImageURL(previewBase.value)
+  if (previewBase.value && (!url || url.search || url.hash)) {
+    previewBase.setCustomValidity(t('请填写站点的 HTTPS 地址，不含账户、参数或片段。'))
+    previewBase.reportValidity()
+    return
+  }
+  if (url && !url.pathname.endsWith('/')) url.pathname += '/'
+  void run(async () => {
+    data.previewBase = previewBase.value = url?.href || ''
+    showFullValue(previewBase)
+    await persist()
+    notice(t('图片预览地址已保存'))
+  })
+})
+
+const renderImage = markdown.renderer.rules.image
+markdown.renderer.rules.image = (tokens, index, options, env, renderer) => {
+  const token = tokens[index]
+  const src = token.attrGet('src')
+  let url = publicImageURL(src)
+  if (!url && env.base && src && !/^(?:[a-z][\w+.-]*:|\/\/)|\\/i.test(src)) {
+    // Gridea stores its media under the published site's prefix, even on subpath sites.
+    const path = src.replace(/^(?:\.\.?\/|\/)*(?=post-images\/)/, '')
+    const resolved = new URL(path, env.base)
+    if (resolved.origin === env.base.origin && !resolved.username && !resolved.password) url = resolved
+  }
+  if (!url) return markdown.utils.escapeHtml(token.content || t('图片暂不可用'))
+  token.attrSet('src', url.href)
+  token.attrSet('referrerpolicy', 'no-referrer')
+  return renderImage(tokens, index, options, env, renderer)
+}
+articlePreview.addEventListener('load', followEditorScroll, true)
 const bodyTabs = [el('write-tab'), el('preview-tab')]
 const splitPreview = el('split-preview')
 splitPreview.addEventListener('click', () => {
@@ -56,7 +121,7 @@ splitPreview.addEventListener('click', () => {
   splitPreview.setAttribute('aria-pressed', String(enabled))
   if (enabled) renderArticlePreview()
 })
-let renderedMarkdown
+let renderedMarkdown, renderedBase
 let previewFrame
 
 function followEditorScroll() {
@@ -69,8 +134,10 @@ function followEditorScroll() {
 function renderArticlePreview() {
   if (articlePreview.offsetParent === null) return
   const source = markdownInput.value
-  if (source !== renderedMarkdown) {
-    articlePreview.innerHTML = markdown.render(source)
+  const base = publicImageURL(data?.previewBase || data?.snapshot?.siteUrl)
+  if (source !== renderedMarkdown || base?.href !== renderedBase) {
+    articlePreview.innerHTML = markdown.render(source, { base })
+    renderedBase = base?.href
     for (const link of articlePreview.querySelectorAll('a')) {
       link.target = '_blank'
       link.rel = 'noopener noreferrer'
@@ -128,6 +195,8 @@ const messages = {
   invalid_cover: '请输入有效的 HTTP 或 HTTPS 封面网址。',
   invalid_theme: '主题设置包含无效值，请检查字段范围。',
   invalid_tag: '标签名称无效，或原标签已不存在。',
+  invalid_tag_slug: '限 1–80 位英文字母、数字、连字符或下划线，以字母或数字开头。',
+  tag_url_locked: '移除所有文章（包括草稿和隐藏文章）中的此标签后，即可修改 URL。',
   tag_conflict: '该标签名称或网址已存在，请使用其他名称。',
   tag_refresh_required: '暂时无法刷新标签。请先刷新标签并确认操作结果，再继续修改。',
   deployment_unconfigured: '请先在 Mac 上设置站点域名、主题和发布目标。',
@@ -177,7 +246,8 @@ function showFeedback(id, text, duration) {
 
 function showError(error) {
   if (error) notice('')
-  const text = error ? messages[error.message] || '暂时无法完成操作，请稍后重试。' : ''
+  const text = error ? t(messages[error.message]) || t('暂时无法完成操作，请稍后重试。') : ''
+  el('category-error').textContent = el('category-dialog').open ? text : ''
   el('tag-error').textContent = el('tag-dialog').open ? text : ''
   showFeedback('error', el('tag-dialog').open ? '' : text, 6500)
 }
@@ -268,7 +338,12 @@ async function api(route, body, requiresAuth = true, token = auth?.token) {
 async function command(action, payload = {}) {
   if (data?.connectionPaused) throw new Error('connection_paused')
   if (switching) throw new Error('switch_pending')
-  return api('command', { ...payload, action, site: auth.site })
+  try {
+    return await api('command', { ...payload, action, site: auth.site })
+  } catch (error) {
+    if (error.message === 'conflict') error.action = action
+    throw error
+  }
 }
 const existingKey = fileName => 'article:' + fileName
 const entries = () => data.snapshot?.posts || []
@@ -281,10 +356,10 @@ function renderStatus() {
   renderSiteSwitch()
   const toggle = el('connection-status')
   toggle.dataset.online = String(online)
-  const name = data?.snapshot?.macName || 'Mac'
+  const name = friendlyMacName(data?.snapshot?.macName) || 'Mac'
   el('mac-name').textContent = name
   const paused = data?.connectionPaused === true
-  const connectionText = paused ? '此浏览器已断开' : online ? '在线' : '离线'
+  const connectionText = paused ? t('此浏览器已断开') : online ? t('在线') : t('离线')
   el('remote-connection-state').textContent = name + ' · ' + connectionText
   toggle.setAttribute('aria-label', name + '，' + connectionText)
   toggle.title = name + ' · ' + connectionText
@@ -295,24 +370,25 @@ function renderStatus() {
   el('never-synced').hidden = Boolean(timestamp)
   if (timestamp) {
     lastSync.dateTime = timestamp
-    lastSync.textContent = new Date(timestamp).toLocaleString('zh-CN', { hour12: false })
+    lastSync.textContent = new Date(timestamp).toLocaleString(locale, { hour12: false })
   }
-  el('refresh-label').textContent = syncing ? '正在与 Mac 同步…' : '与 Mac 同步'
+  el('refresh-label').textContent = syncing ? t('正在与 Mac 同步…') : t('与 Mac 同步')
   el('refresh').disabled = !online || busy || syncing || Boolean(data?.job)
   el('check-remote').disabled = busy || paused || !auth?.token
   el('force-reload').disabled = busy
   el('disconnect-mac').disabled = busy || !auth?.token || (!paused && Boolean(data?.job))
-  el('disconnect-mac').textContent = paused ? '重新连接 Mac' : '断开当前 Mac'
+  el('disconnect-mac').textContent = paused ? t('重新连接 Mac') : t('断开当前 Mac')
   el('sync-upstream').disabled = !online || busy || Boolean(data?.job)
   renderArticleSelection()
+  el('local').disabled = busy || Boolean(data?.job)
   el('save-article').disabled = !online || busy || Boolean(data?.job)
-  for (const button of document.querySelectorAll('#theme-editor form button, #menus-page button')) {
+  for (const button of document.querySelectorAll('#theme-editor form button:not(.choice-trigger), #menus-page button')) {
     button.disabled = !online || busy || Boolean(data?.job) || button.dataset.unavailable === 'true'
   }
   const tagRevision = data?.snapshot?.tagRevision
-  el('tag-status').textContent = tagRefreshRequired ? '请先刷新标签，确认上次操作的结果。'
-    : tagRevision ? '' : '请先刷新标签。若仍无法管理标签，请确认 Mac 上的 Gridea 支持远程标签管理。'
-  el('tag-refresh').disabled = !online || busy || syncing || Boolean(data?.job)
+  el('tag-status').textContent = tagRefreshRequired ? t('请先刷新标签，确认上次操作的结果。')
+    : tagRevision ? '' : t('请先刷新标签。若仍无法管理标签，请确认 Mac 上的 Gridea 支持远程标签管理。')
+  el('tag-refresh').disabled = el('category-refresh').disabled = el('refresh').disabled
   for (const button of document.querySelectorAll('#tag-new, [data-tag-write]')) {
     button.disabled = el('tag-refresh').disabled || !tagRevision || tagRefreshRequired
   }
@@ -328,33 +404,39 @@ function renderSiteSwitch() {
   picker.replaceChildren(...sites.map(site => new Option(site.label, site.id)))
   if (sites.some(site => site.id === selected)) picker.value = selected
   form.hidden = !siteDirectory?.supported || !sites.length
-  picker.disabled = form.querySelector('button').disabled = busy || switching || polling || !siteDirectory?.online || data?.connectionPaused === true
+  picker.disabled = form.querySelector('button[type=submit]').disabled = busy || switching || polling || !siteDirectory?.online || data?.connectionPaused === true
+  syncChoices(picker)
   el('pair-another-site').hidden = !siteDirectory?.supported
   el('pair-another-site').disabled = busy || switching
   el('pair-another-site-help').hidden = !additionalPairing
   const unavailable = siteDirectory?.online === false && !switching
-  el('site-switch-status').textContent = unavailable ? 'Mac 离线，暂时无法切换站点。' : switchMessage || (siteDirectory?.supported === false
-    ? '当前中继或 Mac 上的 Gridea 版本暂不支持网页切换站点。'
-    : siteDirectory?.supported && !siteDirectory.active ? '当前浏览器尚未配对 Mac 正在使用的站点。'
-      : siteDirectory?.supported && !sites.length ? '没有其他已配对且允许切换的站点。' : '')
+  el('site-switch-status').textContent = unavailable ? t('Mac 离线，暂时无法切换站点。') : switchMessage || (siteDirectory?.supported === false
+    ? t('当前中继或 Mac 上的 Gridea 版本暂不支持网页切换站点。')
+    : siteDirectory?.supported && !siteDirectory.active ? t('当前浏览器尚未配对 Mac 正在使用的站点。')
+      : siteDirectory?.supported && !sites.length ? t('没有其他已配对且允许切换的站点。') : '')
 }
 
 const articlesRoute = '#/articles'
 const settingsTabs = { theme: ['custom', 'favicon', 'avatar'] }
 let settingsTab = 'basic'
 
-const pageRoutes = { menus: '#/menus', tags: '#/tags', theme: '#/theme', remote: '#/remote' }
-const pageTitles = { list: '文章和草稿', menus: '菜单', tags: '标签', theme: '主题', remote: '远程' }
+const pageRoutes = { menus: '#/menus', categories: '#/categories', tags: '#/tags', theme: '#/theme', remote: '#/remote' }
+const pageTitles = { list: '文章和草稿', menus: '菜单', categories: '分类', tags: '标签', theme: '主题', remote: '远程' }
 const articleRoute = key => '#/article/' + encodeURIComponent(key)
 
 function renderRoute() {
   if (!data) return
   const previousArticle = selected
+  el('category-dialog').close()
+  el('choice-dialog').close()
   if (articleSettings.open) articleSettings.close()
+  el('filter-dialog').close()
+  if (!busy) el('batch-dialog').close()
   el('tag-dialog').close()
   const route = location.hash
   const [baseRoute, query] = route.split('?')
   tab = Object.keys(pageRoutes).find(key => pageRoutes[key] === baseRoute) || 'list'
+  if (tab === 'categories' && !Array.isArray(data.snapshot?.categories)) tab = 'list'
   const requestedTab = new URLSearchParams(query).get('tab')
   settingsTab = settingsTabs[tab]?.includes(requestedTab) ? requestedTab : 'basic'
   selected = ''
@@ -376,7 +458,10 @@ function renderRoute() {
   const suffix = settingsTab === 'basic' ? '' : '?tab=' + settingsTab
   const canonical = tab === 'article' ? articleRoute(selected) : (pageRoutes[tab] || articlesRoute) + suffix
   if (route !== canonical) history.replaceState(null, '', canonical)
-  if (selected !== previousArticle) selectBodyTab(0)
+  if (selected !== previousArticle) {
+    el('article-tag-name').value = ''
+    selectBodyTab(0)
+  }
   render()
   document.querySelector('.workspace-main').scrollTop = 0
   if (navigator.standalone === true) main.scrollTop = 0
@@ -404,10 +489,117 @@ function rememberArticleMove(key, nextKey) {
 const checkedArticles = new Set()
 
 function renderArticleSelection() {
-  const button = el('delete-articles')
-  button.disabled = !checkedArticles.size || busy || Boolean(data?.job)
-  button.hidden = !checkedArticles.size
-  el('delete-articles-label').textContent = '删除所选 ' + checkedArticles.size
+  showSelection(checkedArticles.size, busy || Boolean(data?.job))
+}
+
+wireArticleTools({
+  selected: checkedArticles,
+  redraw: renderArticles,
+  scope() {
+    const local = [...checkedArticles].filter(key => data.drafts[key]).length
+    const remote = checkedArticles.size - local
+    return [remote && (remote + t(' 篇将逐篇保存到 Mac。')), local && (local + t(' 篇待同步草稿仅修改本机副本。')),
+      t('新标签会在 Mac 上创建。')].filter(Boolean).join('')
+  },
+  save: changes => run(() => saveBatch(changes)),
+})
+
+// Always re-read the revision after a write, including when adding several tags.
+async function ensureTags(names, verify) {
+  let snapshot = (await command('snapshot')).snapshot
+  verify(snapshot)
+  for (const name of names) {
+    if (snapshot.tags.includes(name)) continue
+    if (!snapshot.tagRevision || tagRefreshRequired) throw new Error('tag_refresh_required')
+    await command('saveTag', { operation: 'create', input: { name }, revision: snapshot.tagRevision })
+    snapshot = (await command('snapshot')).snapshot
+    verify(snapshot)
+  }
+  return snapshot
+}
+
+async function saveBatch(changes) {
+  const keys = [...checkedArticles]
+  const posts = new Map(entries().map(entry => [existingKey(entry.value.fileName), entry]))
+  const remote = keys.filter(key => !data.drafts[key])
+  const local = keys.filter(key => data.drafts[key])
+  const requested = ['add', 'replace'].includes(changes.mode) ? changes.tags : []
+  const needsMac = remote.length > 0 || requested.some(name => !data.snapshot?.tags?.includes(name))
+  if (needsMac && !online) throw new Error('mac_offline')
+  let completed = 0
+  const progress = el('batch-progress')
+  try {
+    if (needsMac) {
+      progress.textContent = t('正在核对文章版本…')
+      const initialTags = data.snapshot?.tags || []
+      const snapshot = await ensureTags(requested, snapshot => {
+        const revisions = new Map(snapshot.posts.map(post => [existingKey(post.value.fileName), post.revision]))
+        if (remote.some(key => !posts.get(key)?.revision || posts.get(key).revision !== revisions.get(key)) ||
+            (changes.category !== undefined && !Array.isArray(snapshot.categories)) ||
+            (changes.mode !== 'keep' && initialTags.some(tag => !snapshot.tags.includes(tag)))) {
+          throw new Error('conflict')
+        }
+      })
+      data.snapshot = snapshot
+      data.lastSync = snapshot.at
+      for (const key of remote) {
+        const { value, revision } = posts.get(key)
+        const next = batchValue(value, changes)
+        progress.textContent = t('正在保存到 Mac · ') + (completed + 1) + ' / ' + remote.length
+        if (next.category !== value.category || JSON.stringify(next.tags) !== JSON.stringify(value.tags)) {
+          const { post } = await command('savePost', { original: value.fileName, revision, value: next })
+          const index = snapshot.posts.findIndex(item => item.value.fileName === value.fileName)
+          snapshot.posts[index] = post
+        }
+        completed++
+      }
+      updateCategories()
+      // Tag usage is part of tagRevision and may change after saving an article.
+      if (remote.length && (changes.mode !== 'keep' || snapshot.categoryRevision)) {
+        data.snapshot = (await command('snapshot')).snapshot
+        data.lastSync = data.snapshot.at
+      }
+    }
+    for (const key of local) {
+      const draft = data.drafts[key]
+      draft.value = batchValue(draft.value, changes)
+      completed++
+    }
+    await persist(needsMac)
+  } catch (error) {
+    checkedArticles.clear()
+    if (needsMac) {
+      try {
+        const { snapshot } = await command('snapshot')
+        data.snapshot = snapshot
+        data.lastSync = snapshot.at
+      } catch { /* A timed-out write must be checked on the next manual sync. */ }
+      await persist(true)
+    }
+    render()
+    const reason = error.message === 'conflict' ? t('所选文章或标签已变化。')
+      : error.message === 'save_failed' ? t('Mac 未能保存文章。') : t(messages[error.message]) || t('保存失败。')
+    const message = reason + t('已处理 ') + completed + ' / ' + keys.length + t(' 篇，请同步核对后重新选择。')
+    if (!conflictDialog.open && error.message === 'conflict') showConflict(message)
+    else showFeedback('error', message, 6500)
+    return
+  }
+  checkedArticles.clear()
+  render()
+  notice(t('已批量修改 ') + completed + t(' 篇文章'))
+}
+
+// A completed post write changes the category revision, including for empty categories.
+// Never retry the write if only the subsequent snapshot failed.
+async function refreshPostMetadata() {
+  try {
+    data.snapshot = (await command('snapshot')).snapshot
+    data.lastSync = data.snapshot.at
+    return true
+  } catch {
+    tagRefreshRequired = true
+    return false
+  }
 }
 
 async function deleteSelectedArticles() {
@@ -422,15 +614,16 @@ async function deleteSelectedArticles() {
   }
   if (!keys.length || data.job) return
   if (remote.length && !online) throw new Error('mac_offline')
-  const scope = remote.length ? '这也会删除Mac 上的对应文章。逐篇删除，遇到冲突时停止。' : '这将删除浏览器中的所选草稿。'
-  if (!confirm('删除所选的 ' + keys.length + ' 篇文章？' + scope)) return
+  const scope = remote.length ? t('这也会删除Mac 上的对应文章。逐篇删除，遇到冲突时停止。') : t('这将删除浏览器中的所选草稿。')
+  if (!confirm(t('删除所选的 ') + keys.length + t(' 篇文章？') + scope)) return
 
   let deletedOnMac = false
-  if (remote.length) notice('正在删除所选文章…', true)
+  if (remote.length) notice(t('正在删除所选文章…'), true)
   try {
     for (const post of remote) {
       await command('deletePost', post)
       if (data.snapshot) data.snapshot.posts = entries().filter(entry => entry.value.fileName !== post.fileName)
+      updateCategories()
       const key = existingKey(post.fileName)
       deletedOnMac = true
       delete data.drafts[key]
@@ -447,9 +640,10 @@ async function deleteSelectedArticles() {
     delete data.drafts[key]
     checkedArticles.delete(key)
   }
+  const refreshed = !remote.length || !data.snapshot?.categoryRevision || await refreshPostMetadata()
   await persist(Boolean(remote.length))
   render()
-  notice('已删除 ' + keys.length + ' 篇文章')
+  notice(t('已删除 ') + keys.length + t(' 篇文章') + (refreshed ? '' : ' · ' + t('分类状态已变化，请重新同步后再编辑。')))
 }
 
 function articleStatus(label, status, iconName) {
@@ -463,15 +657,157 @@ function articleStatus(label, status, iconName) {
   return badge
 }
 
+function categoryInUse(name) {
+  // A pending local edit cannot release the association still on the Mac.
+  const uses = post => post.value.category?.trim() === name
+  return Boolean(name && (entries().some(uses) || Object.values(data.drafts).some(uses)))
+}
+
+el('slug-copy').onclick = async () => {
+  const text = el('slug-text')
+  try {
+    await navigator.clipboard.writeText(text.textContent)
+  } catch {
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const selection = window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    let copied = false
+    try { copied = document.execCommand('copy') } catch { /* Keep the text selected. */ }
+    if (!copied) {
+      el('slug-copy-status').textContent = t('请手动复制所选文字')
+      return
+    }
+  }
+  el('slug-copy-status').textContent = t('已复制')
+}
+
+function editCategory(entry) {
+  const dialog = el('category-dialog')
+  const form = el('category-form')
+  const fields = form.elements
+  const source = entry?.name || ''
+  const { categoryRevision: revision, categoryEntries } = data.snapshot
+  fields.target.value = source
+  for (const key of ['slug', 'icon', 'description']) fields[key].value = entry?.[key] || ''
+  const locked = categoryInUse(source)
+  fields.slug.disabled = locked
+  el('slug-text').hidden = el('slug-copy').hidden = !locked
+  el('slug-text').textContent = locked ? fields.slug.value : ''
+  el('slug-copy-status').textContent = ''
+  el('slug-hint').textContent = locked ? t('移除所有文章（包括草稿和隐藏文章）中的此分类后，即可修改 URL。') : t('留空自动生成，或输入 1–80 位小写字母、数字、连字符或下划线，以字母或数字开头。')
+  const others = categoryEntries.filter(c => c.name !== source)
+  const duplicate = () => {
+    const nameTaken = others.some(c => c.name === fields.target.value.trim())
+    const slugTaken = others.some(c => c.slug === fields.slug.value.trim())
+    el('category-error').textContent = nameTaken ? t('分类名称已存在，请换一个名称。') : slugTaken ? t('分类 URL 已存在，请换一个地址。') : ''
+    return nameTaken || slugTaken
+  }
+  fields.target.oninput = fields.slug.oninput = duplicate
+  duplicate()
+  el('category-delete').hidden = !source || locked
+  el('category-cancel').onclick = () => dialog.close()
+  const save = remove => {
+    const target = remove ? '' : fields.target.value.trim()
+    if (!remove && duplicate()) return
+    if (!remove && !target) {
+      el('category-error').textContent = t('请输入有效且不重复的分类名称。')
+      return
+    }
+    if (remove && (categoryInUse(source) || !confirm(t('删除分类') + ' · ' + source + '?'))) return
+    const operation = remove ? 'delete' : source ? 'update' : 'create'
+    const input = { source, target, slug: fields.slug.value.trim(), icon: fields.icon.value.trim() }
+    if (!remove && categoryInUse(source)) input.slug = entry.slug
+    if (!remove) input.description = fields.description.value.trim()
+    run(async () => {
+      try {
+        await command('saveCategory', { operation, input, revision })
+      } catch (error) {
+        if (error.message === 'conflict') {
+          dialog.close()
+          await refresh().catch(() => {})
+          showConflict(t('分类状态已变化，请重新同步后再编辑。'))
+          return
+        }
+        if (error.message === 'timeout') {
+          dialog.close()
+          await refresh()
+          notice(t('请求超时，已刷新列表。请确认操作是否生效，再决定是否重试。'))
+          return
+        }
+        throw error
+      }
+      dialog.close()
+      await refresh()
+    })
+  }
+  form.onsubmit = event => { event.preventDefault(); save(false) }
+  el('category-delete').onclick = () => save(true)
+  dialog.showModal()
+}
+
+function showFilteredArticles(field, name) {
+  resetArticleTools()
+  checkedArticles.clear()
+  el('filter-form').elements[field].value = name ? '=' + name : 'empty'
+  location.hash = articlesRoute
+}
+
+function renderCategories(all, records) {
+  const names = data.snapshot?.categories
+  el('categories-nav').hidden = !Array.isArray(names)
+  el('categories-page').hidden = tab !== 'categories'
+  const list = el('category-list')
+  list.replaceChildren()
+  if (tab !== 'categories' || !Array.isArray(names)) return
+
+  const writable = data.snapshot.categoryRevision && Array.isArray(data.snapshot.categoryEntries)
+  el('category-new').hidden = !writable
+  el('category-new').onclick = () => editCategory()
+  const counts = new Map(names.map(name => [name, 0]))
+  for (const { value } of all.values()) {
+    const name = value.category?.trim() || ''
+    counts.set(name, (counts.get(name) || 0) + 1)
+  }
+  const addRow = name => {
+    const row = document.createElement('button')
+    row.type = 'button'
+    row.className = 'tag-name'
+    const count = document.createElement('span')
+    count.className = 'tag-count'
+    count.textContent = (counts.get(name) || 0) + t(' 篇')
+    row.append(categoryIcon(records.get(name)?.icon), name || t('未分类'), count)
+    row.onclick = () => showFilteredArticles('filterCategory', name)
+    const group = document.createElement('li')
+    group.append(row)
+    if (writable && records.has(name)) {
+      const edit = document.createElement('button')
+      edit.type = 'button'
+      edit.title = t('管理分类')
+      edit.append(categoryIcon('ri-edit-line'))
+      edit.setAttribute('aria-label', t('管理分类') + ' · ' + name)
+      edit.onclick = () => editCategory(records.get(name))
+      group.append(edit)
+    }
+    list.append(group)
+  }
+  for (const name of counts.keys()) if (name) addRow(name)
+  addRow('')
+}
+
 function renderArticles() {
   const library = el('article-list')
   const activeKey = library.contains(document.activeElement) ? document.activeElement.dataset.key : undefined
   const previousScroll = library.scrollTop
-  const items = new Map(Object.entries(data.drafts))
+  const all = new Map(Object.entries(data.drafts))
   for (const entry of entries()) {
     const key = existingKey(entry.value.fileName)
-    if (!items.has(key)) items.set(key, entry)
+    if (!all.has(key)) all.set(key, entry)
   }
+  const records = new Map((data.snapshot?.categoryEntries || []).map(c => [c.name, c]))
+  renderCategories(all, records)
+  const items = filterArticles(all, data.snapshot)
   for (const key of checkedArticles) {
     if (!items.has(key)) checkedArticles.delete(key)
   }
@@ -479,7 +815,7 @@ function renderArticles() {
   el('empty-list').hidden = items.size > 0
   library.replaceChildren()
   for (const [key, { value }] of items) {
-    const title = value.title || value.fileName || '无标题'
+    const title = value.title || value.fileName || t('无标题')
     const pending = Object.hasOwn(data.drafts, key)
     const item = document.createElement('li')
     const button = document.createElement('a')
@@ -488,17 +824,23 @@ function renderArticles() {
     const meta = document.createElement('span')
     meta.className = 'article-meta'
     meta.append(value.published
-      ? articleStatus('已发布', 'published', 'checkbox-circle')
-      : articleStatus('草稿', 'draft', 'draft'))
+      ? articleStatus(t('已发布'), 'published', 'checkbox-circle')
+      : articleStatus(t('草稿'), 'draft', 'draft'))
+    if (supportsOptions() && value.category) {
+      const category = document.createElement('span')
+      category.className = 'article-tags'
+      category.append(categoryIcon(records.get(value.category)?.icon), value.category)
+      meta.append(category)
+    }
     const tagNames = (value.tags || []).filter(Boolean)
-    if (tagNames.length) {
+    for (const name of tagNames) {
       const tags = document.createElement('span')
       tags.className = 'article-tags'
       const tagIcon = document.createElement('span')
-      tagIcon.className = 'ri ri-price-tag-3-line'
+      tagIcon.className = 'ri ri-hashtag'
       tagIcon.setAttribute('aria-hidden', 'true')
       const text = document.createElement('span')
-      text.textContent = tagNames.join(' · ')
+      text.textContent = name
       tags.append(tagIcon, text)
       meta.append(tags)
     }
@@ -512,7 +854,7 @@ function renderArticles() {
     const heading = document.createElement('span')
     heading.className = 'article-heading'
     heading.append(label)
-    if (pending) heading.append(' ', articleStatus('待同步', 'pending', 'upload-cloud'))
+    if (pending) heading.append(' ', articleStatus(t('待同步'), 'pending', 'upload-cloud'))
     const details = document.createElement('span')
     details.className = 'article-details'
     details.append(heading, meta)
@@ -520,7 +862,7 @@ function renderArticles() {
     const checkbox = document.createElement('input')
     checkbox.type = 'checkbox'
     checkbox.checked = checkedArticles.has(key)
-    checkbox.setAttribute('aria-label', '选择文章 ' + title)
+    checkbox.setAttribute('aria-label', t('选择文章 ') + title)
     checkbox.addEventListener('change', () => {
       if (checkbox.checked) checkedArticles.add(key)
       else checkedArticles.delete(key)
@@ -534,6 +876,37 @@ function renderArticles() {
     if (key === activeKey) button.focus({ preventScroll: true })
   }
   library.scrollTop = previousScroll
+}
+
+const optionFields = ['category', 'seoEnabled', 'seoDescription']
+const supportsOptions = () => Array.isArray(data.snapshot?.categories)
+
+function renderArticleOptions(value) {
+  const supported = supportsOptions()
+  el('article-options').hidden = !supported
+  el('article-seo').hidden = !supported
+  const choices = el('article-categories')
+  choices.replaceChildren()
+  const saved = currentDraft()?.original && currentEntry(currentDraft().original)?.value
+  for (const name of optionFields) {
+    const input = form.elements[name]
+    input.disabled = !supported
+    const field = supported ? value[name] ?? saved?.[name] : undefined
+    if (name === 'seoEnabled') input.checked = field === true
+    else input.value = field ?? ''
+  }
+  el('seo-description').hidden = !form.elements.seoEnabled.checked
+  if (supported) {
+    for (const category of data.snapshot.categories) choices.append(new Option(category, category))
+    syncChoices(form.elements.category, choices)
+  }
+}
+
+// Categories are derived from saved posts on the Mac, not a separate resource.
+function updateCategories() {
+  if (!supportsOptions() || data.snapshot.categoryEntries) return
+  const categories = entries().map(post => post.value.category).filter(Boolean)
+  data.snapshot.categories = [...new Set(categories)].sort((a, b) => a.localeCompare(b))
 }
 
 function renderArticle() {
@@ -551,19 +924,26 @@ function renderArticle() {
   for (const name of ['title', 'fileName', 'content', 'featureImagePath']) {
     form.elements[name].value = value[name]
   }
+  showFullValue(form.elements.featureImagePath)
   renderArticlePreview()
   setDateFields(value.date)
-  for (const name of ['published', 'hideInList', 'isTop']) form.elements[name].checked = value[name]
+  renderArticleOptions(value)
+  for (const name of ['hideInList', 'isTop']) form.elements[name].checked = value[name]
+  el('article-tag-create').hidden = !data.snapshot?.tagRevision
+  renderArticleTags(value.tags)
+}
+
+function renderArticleTags(selectedTags) {
   const tags = el('tags')
   tags.replaceChildren()
-  const names = new Set([...(data.snapshot?.tags || []), ...value.tags])
-  if (!names.size) tags.textContent = '暂无标签'
+  const names = new Set([...(data.snapshot?.tags || []), ...selectedTags])
+  if (!names.size) tags.textContent = t('暂无标签')
   for (const tag of names) {
     const option = document.createElement('button')
     option.type = 'button'
     option.value = tag
     option.className = 'article-tag-option'
-    option.setAttribute('aria-pressed', String(value.tags.includes(tag)))
+    option.setAttribute('aria-pressed', String(selectedTags.includes(tag)))
     const check = document.createElement('span')
     check.className = 'ri ri-check-line'
     check.setAttribute('aria-hidden', 'true')
@@ -589,11 +969,19 @@ function articleDateValue() {
   return publishDate.value + ' ' + time
 }
 
-function takeArticle() {
-  const value = {}
+function takeArticle(changedField) {
+  const previous = currentValue()
+  const value = { published: previous?.published ?? false }
+  // Legacy drafts can omit these fields. Only an explicit edit may turn omission into a clear.
+  for (const name of optionFields) {
+    if (supportsOptions() && changedField === name) {
+      const input = form.elements[name]
+      value[name] = name === 'seoEnabled' ? input.checked : input.value
+    } else if (previous?.[name] !== undefined) value[name] = previous[name]
+  }
   for (const name of ['title', 'fileName', 'content', 'featureImagePath']) value[name] = form.elements[name].value
   value.date = articleDateValue()
-  for (const name of ['published', 'hideInList', 'isTop']) value[name] = form.elements[name].checked
+  for (const name of ['hideInList', 'isTop']) value[name] = form.elements[name].checked
   value.tags = [...el('tags').querySelectorAll('button[aria-pressed=true]')].map(input => input.value)
   const entry = entries().find(item => existingKey(item.value.fileName) === selected)
   const draft = currentDraft() || { original: entry?.value.fileName || '', revision: entry?.revision || null }
@@ -601,13 +989,13 @@ function takeArticle() {
   return data.drafts[selected]
 }
 
-function themeInput(field, value) {
+function themeInput(field, value, basic) {
   let input
   if (field.options) {
     input = document.createElement('select')
-    if (!field.options.some(option => option.value === value)) input.add(new Option('当前值', '', true, true))
+    if (!field.options.some(option => option.value === value)) input.add(new Option(t('当前值'), '', true, true))
     for (const [index, option] of field.options.entries()) {
-      input.add(new Option(option.label, String(index), false, option.value === value))
+      input.add(new Option(basic ? t(option.label) : option.label, String(index), false, option.value === value))
     }
   } else if (['textarea', 'markdown'].includes(field.type)) {
     input = document.createElement('textarea')
@@ -627,15 +1015,16 @@ function renderTheme() {
   const theme = currentTheme()
   el('theme-editor').hidden = tab !== 'theme'
   if (tab !== 'theme') return
-  el('theme-name').textContent = theme ? '当前主题 · ' + theme.name : '从 Mac 同步后可编辑主题'
+  el('theme-name').textContent = theme ? t('当前主题 · ') + theme.name : t('从 Mac 同步后可编辑主题')
   const picker = el('theme-picker')
   picker.replaceChildren()
   for (const item of data.snapshot?.themes || []) {
     picker.add(new Option(item.label, item.name, false, item.name === theme?.name))
   }
+  syncChoices(picker)
   el('theme-select-form').hidden = !picker.options.length
   el('theme-custom-empty').hidden = Boolean(theme?.custom.length)
-  for (const [group, title] of [['basic', '基础设置'], ['custom', '主题自定义设置']]) {
+  for (const [group, title] of [['basic', t('基础设置')], ['custom', t('主题自定义设置')]]) {
     const panel = el('theme-' + group)
     panel.hidden = !theme?.[group].length
     panel.replaceChildren()
@@ -647,10 +1036,13 @@ function renderTheme() {
       const draft = data.themeDrafts[group]
       const value = draft?.values && Object.hasOwn(draft.values, field.name) ? draft.values[field.name] : field.value
       const label = document.createElement('label')
-      const input = themeInput(field, value)
+      const input = themeInput(field, value, group === 'basic')
+      const caption = group === 'basic' ? t(field.label) : field.label
       if (input.type === 'checkbox') label.className = 'check'
-      label.append(input.type === 'checkbox' ? input : field.label, input.type === 'checkbox' ? field.label : input)
+      label.append(input.type === 'checkbox' ? input : caption, input.type === 'checkbox' ? caption : input)
       panel.append(label)
+      if (field.options) syncChoices(input)
+      if (input.type === 'text') showFullValue(input)
       input.addEventListener('input', () => {
         if (field.options && input.value === '') return
         const next = field.options ? field.options[Number(input.value)].value
@@ -659,44 +1051,49 @@ function renderTheme() {
         if (typeof next === 'number' && !Number.isFinite(next)) return
         const draft = data.themeDrafts[group] || { revision: theme.revision, name: theme.name, values: {} }
         data.themeDrafts[group] = { ...draft, values: { ...draft.values, [field.name]: next } }
-        button.textContent = '同步待保存设置到 Mac'
+        button.textContent = t('同步待保存设置到 Mac')
         persistDraftSoon()
       })
     }
     const button = document.createElement('button')
     button.type = 'button'
-    button.textContent = data.themeDrafts[group] ? '同步待保存设置到 Mac' : '同步此组设置到 Mac'
+    button.textContent = data.themeDrafts[group] ? t('同步待保存设置到 Mac') : t('同步此组设置到 Mac')
     button.addEventListener('click', () => run(() => saveTheme(group)))
     panel.append(button)
   }
 }
 
+const conflictDialog = el('conflict')
+el('conflict-close').addEventListener('click', () => conflictDialog.close())
+
+function showConflict(message, conflict) {
+  selectedConflict = conflict
+  el('keep').hidden = !conflict || Boolean(conflict.group && conflict.latest.name !== conflict.draft.name)
+  el('discard').hidden = !conflict
+  el('conflict-message').textContent = message
+  if (!conflictDialog.open) conflictDialog.showModal()
+}
+
 function renderConflict() {
-  selectedConflict = undefined
-  if (tab === 'article') {
-    const draft = currentDraft()
-    const latest = draft?.original && currentEntry(draft.original)
-    if (draft?.original && data.snapshot && latest?.revision !== draft.revision) {
-      selectedConflict = { draft, latest, key: selected }
-    }
-  } else if (tab === 'theme') {
-    for (const [group, draft] of Object.entries(data.themeDrafts)) {
-      const theme = currentTheme()
-      if (theme && theme.revision !== draft.revision) {
-        selectedConflict = { draft, latest: theme, group }
-        break
-      }
-    }
+  if (conflictDialog.open) conflictDialog.close()
+  if (!data.snapshot) return
+  const keys = tab === 'article' ? [selected] : tab === 'list' ? Object.keys(data.drafts) : []
+  for (const key of keys) {
+    const draft = data.drafts[key]
+    if (!draft?.original) continue
+    const latest = currentEntry(draft.original)
+    if (latest?.revision === draft.revision) continue
+    const title = draft.value.title || draft.original
+    const change = latest ? t('已在 Mac 上修改') : t('已在 Mac 上删除或改名')
+    return showConflict(t('文章「') + title + t('」') + change + t('。'), { draft, latest, key })
   }
-  el('conflict').hidden = !selectedConflict
-  if (!selectedConflict) return
-  const { latest, group, draft } = selectedConflict
-  const changedTheme = group && latest.name !== draft.name
-  el('keep').disabled = Boolean(changedTheme)
-  el('conflict-message').textContent = changedTheme ? 'Mac 已更换主题。请先保存需要保留的本机设置。'
-    : latest ? '请比较 Mac 版本与本机编辑。保留编辑后，下次同步将提交本机更改。'
-    : 'Mac 上已没有这篇文章。保留本机编辑会创建一篇新文章。'
-  el('mac-version').textContent = latest ? JSON.stringify(group ? latest[group] : latest.value, null, 2) : '文章已删除或改名'
+  if (tab !== 'theme' && tab !== 'list') return
+  const latest = currentTheme()
+  for (const [group, draft] of Object.entries(data.themeDrafts)) {
+    if (!latest || latest.revision === draft.revision) continue
+    const label = group === 'basic' ? t('主题基础设置') : t('主题自定义设置')
+    return showConflict(latest.name !== draft.name ? t('Mac 已更换主题。') : label + t('已在 Mac 上修改。'), { draft, latest, group })
+  }
 }
 
 const desktopLayout = matchMedia('(min-width: 720px) and (min-height: 540px), (min-width: 1024px)')
@@ -714,12 +1111,14 @@ function placeSiteActions() {
 desktopLayout.addEventListener('change', placeSiteActions)
 
 function render() {
+  if (!data && conflictDialog.open) conflictDialog.close()
   el('workspace').hidden = !data
   el('pair').hidden = Boolean(auth?.token) && !additionalPairing
   if (data) {
+    if (tab === 'categories' && !Array.isArray(data.snapshot?.categories)) tab = 'list'
     el('workspace').dataset.view = tab
     placeSiteActions()
-    document.title = (tab === 'article' ? currentValue()?.title || '编辑文章' : pageTitles[tab]) + ' · Gridea'
+    document.title = (tab === 'article' ? currentValue()?.title || t('编辑文章') : t(pageTitles[tab])) + ' · Gridea'
     renderArticles()
     renderArticle()
     renderTheme()
@@ -727,7 +1126,12 @@ function render() {
     const remote = el('remote-page')
     const openingRemote = remote.hidden && tab === 'remote'
     remote.hidden = tab !== 'remote'
-    if (openingRemote) void checkRelayUpdate()
+    if (openingRemote) {
+      previewBase.value = data.previewBase || ''
+      showFullValue(previewBase)
+      previewBase.setCustomValidity('')
+      void checkRelayUpdate()
+    }
     const settingsPage = tab === 'theme' ? el('theme-editor') : null
     if (settingsPage) {
       for (const panel of settingsPage.querySelectorAll('[data-settings-panel]')) {
@@ -746,7 +1150,7 @@ function render() {
     el('menus-page').hidden = tab !== 'menus'
     el('tags-page').hidden = tab !== 'tags'
     if (tab === 'menus') renderMenus(data.snapshot, submitMenu)
-    if (tab === 'tags') renderTags(data.snapshot, submitTag)
+    if (tab === 'tags') renderTags(data.snapshot, name => showFilteredArticles('tag', name), Object.values(data.drafts))
   }
   renderStatus()
 }
@@ -761,7 +1165,7 @@ async function readWorkspace(site) {
 
 async function loadWorkspace() {
   data = await readWorkspace(auth.site)
-  if (data.job) notice('正在查询上次发布结果', true)
+  if (data.job) notice(t('正在查询上次发布结果'), true)
   renderRoute()
 }
 
@@ -796,6 +1200,7 @@ async function openSite(site, token) {
   localStorage.setItem(authKey, JSON.stringify(auth))
   data = next
   checkedArticles.clear()
+  resetArticleTools()
   tagRefreshRequired = false
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
   online = true
@@ -809,7 +1214,7 @@ async function switchSite(target) {
   switching = busy = true
   online = false
   let committed = false
-  switchMessage = '正在等待 Mac 切换站点…'
+  switchMessage = t('正在等待 Mac 切换站点…')
   el('workspace').inert = true
   renderStatus()
   try {
@@ -828,7 +1233,7 @@ async function switchSite(target) {
         uncertain = true
       }
     }
-    switchMessage = '正在核对 Mac 当前站点并读取快照…'
+    switchMessage = t('正在核对 Mac 当前站点并读取快照…')
     renderSiteSwitch()
     const deadline = Date.now() + 12_000
     while (Date.now() < deadline) {
@@ -836,24 +1241,24 @@ async function switchSite(target) {
       if (observed?.active === target) {
         await openSite(target, siteTokens[target])
         committed = true
-        switchMessage = '已切换站点。'
-        notice('已切换站点')
+        switchMessage = t('已切换站点。')
+        notice(t('已切换站点'))
         return
       }
       if (uncertain && observed?.active === source && Date.now() + 1_000 >= deadline) {
-        switchMessage = 'Mac 仍在原站点，可以再次尝试切换。'
+        switchMessage = t('Mac 仍在原站点，可以再次尝试切换。')
         return
       }
       await new Promise(resolve => setTimeout(resolve, 500))
     }
-    switchMessage = '暂未确认 Mac 的当前站点。再次切换前会先核对。'
+    switchMessage = t('暂未确认 Mac 的当前站点。再次切换前会先核对。')
   } catch (error) {
     switchMessage = ({
-      mac_offline: 'Mac 离线，站点和草稿已保留。',
-      site_forbidden: '当前浏览器没有目标站点的切换权限。',
-      switch_unsupported: '当前中继或 Mac 上的 Gridea 版本暂不支持网页切换站点。',
-      switch_failed: 'Mac 未能切换站点，当前界面和草稿已保留。',
-    })[error.message] || '未能加载目标站点。再次切换前会先核对 Mac 的当前站点。'
+      mac_offline: t('Mac 离线，站点和草稿已保留。'),
+      site_forbidden: t('当前浏览器没有目标站点的切换权限。'),
+      switch_unsupported: t('当前中继或 Mac 上的 Gridea 版本暂不支持网页切换站点。'),
+      switch_failed: t('Mac 未能切换站点，当前界面和草稿已保留。'),
+    })[error.message] || t('未能加载目标站点。再次切换前会先核对 Mac 的当前站点。')
   } finally {
     switching = busy = false
     el('workspace').inert = false
@@ -865,15 +1270,20 @@ async function switchSite(target) {
 
 async function refresh() {
   syncing = true
-  if (!data.job) notice('正在与 Mac 同步…', true)
+  if (!data.job) notice(t('正在与 Mac 同步…'), true)
   renderStatus()
   try {
     const { snapshot } = await command('snapshot')
+    const old = new Map(entries().map(post => [existingKey(post.value.fileName), post.revision]))
+    for (const post of snapshot.posts) {
+      const key = existingKey(post.value.fileName)
+      if (old.get(key) !== post.revision) checkedArticles.delete(key)
+    }
     data.snapshot = snapshot
     data.lastSync = snapshot.at
     await persist(true)
     tagRefreshRequired = false
-    if (!data.job) notice('已与 Mac 同步')
+    if (!data.job) notice(t('已与 Mac 同步'))
     render()
   } finally {
     syncing = false
@@ -886,7 +1296,26 @@ async function run(action) {
   busy = true
   renderStatus()
   showError()
-  try { await action() } catch (error) { showError(error) }
+  try { await action() } catch (error) {
+    if (error.message !== 'conflict') showError(error)
+    else {
+      const item = { saveCategory: t('分类'), saveMenu: t('菜单'), saveTag: t('标签'), selectTheme: t('站点主题'),
+        saveTheme: t('主题设置'), deletePost: t('待删除的文章'), savePost: t('文章') }[error.action] || t('站点内容')
+      // Menu IDs are positional. Never reuse a stale form against a newer revision.
+      if (error.action === 'saveMenu' && el('menu-dialog').open) {
+        showConflict(t('菜单已在 Mac 上修改。请保留输入内容，取消编辑后重新同步。'))
+      } else {
+        try {
+          await refresh()
+          if (error.action === 'saveTag' && el('tag-dialog').open) {
+            showConflict(t('标签已在 Mac 上修改。请保留输入内容，取消编辑后从最新列表重试。'))
+          } else if (!conflictDialog.open) showConflict(item + t('已在 Mac 上修改，请核对后重试。'))
+        } catch {
+          showConflict(item + t('有冲突，暂时无法读取 Mac 最新版本。请稍后重新同步。'))
+        }
+      }
+    }
+  }
   finally {
     busy = false
     renderStatus()
@@ -907,7 +1336,7 @@ async function saveTheme(group) {
   if (data.themeDrafts[group] === draft) delete data.themeDrafts[group]
   await persist(true)
   render()
-  notice('主题设置已同步到 Mac')
+  notice(t('主题设置已同步到 Mac'))
 }
 
 function applySaved(post, original) {
@@ -915,6 +1344,7 @@ function applySaved(post, original) {
   snapshot.posts = snapshot.posts.filter(item => item.value.fileName !== original && item.value.fileName !== post.value.fileName)
   snapshot.posts.unshift(post)
   data.snapshot = snapshot
+  updateCategories()
   data.lastSync = new Date().toISOString()
 }
 
@@ -926,31 +1356,57 @@ function validateArticle() {
   return form.reportValidity()
 }
 
-async function saveArticle() {
+async function saveArticle(published) {
   if (!validateArticle()) return
   const key = selected
   const draft = takeArticle()
   await persist()
-  const { post } = await command('savePost', draft)
+  const value = { ...draft.value, published }
+  if (!supportsOptions()) {
+    for (const name of optionFields) delete value[name]
+  }
+  // Only explicit additions may create tags. Never recreate a tag removed on Mac.
+  const additions = (draft.newTags || []).filter(name => value.tags.includes(name) && !data.snapshot?.tags.includes(name))
+  if (additions.length) {
+    const snapshot = await ensureTags(additions, snapshot => {
+      const original = snapshot.posts.find(post => post.value.fileName === draft.original)
+      if (draft.original && original?.revision !== draft.revision) {
+        throw Object.assign(new Error('conflict'), { action: 'savePost' })
+      }
+      if (snapshot.posts.some(post => post !== original &&
+          post.value.fileName.normalize('NFC').toLowerCase() === value.fileName.normalize('NFC').toLowerCase())) {
+        throw new Error('filename_conflict')
+      }
+      if (value.tags.some(name => !additions.includes(name) && !snapshot.tags.includes(name) &&
+          !original?.value.tags.includes(name))) {
+        throw Object.assign(new Error('conflict'), { action: 'saveTag' })
+      }
+    })
+    data.snapshot = snapshot
+    data.lastSync = snapshot.at
+  }
+  const { post } = await command('savePost', { original: draft.original, revision: draft.revision, value })
   applySaved(post, draft.original)
+  const refreshed = (!additions.length && !data.snapshot.categoryRevision) || await refreshPostMetadata()
   const latest = data.drafts[key]
   const nextKey = existingKey(post.value.fileName)
   delete data.drafts[key]
-  if (latest !== draft) data.drafts[nextKey] = { ...latest, original: post.value.fileName, revision: post.revision }
+  if (latest !== draft) data.drafts[nextKey] = { ...latest, value: { ...latest.value, published: post.value.published }, original: post.value.fileName, revision: post.revision }
   rememberArticleMove(key, nextKey)
   await persist(true)
   render()
-  notice('文章已保存到 Mac')
+  const saved = published ? t('文章已保存到 Mac') : t('草稿已保存到 Mac')
+  notice(refreshed ? saved : saved + ' · ' + t('分类状态已变化，请重新同步后再编辑。'))
 }
 
 async function publish() {
   if (data.job) return
   if (!online) throw new Error('mac_offline')
-  if (!window.confirm('使用 Mac 中已保存的内容和现有发布配置同步整个站点？')) return
+  if (!window.confirm(t('同步 Mac 上所有已发布文章及站点设置到上游？草稿和仅存于浏览器的改动不会发布。'))) return
   const job = { id: crypto.randomUUID() }
   data.job = job
   await persist()
-  notice('正在联系 Mac', true)
+  notice(t('正在联系 Mac'), true)
   try {
     const result = await command('publish', { mode: 'site', job: job.id })
     await applyJob(result.job)
@@ -964,7 +1420,7 @@ async function publish() {
 }
 
 async function applyJob(result) {
-  notice(stages[result.stage] || '正在查询发布状态', !finished.has(result.stage))
+  notice(t(stages[result.stage]) || t('正在查询发布状态'), !finished.has(result.stage))
   if (!finished.has(result.stage)) return
   const { key, draft } = data.job
   if (result.saved && draft) {
@@ -1014,7 +1470,7 @@ async function status() {
         if (error.message === 'job_missing') {
           data.job = null
           await persist()
-          notice('Mac 未收到上次发布请求，确认后可重新发起发布。')
+          notice(t('Mac 未收到上次发布请求，确认后可重新发起发布。'))
         } else showError(error)
       }
     }
@@ -1031,19 +1487,31 @@ const submitMenu = wireMenus({
   async save(action, input) {
     await command('saveMenu', { operation: action, input, revision: data.snapshot?.menuRevision })
     await refresh()
-    notice('菜单已保存到 Mac')
+    notice(t('菜单已保存到 Mac'))
   },
 })
 
 function submitTag(operation, input, revision) {
   return run(async () => {
     if (!revision || tagRefreshRequired) throw new Error('tag_refresh_required')
-    let feedback = '标签已保存到 Mac'
+    if (operation !== 'delete' && revision === data.snapshot?.tagRevision) {
+      const key = name => name.normalize('NFC').toLowerCase()
+      const name = (operation === 'rename' ? input.newName : input.name).trim()
+      if (!name) throw new Error('invalid_tag')
+      if (input.slug !== undefined) {
+        if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(input.slug)) throw new Error('invalid_tag_slug')
+        if (data.snapshot.tagEntries.some(tag => !(operation === 'rename' && tag.name === input.name) &&
+          key(tag.slug) === key(input.slug))) throw new Error('tag_conflict')
+      }
+      if (data.snapshot.tags.some(tag => !(operation === 'rename' && tag === input.name) && key(tag) === key(name))) {
+        throw new Error('tag_conflict')
+      }
+    }
+    let feedback = t('标签已保存到 Mac')
     try {
       await command('saveTag', { operation, input, revision })
     } catch (error) {
-      if (error.message === 'conflict') feedback = '标签已变化，已刷新列表。请确认后重新提交。'
-      else if (error.message === 'timeout') feedback = '请求超时，已刷新列表。请确认操作是否生效，再决定是否重试。'
+      if (error.message === 'timeout') feedback = t('请求超时，已刷新列表。请确认操作是否生效，再决定是否重试。')
       else throw error
     }
     el('tag-dialog').close()
@@ -1053,15 +1521,16 @@ function submitTag(operation, input, revision) {
   })
 }
 
-wireTags(submitTag, () => data.snapshot?.tagRevision)
+wireTags(submitTag, () => data.snapshot, () => Object.values(data.drafts))
 el('tag-refresh').addEventListener('click', () => run(refresh))
+el('category-refresh').addEventListener('click', () => run(refresh))
 
 el('check-remote').addEventListener('click', () => run(async () => {
   await checkConnection()
   if (!online) throw new Error('mac_offline')
   const name = el('mac-name').textContent.trim()
   const separator = /^[ -~]*[a-z][ -~]*$/i.test(name) ? ' ' : ''
-  notice(`远程检测通过 · ${name}${separator}在线`)
+  notice(t('远程检测通过 · ') + name + separator + t('在线'))
 }))
 
 async function checkRelayUpdate() {
@@ -1071,17 +1540,17 @@ async function checkRelayUpdate() {
   const dot = el('relay-update-dot')
   button.disabled = true
   dot.hidden = true
-  message.textContent = '正在检查更新…'
+  message.textContent = t('正在检查更新…')
   try {
     const { current, latest, updateAvailable } = await api('relay-version')
-    el('relay-image-version').textContent = current || '未知'
+    el('relay-image-version').textContent = current || t('未知')
     dot.hidden = !updateAvailable
-    if (updateAvailable) message.textContent = '有新版本 ' + latest + '，可在部署面板更新镜像。'
-    else if (!current) message.textContent = '当前镜像没有版本信息。'
-    else if (!latest) message.textContent = '暂时无法检查更新，请稍后重试。'
-    else message.textContent = current === latest ? '当前已是最新版本。' : '当前版本高于发布版本 ' + latest + '。'
+    if (updateAvailable) message.textContent = t('有新版本 ') + latest + t('，可在部署面板更新镜像。')
+    else if (!current) message.textContent = t('当前镜像没有版本信息。')
+    else if (!latest) message.textContent = t('暂时无法检查更新，请稍后重试。')
+    else message.textContent = t('当前已是最新版本。')
   } catch {
-    message.textContent = '暂时无法检查更新，请稍后重试。'
+    message.textContent = t('暂时无法检查更新，请稍后重试。')
   } finally {
     button.disabled = false
   }
@@ -1111,7 +1580,7 @@ function fetchFreshShell(worker) {
 async function forceReload() {
   if (!navigator.onLine) throw new Error('web_reload_failed')
   await persist()
-  notice('正在重新加载网页…', true)
+  notice(t('正在重新加载网页…'), true)
   try {
     const registration = await navigator.serviceWorker?.getRegistration()
     await registration?.update()
@@ -1158,11 +1627,11 @@ el('disconnect-mac').addEventListener('click', () => run(async () => {
   online = false
   if (data.connectionPaused) {
     clearTimeout(statusTimer)
-    notice('此浏览器已断开 Mac')
+    notice(t('此浏览器已断开 Mac'))
   } else {
     scheduleStatus(0)
     await checkConnection()
-    if (online) notice('此浏览器已重新连接 Mac')
+    if (online) notice(t('此浏览器已重新连接 Mac'))
     else throw new Error('mac_offline')
   }
 }))
@@ -1172,11 +1641,11 @@ el('theme-select-form').addEventListener('submit', event => {
   void run(async () => {
     const name = el('theme-picker').value
     if (!name || name === currentTheme()?.name) return
-    if (Object.keys(data.themeDrafts).length && !confirm('切换主题前，请先确认是否舍弃浏览器中尚未保存的主题设置。继续切换？')) return
+    if (Object.keys(data.themeDrafts).length && !confirm(t('切换主题前，请先确认是否舍弃浏览器中尚未保存的主题设置。继续切换？'))) return
     await command('selectTheme', { name, revision: currentTheme().revision })
     data.themeDrafts = {}
     await refresh()
-    notice('主题已切换')
+    notice(t('主题已切换'))
   })
 })
 
@@ -1189,7 +1658,7 @@ async function pairBrowser(code, name) {
   el('pair').reset()
   await openSite(pairing.site, pairing.token)
   await checkSiteDirectory().catch(() => {})
-  notice('已与 Mac 同步')
+  notice(t('已与 Mac 同步'))
 }
 
 function takePairingCode() {
@@ -1201,24 +1670,24 @@ function takePairingCode() {
 
 async function acceptPairingLink(code) {
   if (auth?.token && !additionalPairing && !siteDirectory?.supported) {
-    notice('当前浏览器已配对')
+    notice(t('当前浏览器已配对'))
     return
   }
   if (!/^[A-Za-z0-9_-]{43}$/.test(code)) throw new Error('invalid_pairing')
   const platform = navigator.userAgentData?.platform || navigator.platform
-  const name = platform ? platform + ' 浏览器' : '浏览器'
+  const name = platform ? platform + t(' 浏览器') : t('浏览器')
   await pairBrowser(code, name)
 }
 
 el('pair').addEventListener('submit', event => {
   event.preventDefault()
   const values = new FormData(event.currentTarget)
-  void run(() => pairBrowser(values.get('code').trim(), values.get('name')))
+  void run(() => pairBrowser(values.get('code').trim(), values.get('deviceLabel')))
 })
 el('pair-another-site').addEventListener('click', () => {
   additionalPairing = !additionalPairing
   render()
-  if (additionalPairing) el('pair').querySelector('input[name=code]').focus()
+  if (additionalPairing) el('pair').scrollIntoView({ block: 'nearest' })
 })
 el('site-switch').addEventListener('submit', event => {
   event.preventDefault()
@@ -1243,10 +1712,42 @@ el('new').addEventListener('click', () => run(async () => {
   }
   await persist()
   navigate(articleRoute(key))
-  form.elements.title.focus()
 }))
 el('article-settings-open').addEventListener('click', () => articleSettings.showModal())
-el('article-settings-close').addEventListener('click', () => articleSettings.close())
+const tagNameInput = el('article-tag-name')
+function addArticleTag() {
+  const name = tagNameInput.value.trim()
+  if (!name) return true
+  const normalize = text => text.normalize('NFC').toLowerCase()
+  const value = currentValue()
+  const known = [...data.snapshot.tags, ...value.tags].find(tag => normalize(tag) === normalize(name))
+  const tags = [...new Set([...value.tags, known || name])]
+  if (tags.length > 100 || name.length > 200 || /[\x00-\x1f\x7f\x85\u2028\u2029]/u.test(name)) {
+    tagNameInput.setCustomValidity(t(messages.invalid_tag))
+    tagNameInput.reportValidity()
+    return false
+  }
+  tagNameInput.value = ''
+  renderArticleTags(tags)
+  const draft = takeArticle()
+  if (!known) draft.newTags = [...new Set([...(draft.newTags || []), name])]
+  persistDraftSoon()
+  return true
+}
+tagNameInput.addEventListener('input', () => tagNameInput.setCustomValidity(''))
+tagNameInput.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  addArticleTag()
+})
+el('article-tag-add').addEventListener('click', addArticleTag)
+el('article-settings-close').addEventListener('click', () => {
+  if (addArticleTag()) articleSettings.close()
+})
+articleSettings.addEventListener('close', () => {
+  tagNameInput.value = ''
+  tagNameInput.setCustomValidity('')
+})
 el('date-now').addEventListener('click', () => {
   setDateFields(localDateTime())
   takeArticle()
@@ -1254,12 +1755,19 @@ el('date-now').addEventListener('click', () => {
 })
 el('refresh').addEventListener('click', () => run(refresh))
 el('sync-upstream').addEventListener('click', () => run(publish))
-el('save-article').addEventListener('click', () => run(saveArticle))
+el('save-article').addEventListener('click', () => run(() => saveArticle(true)))
 el('local').addEventListener('click', () => run(async () => {
+  if (online && !data.job && form.checkValidity()) {
+    if (currentDraft()?.original || currentValue()?.published) {
+      const saved = currentEntry(currentDraft()?.original || currentValue().fileName)
+      if (saved?.value.published && !confirm(t('将 Mac 上已发布的文章改为草稿？下次整站同步后，这篇文章将不再公开。'))) return
+    }
+    return saveArticle(false)
+  }
   takeArticle()
   await persist()
   renderArticles()
-  notice('草稿已保存在此浏览器，等待同步')
+  notice(t('草稿已保存在此浏览器，等待同步'))
 }))
 el('tags').addEventListener('click', event => {
   const option = event.target.closest('.article-tag-option')
@@ -1268,13 +1776,17 @@ el('tags').addEventListener('click', event => {
   takeArticle()
   persistDraftSoon()
 })
-form.addEventListener('input', () => {
-  takeArticle()
+form.addEventListener('input', event => {
+  if (event.target === tagNameInput) return
+  if (event.target.name === 'seoEnabled') el('seo-description').hidden = !event.target.checked
+  takeArticle(event.target.name)
   persistDraftSoon()
 })
 form.addEventListener('submit', event => event.preventDefault())
 el('keep').addEventListener('click', () => run(async () => {
-  if (!selectedConflict || !window.confirm('保留本机编辑并改用 Mac 最新版本作为同步基准？')) return
+  if (!selectedConflict || !window.confirm(selectedConflict.latest
+    ? t('保留本机编辑并改用 Mac 最新版本作为同步基准？下次保存时才会写入 Mac。')
+    : t('保留本机编辑？下次保存时将新建文章。'))) return
   const { draft, latest, group } = selectedConflict
   if (group) {
     if (draft.name !== latest.name) return
@@ -1287,7 +1799,7 @@ el('keep').addEventListener('click', () => run(async () => {
   render()
 }))
 el('discard').addEventListener('click', () => run(async () => {
-  if (!selectedConflict || !window.confirm('舍弃这份本机编辑？')) return
+  if (!selectedConflict || !window.confirm(t('舍弃这份本机编辑？'))) return
   const { group, key } = selectedConflict
   if (group) delete data.themeDrafts[group]
   else delete data.drafts[key]
@@ -1295,7 +1807,7 @@ el('discard').addEventListener('click', () => run(async () => {
   render()
 }))
 el('forget').addEventListener('click', () => run(async () => {
-  if (!window.confirm('确定清除此浏览器中保存的站点缓存和配对信息？\n\n只存在本机的草稿将被删除。清除后需要重新配对。')) return
+  if (!window.confirm(t('确定清除此浏览器中保存的站点缓存和配对信息？\n\n只存在本机的草稿将被删除。清除后需要重新配对。'))) return
   clearTimeout(draftTimer)
   draftTimer = undefined
   await transaction('readwrite', store => store.clear())
@@ -1325,11 +1837,11 @@ let installPrompt
 let appInstalled = false
 function renderInstall() {
   const installed = appInstalled || displayMode.matches || navigator.standalone === true
-  el('install-state').textContent = installed ? '已安装网页应用。'
-    : window.isSecureContext ? '可将远程网页添加到主屏幕或应用列表。'
-      : '当前局域网地址使用 HTTP。安装网页应用需要通过 HTTPS 访问。'
+  el('install-state').textContent = installed ? t('已安装网页应用。')
+    : window.isSecureContext ? t('可将远程网页添加到主屏幕或应用列表。')
+      : t('当前局域网地址使用 HTTP。安装网页应用需要通过 HTTPS 访问。')
   el('install').hidden = installed || !window.isSecureContext
-  el('install').textContent = installPrompt ? '安装应用' : '查看安装方法'
+  el('install').textContent = installPrompt ? t('安装应用') : t('查看安装方法')
   if (el('install').hidden) {
     el('install-help').hidden = true
     el('install').setAttribute('aria-expanded', 'false')
@@ -1409,7 +1921,7 @@ async function start() {
 if (navigator.locks) {
   void navigator.locks.request('gridea-remote-editor', { ifAvailable: true }, async lock => {
     if (!lock) {
-      el('error').textContent = '此浏览器已有一个 Gridea 编辑标签页，请在原标签页继续。'
+      el('error').textContent = t('此浏览器已有一个 Gridea 编辑标签页，请在原标签页继续。')
       return
     }
     await start().catch(showError)

@@ -4,8 +4,9 @@
     <language-setting></language-setting>
     <sound-setting></sound-setting>
     <source-folder-setting></source-folder-setting>
-    <version></version>
     <export-setting />
+    <!-- Keep version information last. -->
+    <version />
   </div>
 </template>
 

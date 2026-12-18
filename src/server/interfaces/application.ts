@@ -14,6 +14,7 @@ export interface IApplicationSetting {
 }
 
 export interface IApplicationDb {
+  categoryEntries?: import('../categories').CategoryEntry[]
   posts: IPostDb[]
   tags: ITag[]
   menus: IMenu[]

@@ -1,8 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
   <head>
     <%- include('./_blocks/head', { siteTitle: `标签列表 | ${themeConfig.siteName}` }) %>
-    <meta name="description" content="<%= themeConfig.siteDescription %>">
   </head>
   <body>
     <div id="app" class="main">
@@ -14,7 +13,7 @@
           <h2 class="tag-list-title">标签列表</h2>
           <div class="tags-container">
             <% tags.forEach((tag) => { %>
-              <a class="tag" href="<%= tag.link %>"><%= tag.name %></a>
+              <a class="tag" href="<%= tag.link %>"><%= tag.name %><small class="gridea-filter-count">（<%= tag.count %>）</small></a>
             <% }); %>
           </div>
         </div>

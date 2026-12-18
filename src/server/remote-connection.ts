@@ -7,7 +7,7 @@ import type RemotePreference from './remote-preference'
 import type { SavedConnection } from './remote-preference'
 import { atomicWrite } from '../helpers/atomic-file'
 import { publishSite } from './publish-site'
-import { RemoteError, deleteRemotePost, saveRemoteMenu, saveRemotePost, saveRemoteTag, saveRemoteTheme, selectRemoteTheme, notifyDesktop, snapshot } from './remote-content'
+import { RemoteError, deleteRemotePost, saveRemoteCategory, saveRemoteMenu, saveRemotePost, saveRemoteTag, saveRemoteTheme, selectRemoteTheme, notifyDesktop, snapshot } from './remote-content'
 import { siteOperation } from '../helpers/site-operation'
 
 type Configuration = { url: string, secret: string, site: string }
@@ -527,6 +527,7 @@ export default class RemoteConnection {
           case 'savePost': return { post: await saveRemotePost(this.site, command, false) }
           case 'deletePost': await deleteRemotePost(this.site, command); return {}
           case 'saveMenu': await saveRemoteMenu(this.site, command); return {}
+          case 'saveCategory': await saveRemoteCategory(this.site, command); return {}
           case 'saveTag': await saveRemoteTag(this.site, command); return {}
           case 'selectTheme': await selectRemoteTheme(this.site, command); return {}
           case 'saveTheme': return { theme: await saveRemoteTheme(this.site, command) }

@@ -1,0 +1,25 @@
+<% posts.filter(p => !p.hideInList).forEach(function(post) { %>
+  <article class="post-item">
+    <div class="left">
+      <a href="<%= post.link %>">
+        <h2 class="post-title"><% if (post.isTop) { %><span class="gridea-pin">置顶</span><% } %><%= post.title %></h2>
+      </a>
+      <div class="post-date">
+        <%= post.dateFormat %><% if (post.stats && site.customConfig.showReadingStats !== false) { %> · <span class="gridea-reading"><%= post.stats.words %> 字 · 约 <%= Math.max(1, post.stats.minutes) %> 分钟</span><% } %>
+        <%- include('./post-category', { item: post }) %>
+      </div>
+      <% post.tags.forEach(tag => { %>
+        <a class="gridea-list-tag" href="<%= tag.link %>">#<%= tag.name %></a>
+      <% }) %>
+      <div class="post-abstract">
+        <%- post.abstract %>
+      </div>
+    </div>
+    <% if (themeConfig.showFeatureImage && post.feature) { %>
+      <a class="right" href="<%= post.link %>">
+        <div class="feature-container" style="background-image: url('<%= post.feature %>')">
+        </div>
+      </a>
+    <% } %>
+  </article>
+<% }); %>

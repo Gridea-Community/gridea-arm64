@@ -9,19 +9,19 @@
       </a>
     </div>
     <div class="right">
-      <transition name="fade">
-        <i class="icon" :class="{ 'icon-close-outline': menuVisible, 'icon-menu-outline': !menuVisible }" @click="menuVisible = !menuVisible"></i>
-      </transition>
+
+        <button type="button" class="menu-btn icon icon-menu-outline" aria-expanded="false" aria-label="菜单"></button>
+
     </div>
   </div>
 </div>
 
-<transition name="fade">
-  <div class="menu-container" style="display: none;" v-show="menuVisible">
+
+  <div class="menu-container" style="display: none;">
     <div class="menu-list">
       <% menus.forEach(function(menu) { %>
         <% if (menu.openType === 'External') { %>
-          <a class="menu purple-link" href="<%= menu.link %>" class="menu" target="_blank">
+          <a class="menu purple-link" href="<%= menu.link %>" target="_blank" rel="noopener noreferrer">
             <%= menu.name %>
           </a>
         <% } else { %>
@@ -30,6 +30,6 @@
           </a>
         <% } %>
       <% }); %>
+      <% if (site.categoryView.menu) { %><a class="menu purple-link gridea-category-menu" href="<%= site.categoryView.index %>">分类</a><% } %>
     </div>
   </div>
-</transition>

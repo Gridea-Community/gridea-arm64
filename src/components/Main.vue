@@ -27,7 +27,7 @@
                       currentRouter === menu.router ? '#f9d757' : 'inherit',
                   }"
                 ></i>
-                <span class="nav-text">{{ sidebarLabel(menu.text) }}</span>
+                <span class="nav-text">{{ menu.text }}</span>
               </div>
               <a-tooltip v-if="menu.router === '/setting' && remoteStatus" :title="$t(remoteStatus.label)">
                 <span class="remote-status" :data-state="remoteStatus.state" role="img" :aria-label="$t(remoteStatus.label)"></span>
@@ -273,7 +273,13 @@ export default defineComponent({
           router: '/menu',
         },
         {
-          icon: 'ri-price-tag-3-line',
+          icon: 'ri-node-tree',
+          text: this.$t('category'),
+          count: this.site.categoryEntries?.length || 0,
+          router: '/categories',
+        },
+        {
+          icon: 'ri-hashtag',
           text: this.$t('tag'),
           count: this.site.tags.length,
           router: '/tags',
@@ -292,16 +298,13 @@ export default defineComponent({
     },
   },
   methods: {
-    sidebarLabel(text: string): string {
-      return this.$i18n.locale.startsWith('zh') ? text.replace(/ /g, '') : text
-    },
     updateSite(value: any): any {
       return this.$site.updateSite(value)
     },
     clickMenu(e: any): any {
       this.$router.push(e.key)
     },
-    reloadSite(): any {
+    reloadSite(persistIndex = false): any {
       const siteFolder = localStorage.getItem('sourceFolder') || ''
 
       bridge.once(
@@ -311,7 +314,7 @@ export default defineComponent({
           this.updateSite(result)
         },
       )
-      bridge.send('app-site-reload', { siteFolder })
+      bridge.send('app-site-reload', { siteFolder, persistIndex })
     },
     preview(): any {
       if (this.previewLoading || this.publishLoading) return
@@ -413,8 +416,8 @@ export default defineComponent({
   },
   created(): any {
     bridge.on('remote-editor-site-updated', (_event, result: Site) => this.updateSite(result))
-    this.$bus.$on('site-reload', () => {
-      this.reloadSite()
+    this.$bus.$on('site-reload', (persistIndex?: boolean) => {
+      this.reloadSite(persistIndex)
     })
     this.reloadSite()
     // This locally built preview has no upstream update channel.
@@ -658,9 +661,6 @@ export default defineComponent({
 
 .nav-text {
   font-weight: normal;
-  &:lang(zh) {
-    letter-spacing: 0.25em;
-  }
 }
 
 .remote-status {

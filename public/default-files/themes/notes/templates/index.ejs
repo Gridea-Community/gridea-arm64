@@ -1,19 +1,23 @@
-<html>
+<!DOCTYPE html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
   <head>
     <%- include('./includes/head', { siteTitle: themeConfig.siteName }) %>
-    <meta name="description" content="<%- site.customConfig.metaDescription || themeConfig.siteDescription %>" />
   </head>
   <body>
     <div class="main">
       <div class="main-content">
         <%- include('./includes/header') %>
     
-        <%- include('./includes/post-list') %>
+        <%- include('./includes/search') %>
+          <%- include('./includes/post-list') %>
     
         <%- include('./includes/pagination') %>
     
         <%- include('./includes/footer') %>
       </div>
     </div>
+  <% if (site.customConfig.enableSearch) { %>
+      <script src="<%= themeConfig.domain.replace(/\/+$/, '') %>/media/gridea-search.js"></script>
+    <% } %>
   </body>
 </html>

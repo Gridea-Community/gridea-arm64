@@ -54,6 +54,20 @@ html[data-theme="dark"] .article-date-popup {
   -webkit-app-region: no-drag;
 }
 
+.tag-wrapper > button.delete-icon {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  flex: 0 0 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  > i { display: block; font-size: 14px; line-height: 1; }
+  &:hover { color: #fa5252; }
+}
+
 @import "./dark.less";
 
 .post-settings-form { margin: -24px; }
@@ -121,11 +135,18 @@ html[data-theme="dark"] .article-date-popup {
 }
 .ant-tabs-left > .ant-tabs-nav .ant-tabs-ink-bar { width: 1px; }
 
+// Select hides the current value itself once the user starts typing.
+.ant-select-single.ant-select-open:not(.ant-select-disabled) .ant-select-selection-item {
+  color: inherit;
+}
+.settings-long-options .ant-select-item-option-content {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .ant-select .ant-select-selector, .ant-picker, .ant-input-affix-wrapper { background: #fafafa; border-color: #eaeaea; }
 html[data-theme="dark"] {
   .ant-select .ant-select-selector, .ant-select-dropdown, .ant-picker, .ant-picker-panel-container, .ant-input-affix-wrapper, .ant-input-password { background: var(--gridea-panel) !important; color: var(--gridea-text) !important; border-color: var(--gridea-border) !important; }
-  .ant-select-item, .ant-picker-input > input, .ant-picker-suffix, .ant-input-password-icon { color: var(--gridea-text) !important; }
-  .ant-select-item-option-active, .ant-select-item-option-selected { background: #38383e !important; }
+  .ant-select-item-option:not(.ant-select-item-option-disabled), .ant-picker-input > input, .ant-picker-suffix, .ant-input-password-icon { color: var(--gridea-text) !important; }
   .ant-select-selection-placeholder, .ant-picker-input > input::placeholder { color: #91919a !important; }
 }
 // Preserve the original ring-and-dot radios and compact switches.
@@ -148,7 +169,8 @@ html[data-theme="dark"] {
 
 .menu-tab > .ant-tabs-nav .ant-tabs-ink-bar { height: 0 !important; }
 .ant-tabs-left > .ant-tabs-nav .ant-tabs-tab {
-  height: auto; flex: none; margin: 0 0 16px; padding: 8px 24px;
+  height: auto; flex: none; margin: 0; padding: 8px 24px;
+  & + .ant-tabs-tab { margin: 16px 0 0; }
 }
 .ant-tabs-left > .ant-tabs-nav .ant-tabs-ink-bar { left: auto !important; right: 0; }
 html[data-theme="dark"] .ant-tabs-left > .ant-tabs-nav .ant-tabs-tab-active,

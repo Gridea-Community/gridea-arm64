@@ -16,16 +16,13 @@
               :value="item.folder"
             >
               <div class="theme-option">
-                <div class="left">
-                  <div class="theme-name">{{ item.name }}</div>
-                  <div class="theme-version" v-if="item.version">
-                    {{ item.version }}
-                  </div>
-                </div>
+                <span class="theme-name" :title="item.name">{{ item.name }}</span>
+                <span v-if="item.version" class="theme-version" :title="item.version">{{ item.version }}</span>
                 <div class="extra" v-if="item.repository">
                   <a-button
                     @click.stop="openPage(item.repository)"
-                    type="dashed"
+                    :aria-label="item.name + ' · GitHub'"
+                    type="text"
                     shape="circle"
                     size="small"
                     ><i class="ri-github-line"></i
@@ -36,7 +33,7 @@
             <template #dropdownRender="{ menuNode }"
               ><div>
                 <v-nodes :vnodes="menuNode" />
-                <a-divider style="margin: 4px 0" />
+                <a-divider style="margin: 4px 0; border-color: var(--gridea-border, #e5e5e5)" />
                 <div
                   class="p-2 flex items-center cursor-pointer"
                   @click="openPage('https://gridea.dev/themes/')"
@@ -360,14 +357,23 @@ export default defineComponent({
 }
 .theme-option {
   display: flex;
-  justify-content: space-between;
-  .theme-name {
-    padding-bottom: 8px;
+  align-items: center;
+  gap: 8px;
+  .theme-name, .theme-version {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .theme-version {
+    flex: none;
+    max-width: 35%;
     font-size: 12px;
-    color: #ced4da;
-    font-weight: lighter !important;
+    color: var(--gridea-muted, #606068);
+    font-weight: 400;
+  }
+  .extra {
+    flex: none;
+    margin-left: auto;
   }
 }
 </style>

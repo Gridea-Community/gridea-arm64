@@ -23,6 +23,12 @@
         <div id="connection-status" class="connection-info" role="img">
           <span class="connection-dot" aria-hidden="true"></span><span id="mac-name" aria-hidden="true">Mac</span>
         </div>
+        <div class="language-control appearance-control">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 5h12M8 2v3m4 0C11 10 7 14 3 16m2-8c1 3 3 5 6 7m1 6 5-12 5 12m-8-4h6"/>
+          </svg>
+          <select id="language" aria-label="语言"></select>
+        </div>
         <button id="appearance" class="appearance-control quiet" type="button" aria-label="外观：跟随系统">
           <svg data-mode="system" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="13" rx="2"/>
@@ -44,9 +50,9 @@
     <p id="error" class="error" role="alert" aria-atomic="true"></p>
   </div>
   <main>
-    <form id="pair" hidden>
+    <form id="pair" autocomplete="off" hidden>
       <h2>配对浏览器</h2>
-      <label>设备名称 <input name="name" placeholder="例如 iPhone" maxlength="80"></label>
+      <label>设备名称 <input type="text" name="deviceLabel" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="例如 iPhone" maxlength="80"></label>
       <label>Mac 上生成的配对码 <input name="code" required maxlength="43" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
       <button type="submit">配对</button>
     </form>
@@ -55,7 +61,8 @@
         <nav class="workspace-nav" aria-label="工作台导航">
           <a id="posts" class="nav-button" href="#/articles"><span class="nav-icon ri ri-article-line" aria-hidden="true"></span>文章</a>
           <a class="nav-button" href="#/menus"><span class="nav-icon ri ri-menu-2-line" aria-hidden="true"></span>菜单</a>
-          <a class="nav-button" href="#/tags"><span class="nav-icon ri ri-price-tag-3-line" aria-hidden="true"></span>标签</a>
+          <a id="categories-nav" class="nav-button" href="#/categories" hidden><span class="nav-icon ri ri-node-tree" aria-hidden="true"></span>分类</a>
+          <a class="nav-button" href="#/tags"><span class="nav-icon ri ri-hashtag" aria-hidden="true"></span>标签</a>
           <a id="theme" class="nav-button" href="#/theme"><span class="nav-icon ri ri-t-shirt-line" aria-hidden="true"></span>主题</a>
           <a class="nav-button" href="#/remote"><span class="nav-icon ri ri-server-line" aria-hidden="true"></span>远程</a>
         </nav>
@@ -80,18 +87,52 @@
           </a>
           <div class="article-actions">
             <button type="button" id="article-settings-open" class="quiet" aria-haspopup="dialog" aria-label="文章设置" title="文章设置"><svg class="site-action-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false"><path fill="currentColor" transform="translate(0 819.2) scale(1 -1)" d="M733.313 558.539l63.311 12.956c26.988 5.523 54.483-6.844 68.256-30.701l33.248-57.587c13.774-23.857 10.736-53.851-7.541-74.462l-42.833-48.304c3.701-20.24 5.579-40.89 5.579-61.774s-1.878-41.535-5.579-61.774l42.833-48.304c18.277-20.611 21.314-50.605 7.541-74.462l-33.248-57.587c-13.774-23.857-41.268-36.223-68.256-30.701l-63.311 12.956c-31.565-26.907-67.785-47.901-106.947-61.824l-20.403-61.209c-8.711-26.134-33.168-43.761-60.716-43.761h-66.495c-27.548 0-52.004 17.628-60.716 43.761l-20.403 61.209c-39.162 13.924-75.382 34.917-106.947 61.824l-63.311-12.956c-26.988-5.523-54.483 6.844-68.256 30.701l-33.248 57.587c-13.774 23.857-10.736 53.851 7.541 74.462l42.833 48.304c-3.701 20.24-5.579 40.89-5.579 61.774s1.878 41.535 5.579 61.774l-42.833 48.304c-18.277 20.611-21.314 50.605-7.541 74.462l33.248 57.587c13.774 23.857 41.268 36.223 68.256 30.701l63.311-12.956c31.565 26.907 67.785 47.901 106.947 61.824l20.403 61.209c8.711 26.134 33.168 43.761 60.716 43.761h66.495c27.548 0 52.004-17.628 60.716-43.761l20.403-61.209c39.162-13.924 75.382-34.917 106.947-61.824zM602.992 583.226c-6.486 2.072-11.593 7.116-13.746 13.575l-23.76 71.279c-2.904 8.711-11.056 14.587-20.239 14.587h-66.495c-9.183 0-17.335-5.876-20.239-14.587l-23.76-71.279c-2.153-6.459-7.26-11.503-13.746-13.575-40.785-13.030-78.214-34.743-109.847-63.501-5.037-4.58-11.958-6.48-18.627-5.115l-73.711 15.084c-8.996 1.841-18.161-2.281-22.752-10.234l-33.248-57.587c-4.591-7.952-3.579-17.95 2.514-24.821l49.865-56.234c4.511-5.087 6.327-12.020 4.889-18.666-4.478-20.693-6.757-41.935-6.757-63.486s2.279-42.794 6.757-63.486c1.438-6.646-0.378-13.579-4.889-18.666l-49.865-56.234c-6.092-6.87-7.105-16.868-2.514-24.821l33.248-57.587c4.591-7.952 13.756-12.074 22.752-10.234l73.711 15.084c6.67 1.365 13.59-0.536 18.627-5.115 31.633-28.758 69.063-50.471 109.847-63.501 6.486-2.072 11.593-7.116 13.746-13.575l23.76-71.279c2.904-8.711 11.056-14.587 20.239-14.587h66.495c9.183 0 17.335 5.876 20.239 14.587l23.76 71.279c2.153 6.459 7.26 11.503 13.746 13.575 40.785 13.030 78.214 34.743 109.847 63.501 5.037 4.58 11.958 6.48 18.627 5.115l73.711-15.084c8.996-1.841 18.161 2.281 22.752 10.234l33.248 57.587c4.591 7.952 3.579 17.95-2.514 24.821l-49.865 56.234c-4.511 5.087-6.327 12.020-4.889 18.666 4.478 20.693 6.757 41.935 6.757 63.486s-2.279 42.794-6.757 63.486c-1.438 6.646 0.378 13.579 4.889 18.666l49.865 56.234c6.092 6.87 7.105 16.868 2.514 24.821l-33.248 57.587c-4.591 7.952-13.756 12.074-22.752 10.234l-73.711-15.084c-6.67-1.365-13.59 0.535-18.627 5.115-31.633 28.758-69.063 50.471-109.847 63.501zM512 128c-94.257 0-170.667 76.41-170.667 170.667s76.41 170.667 170.667 170.667c94.257 0 170.667-76.41 170.667-170.667s-76.41-170.667-170.667-170.667zM512 170.667c70.692 0 128 57.308 128 128s-57.308 128-128 128c-70.692 0-128-57.308-128-128s57.308-128 128-128z"/></svg></button>
-            <button type="button" id="local" class="quiet" title="保存本机草稿">存草稿</button>
+            <button type="button" id="local" class="quiet" title="存为 Mac 草稿，离线时仅存本机">存草稿</button>
             <button type="button" id="save-article" class="quiet" title="保存到 Mac">保存</button>
           </div>
         </nav>
         <section id="library" class="library-page" aria-labelledby="library-title">
           <div class="library-header">
-            <div class="library-heading">
-              <h2 id="library-title">文章</h2>
-              <button id="delete-articles" type="button" hidden disabled><span class="ri ri-delete-bin-3-line" aria-hidden="true"></span><span id="delete-articles-label">删除所选</span></button>
+            <h2 id="library-title">文章</h2>
+            <div class="article-tools">
+              <button type="button" class="quiet" id="search-open" title="搜索文章" aria-label="搜索文章" aria-expanded="false" aria-controls="article-search"><span class="ri ri-search-line" aria-hidden="true"></span></button>
+              <input id="article-search" type="search" placeholder="搜索标题、正文或标签" aria-label="搜索标题、正文或标签" hidden>
+              <button type="button" class="quiet" id="filter-open" title="筛选文章" aria-label="筛选文章" aria-haspopup="dialog"><span class="ri ri-filter-3-line" aria-hidden="true"></span><span id="filter-count"></span></button>
+              <button id="new" class="primary" type="button"><span aria-hidden="true">＋</span> 新建文章</button>
             </div>
-            <button id="new" class="primary" type="button"><span aria-hidden="true">＋</span> 新建文章</button>
           </div>
+          <div class="article-selection">
+            <label class="check"><input id="select-matches" type="checkbox" aria-label="全选筛选结果"><span id="selected-count"></span></label>
+            <button id="batch-open" class="quiet" type="button" hidden><span class="ri ri-edit-line" aria-hidden="true"></span> 批量修改</button>
+            <button id="delete-articles" type="button" hidden disabled title="删除所选文章" aria-label="删除所选文章"><span class="ri ri-delete-bin-3-line" aria-hidden="true"></span></button>
+          </div>
+          <dialog id="filter-dialog" class="management-dialog" aria-labelledby="filter-title">
+            <h2 id="filter-title" tabindex="-1" autofocus>筛选文章</h2>
+            <form id="filter-form">
+              <label id="filter-category-label">分类<select name="filterCategory"></select></label>
+              <label>标签<select name="tag"></select></label>
+              <label>状态<select name="status"><option value="">全部</option><option value="published">已发布</option><option value="draft">草稿</option></select></label>
+              <label class="check"><input type="checkbox" name="hiddenOnly">在列表中隐藏</label>
+              <label class="check"><input type="checkbox" name="top">仅置顶</label>
+              <div class="actions"><button type="button" id="filter-reset">重置</button><button class="primary">完成</button></div>
+            </form>
+          </dialog>
+          <dialog id="batch-dialog" class="management-dialog" aria-labelledby="batch-title">
+            <h2 id="batch-title" tabindex="-1" autofocus>批量修改</h2>
+            <form id="batch-form">
+              <label id="batch-category-label">分类<select name="actionType"><option value="keep">保持不变</option><option value="set">设置分类</option><option value="clear">清空</option></select></label>
+              <label id="batch-category-input" hidden>选择或输入一个分类<input name="batchCategory" list="batch-categories" autocomplete="off"></label>
+              <datalist id="batch-categories"></datalist>
+              <label>标签<select name="mode"><option value="keep">保持不变</option><option value="add">追加</option><option value="remove">移除</option><option value="replace">替换全部</option><option value="clear">清空</option></select></label>
+              <div id="batch-choices" hidden>
+                <div id="batch-tags" class="article-tag-options"></div>
+                <div id="batch-create"><input name="newTag" aria-label="新标签" placeholder="输入新标签" maxlength="200"><button type="button" id="batch-add">添加</button></div>
+              </div>
+              <p id="batch-scope"></p>
+              <p id="batch-progress" role="status"></p>
+              <div class="actions"><button id="batch-save" class="primary" disabled>保存</button><button type="button" id="batch-cancel">取消</button></div>
+            </form>
+          </dialog>
           <div id="mobile-site-actions" hidden></div>
           <ul id="article-list"></ul>
           <p id="empty-list" hidden>暂无文章，可以新建文章或从 Mac 同步。</p>
@@ -110,7 +151,7 @@
                 <label for="article-content">正文（Markdown）</label>
                 <div id="markdown-toolbar" class="markdown-toolbar" role="group" aria-label="Markdown 快捷编辑">
                   <select id="markdown-heading" aria-label="标题级别" title="标题级别">
-                    <option value="">标题</option>
+                    <option value="">H</option>
                     <option value="1">H1 · 一级标题</option>
                     <option value="2">H2 · 二级标题</option>
                     <option value="3">H3 · 三级标题</option>
@@ -145,11 +186,25 @@
           </div>
           <dialog id="article-settings" aria-labelledby="article-settings-title">
             <div class="settings-header">
-              <h2 id="article-settings-title">文章设置</h2>
+              <h2 id="article-settings-title" tabindex="-1" autofocus>文章设置</h2>
               <button type="button" id="article-settings-close" class="quiet">完成</button>
             </div>
             <div class="settings-fields">
             <label>网址文件名 <input name="fileName" required autocapitalize="none" spellcheck="false"></label>
+            <div id="article-options" hidden>
+              <label>分类
+                <input name="category" list="article-categories" placeholder="选择或输入一个分类" autocomplete="off">
+              </label>
+              <datalist id="article-categories"></datalist>
+            </div>
+            <fieldset class="article-tags-field">
+              <legend>标签</legend>
+              <div id="article-tag-create" hidden>
+                <input id="article-tag-name" aria-label="新标签" placeholder="输入新标签" autocomplete="off" maxlength="200" enterkeyhint="done">
+                <button id="article-tag-add" type="button">添加</button>
+              </div>
+              <div id="tags" class="article-tag-options"></div>
+            </fieldset>
             <fieldset class="article-date">
               <legend>发表日期</legend>
               <div class="article-date-fields">
@@ -158,11 +213,17 @@
               </div>
               <button id="date-now" class="quiet" type="button">此刻</button>
             </fieldset>
-            <fieldset class="article-tags-field"><legend>标签</legend><div id="tags" class="article-tag-options"></div></fieldset>
+            <div id="article-seo" hidden>
+              <label class="check"><input name="seoEnabled" type="checkbox" role="switch" aria-controls="seo-description"> 自定义 SEO</label>
+              <label id="seo-description" hidden>SEO 描述
+                <textarea name="seoDescription" rows="3" placeholder="输入纯文本"></textarea>
+              </label>
+              <p>开启并填写后，自定义描述将替代自动生成的文章描述（post.description）。关闭或留空时，默认截取文章正文的前 120 个字符。</p>
+              <p>支持纯文本输入，特殊字符将自动转义。此设置不会影响文章摘要及正文内容。</p>
+            </div>
             <label>封面网址 <input name="featureImagePath" autocapitalize="none" spellcheck="false"></label>
-            <label class="check"><input name="published" type="checkbox"> 标记为已发布</label>
-            <label class="check"><input name="hideInList" type="checkbox"> 在列表中隐藏</label>
             <label class="check"><input name="isTop" type="checkbox"> 置顶</label>
+            <label class="check"><input name="hideInList" type="checkbox"> 在列表中隐藏</label>
             </div>
           </dialog>
         </form>
@@ -202,7 +263,7 @@
         <div class="library-header management-header"><h2>菜单</h2><button id="menu-new" type="button" class="primary"><span aria-hidden="true">＋</span> 新增菜单</button></div>
         <ul id="menu-items" class="menu-cards"></ul>
         <dialog id="menu-dialog" class="management-dialog" aria-labelledby="menu-dialog-title">
-          <h3 id="menu-dialog-title">新增菜单</h3>
+          <h3 id="menu-dialog-title" tabindex="-1" autofocus>新增菜单</h3>
         <form id="menu-form">
           <input type="hidden" name="key">
           <label>名称 <input name="title" required maxlength="80"></label>
@@ -211,23 +272,58 @@
         </form>
         </dialog>
       </section>
+      <section id="categories-page" class="library-page management" hidden>
+        <div class="library-header management-header"><h2>分类</h2>
+          <div class="remote-actions">
+            <button id="category-refresh" type="button" title="刷新分类" aria-label="刷新分类"><span class="ri ri-refresh-line" aria-hidden="true"></span></button>
+            <button id="category-new" class="primary" type="button" hidden title="新增分类" aria-label="新增分类"><span class="ri ri-add-line" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <dialog id="category-dialog" class="management-dialog" aria-labelledby="category-heading">
+          <h3 id="category-heading" tabindex="-1" autofocus>分类</h3>
+          <form id="category-form">
+            <label>名称<input name="target" required></label>
+            <label for="category-slug">分类 URL</label>
+            <div class="slug-field">
+              <input id="category-slug" aria-describedby="slug-hint" name="slug" pattern="[a-z0-9][a-z0-9_\-]{0,79}" placeholder="travel-notes">
+              <span id="slug-text" hidden></span>
+              <button id="slug-copy" type="button" hidden title="复制 URL" aria-label="复制 URL"><span class="ri ri-file-copy-line" aria-hidden="true"></span></button>
+            </div>
+            <span id="slug-copy-status" role="status"></span>
+            <p id="slug-hint" class="slug-hint"></p>
+            <label>分类图标<input name="icon" placeholder="ri-book-line" pattern="ri-[a-z0-9\-]+"></label>
+            <label>分类描述<textarea name="description" rows="3" placeholder="留空则不在分类页显示"></textarea></label>
+            <p>网址和图标可留空。改名或删除会更新相关文章，包括草稿和隐藏文章。</p>
+            <p id="category-error" role="alert" class="error"></p>
+            <button class="primary" type="submit" title="保存" aria-label="保存"><span class="ri ri-check-line" aria-hidden="true"></span></button>
+            <button type="button" id="category-cancel" title="取消" aria-label="取消"><span class="ri ri-close-line" aria-hidden="true"></span></button>
+            <button type="button" id="category-delete" class="danger" title="删除分类" aria-label="删除分类"><span class="ri ri-delete-bin-4-line" aria-hidden="true"></span></button>
+          </form>
+        </dialog>
+        <ul id="category-list" class="tag-cloud"></ul>
+      </section>
       <section id="tags-page" class="library-page management" hidden>
         <div class="library-header management-header">
           <h2>标签</h2>
           <div class="remote-actions">
-            <button id="tag-refresh" type="button">刷新标签</button>
-            <button id="tag-new" class="primary" type="button"><span aria-hidden="true">＋</span> 新增标签</button>
+            <button id="tag-refresh" type="button" title="刷新标签" aria-label="刷新标签"><span class="ri ri-refresh-line" aria-hidden="true"></span></button>
+            <button id="tag-new" class="primary" type="button" title="新增标签" aria-label="新增标签"><span class="ri ri-add-line" aria-hidden="true"></span></button>
           </div>
         </div>
         <p id="tag-status" class="message"></p>
         <ul id="tag-items" class="tag-cloud" aria-label="标签列表"></ul>
         <dialog id="tag-dialog" class="management-dialog" aria-labelledby="tag-dialog-title">
-          <h3 id="tag-dialog-title">新增标签</h3>
+          <h3 id="tag-dialog-title" tabindex="-1" autofocus>新增标签</h3>
           <form id="tag-form">
             <label>名称 <input name="name" required maxlength="200"></label>
+            <div id="tag-url" hidden>
+              <label>URL <input name="slug" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="tag-url-hint"></label>
+              <p class="slug-hint" id="tag-url-hint"></p>
+            </div>
             <p id="tag-error" class="message error" role="alert"></p>
-            <button class="primary" type="submit" data-tag-write>保存</button>
-            <button type="button" data-close>取消</button>
+            <button class="primary" type="submit" data-tag-write title="保存" aria-label="保存"><span class="ri ri-check-line" aria-hidden="true"></span></button>
+            <button type="button" data-close title="取消" aria-label="取消"><span class="ri ri-close-line" aria-hidden="true"></span></button>
+            <button type="button" id="tag-delete" class="danger" data-tag-write hidden><span class="ri ri-delete-bin-4-line" aria-hidden="true"></span></button>
           </form>
         </dialog>
       </section>
@@ -245,14 +341,23 @@
         <div class="settings-panel">
           <section class="web-preferences" aria-labelledby="web-appearance-title">
             <h3 id="web-appearance-title">外观</h3>
-            <label>颜色模式
-              <select id="web-appearance">
-                <option value="system">跟随系统</option>
-                <option value="light">浅色</option>
-                <option value="dark">深色</option>
-              </select>
-            </label>
+            <div class="appearance-options">
+              <label>颜色模式
+                <select id="web-appearance">
+                  <option value="system">跟随系统</option>
+                  <option value="light">浅色</option>
+                  <option value="dark">深色</option>
+                </select>
+              </label>
+              <label>语言<select id="web-language"></select></label>
+            </div>
           </section>
+          <form class="web-preferences" id="preview-settings">
+            <h3>文章图片预览</h3>
+            <label>站点公开地址 <input type="url" id="preview-base" placeholder="https://example.com/blog/" autocomplete="off" spellcheck="false"></label>
+            <p>填写已发布站点的 HTTPS 地址，用于加载相对路径图片。仅保存在此浏览器的当前站点。</p>
+            <button type="submit">保存地址</button>
+          </form>
           <section class="web-preferences" aria-labelledby="web-connection-title">
             <h3 id="web-connection-title">Mac 连接</h3>
             <p id="remote-connection-state" role="status"></p>
@@ -293,17 +398,24 @@
           </div>
         </div>
       </section>
-      <section id="conflict" hidden>
-        <h2>同步冲突</h2>
+      <dialog id="conflict" class="management-dialog" aria-labelledby="conflict-title" aria-describedby="conflict-message">
+        <h2 id="conflict-title" tabindex="-1" autofocus>同步冲突</h2>
         <p id="conflict-message"></p>
-        <details><summary>查看 Mac 上的版本</summary><pre id="mac-version"></pre></details>
         <div class="actions">
-          <button id="keep">以 Mac 最新版本为基准保留本机编辑</button>
-          <button id="discard">舍弃本机编辑</button>
+          <button type="button" id="conflict-close">关闭</button>
+          <button type="button" id="keep">保留本机编辑</button>
+          <button type="button" id="discard">舍弃本机编辑</button>
         </div>
-      </section>
+      </dialog>
       </div>
     </section>
   </main>
+  <dialog id="choice-dialog" class="management-dialog" aria-labelledby="choice-title">
+    <div class="settings-header">
+      <h2 id="choice-title" tabindex="-1" autofocus></h2>
+      <button type="button" class="quiet">关闭</button>
+    </div>
+    <div id="choice-list"></div>
+  </dialog>
 </body>
 </html>

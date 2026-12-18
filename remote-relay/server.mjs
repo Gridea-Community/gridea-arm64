@@ -8,13 +8,18 @@ const digest = value => createHash('sha256').update(value).digest()
 const secret = () => randomBytes(32).toString('base64url')
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
+  ['/i18n.js', ['i18n.js', 'text/javascript']],
+  ['/translations.js', ['translations.js', 'text/javascript']],
+  ['/choices.js', ['choices.js', 'text/javascript']],
   ['/editor.js', ['editor.js', 'text/javascript']],
+  ['/article-tools.js', ['article-tools.js', 'text/javascript']],
   ['/manage.js', ['manage.js', 'text/javascript']],
   ['/markdown-it.js', ['markdown-it.js', 'text/javascript']],
   ['/markdown-toolbar.js', ['markdown-toolbar.js', 'text/javascript']],
   ['/markdown-it-license.txt', ['markdown-it-license.txt', 'text/plain']],
   ['/remixicon.woff2', ['remixicon.woff2', 'font/woff2']],
   ['/remixicon-license.txt', ['remixicon-license.txt', 'text/plain']],
+  ['/category-icons.js', ['category-icons.js', 'text/javascript']],
   ['/editor.css', ['editor.css', 'text/css']],
   ['/offline.js', ['offline.js', 'text/javascript']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
@@ -61,7 +66,7 @@ function isNewerVersion(latest, current) {
 
 const hashPattern = /^[a-f0-9]{64}$/
 const maxBody = 12 * 1024 * 1024
-const commands = new Set(['snapshot', 'savePost', 'deletePost', 'saveMenu', 'saveTag', 'saveTheme', 'selectTheme', 'publish', 'publishStatus', 'switchSite'])
+const commands = new Set(['snapshot', 'savePost', 'deletePost', 'saveMenu', 'saveTag', 'saveCategory', 'saveTheme', 'selectTheme', 'publish', 'publishStatus', 'switchSite'])
 
 function describeDevice(agent = '', platformVersion, ipadDesktop) {
   const browsers = [
@@ -228,7 +233,7 @@ export function createRelay(macSecret, { dataDir, version, fetchRegistry = fetch
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
-    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
     const route = req.url
     const assetRoute = /^\/\?reload=\d+(?:&|$)/.test(route) ? '/' : route
     const auth = req.headers.authorization || ''

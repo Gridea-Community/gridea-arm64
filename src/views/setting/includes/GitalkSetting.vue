@@ -7,7 +7,7 @@
       :colon="false"
     >
       <a @click.prevent="openPage('https://github.com/gitalk/gitalk')"
-        >Gitalk Document</a
+        >Gitalk {{ $t('commentDocs') }}</a
       >
     </a-form-item>
     <a-form-item
@@ -19,7 +19,7 @@
       <a-input v-model:value="form.clientId"></a-input>
     </a-form-item>
     <a-form-item
-      label="Client Secret"
+      :label="$t('commentSecret')"
       :labelCol="formLayout.label"
       :wrapperCol="formLayout.wrapper"
       :colon="false"
@@ -35,7 +35,7 @@
       <a-input v-model:value="form.repository"></a-input>
     </a-form-item>
     <a-form-item
-      label="Owner"
+      :label="$t('commentOwner')"
       :labelCol="formLayout.label"
       :wrapperCol="formLayout.wrapper"
       :colon="false"

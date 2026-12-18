@@ -1,18 +1,18 @@
-<div class="sidebar" :class="{ 'full-height': menuVisible }">
+<div class="sidebar">
   <div class="top-container" data-aos="fade-right">
     <div class="top-header-container">
       <a class="site-title-container" href="<%= themeConfig.domain %>">
         <img src="<%= themeConfig.domain %>/images/avatar.png?v=<%= site.utils.now %>" class="site-logo">
         <h1 class="site-title"><%= themeConfig.siteName %></h1>
       </a>
-      <div class="menu-btn" @click="menuVisible = !menuVisible">
-        <div class="line"></div>
-      </div>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-label="菜单">
+        <span class="line"></span>
+      </button>
     </div>
     <div>
       <% menus.forEach(function(menu) { %>
         <% if (menu.openType === 'External') { %>
-          <a href="<%= menu.link %>" class="site-nav" target="_blank">
+          <a href="<%= menu.link %>" class="site-nav" target="_blank" rel="noopener noreferrer">
             <%= menu.name %>
           </a>
         <% } else { %>
@@ -21,13 +21,14 @@
           </a>
         <% } %>
       <% }); %>
+      <% if (site.categoryView.menu) { %><a class="site-nav gridea-category-menu" href="<%= site.categoryView.index %>">分类</a><% } %>
     </div>
   </div>
   <div class="bottom-container" data-aos="flip-up" data-aos-offset="0">
     <div class="social-container">
       <% ['github', 'twitter', 'weibo', 'zhihu', 'facebook'].forEach((item) => { %>
         <% if (site.customConfig[item]) { %>
-          <a class="social-link" href="<%= site.customConfig[item] %>" target="_blank">
+          <a class="social-link" href="<%= site.customConfig[item] %>" target="_blank" rel="noopener noreferrer">
             <i class="fab fa-<%= item %>"></i>
           </a>
         <% } %>
@@ -37,7 +38,7 @@
       <%- themeConfig.siteDescription %>
     </div>
     <div class="site-footer">
-      <%- themeConfig.footerInfo %> | <a class="rss" href="<%= themeConfig.domain %>/atom.xml" target="_blank">RSS</a>
+      <%- themeConfig.footerInfo %> | <a class="rss" href="<%= themeConfig.domain %>/atom.xml" target="_blank" rel="noopener noreferrer">RSS</a>
     </div>
   </div>
 </div>

@@ -11,7 +11,7 @@
   <div class="menu-container">
     <% menus.forEach(function(menu) { %>
       <% if (menu.openType === 'External') { %>
-        <a href="<%= menu.link %>" class="menu" target="_blank">
+        <a href="<%= menu.link %>" class="menu" target="_blank" rel="noopener noreferrer">
           <%= menu.name %>
         </a>
       <% } else { %>
@@ -20,11 +20,12 @@
         </a>
       <% } %>
     <% }); %>
+      <% if (site.categoryView.menu) { %><a class="menu gridea-category-menu" href="<%= site.categoryView.index %>">分类</a><% } %>
   </div>
   <div class="social-container">
     <% ['github', 'twitter', 'weibo', 'zhihu', 'facebook'].forEach((item) => { %>
       <% if (site.customConfig[item]) { %>
-        <a href="<%= site.customConfig[item] %>" target="_blank">
+        <a href="<%= site.customConfig[item] %>" target="_blank" rel="noopener noreferrer">
           <i class="ri-<%= item %>-line"></i>
         </a>
       <% } %>

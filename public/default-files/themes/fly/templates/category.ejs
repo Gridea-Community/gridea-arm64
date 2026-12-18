@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
+  <head>
+    <%- include('./includes/head', { siteTitle: `分类：${category.name} | ${themeConfig.siteName}` }) %>
+    <link rel="canonical" href="<%= categoryPageUrl %>">
+    <meta property="og:url" content="<%= categoryPageUrl %>">
+  </head>
+  <body>
+    <div id="app" class="main">
+      <%- include('./includes/header') %>
+
+      <div class="content-container">
+        <header class="current-tag-container fly-category">
+          <% if (site.categoryView.navigate) { %>
+            <a class="gridea-category-back purple-link" href="<%= site.categoryView.index %>">← 全部分类</a>
+          <% } %>
+          <h2 class="title gridea-category-title">
+            <% if (category.icon) { %><i data-category-icon="<%= category.icon %>" aria-hidden="true"></i><% } %>
+            <span>分类：<%= category.name %></span><small class="category-count"><%= category.count %> 篇</small>
+          </h2>
+          <% if (category.description) { %>
+            <p class="gridea-category-description"><%= category.description %></p>
+          <% } %>
+        </header>
+        <%- include('./includes/post-list') %>
+
+      </div>
+
+      <%- include('./includes/footer') %>
+
+    </div>
+    <%- include('./includes/scripts') %>
+  </body>
+</html>

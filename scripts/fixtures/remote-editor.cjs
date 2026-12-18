@@ -387,6 +387,7 @@ module.exports = async function remoteEditor(root, deploySetting, remoteFile, co
     }
 
     const { devices } = await mac.manage('devices')
+    if (process.env.GRIDEA_REMOTE_BROWSER === '1') assert.ok(devices.some(device => device.name === 'Chromium manual fixture'))
     const mobile = devices.find(device => device.name === 'fixture mobile')
     assert.equal(mobile.browser, 'Safari 18.3')
     assert.equal(mobile.os, 'iOS 18.3')

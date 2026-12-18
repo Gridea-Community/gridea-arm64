@@ -3,7 +3,7 @@ import { localAssetURL } from './helpers/local-file'
 import { initAppearance } from './helpers/appearance'
 initAppearance()
 import moment from 'moment'
-import Antd, { message, Modal } from 'ant-design-vue'
+import Antd, { ConfigProvider, message, Modal } from 'ant-design-vue'
 import 'remixicon/fonts/remixicon.css'
 import 'katex/dist/katex.min.css'
 import '@fontsource/noto-serif/index.css'
@@ -69,6 +69,9 @@ app.directive('shortkey', shortkey)
 app.config.globalProperties.$moment = moment
 app.config.globalProperties.$localURL = localAssetURL
 app.config.globalProperties.$message = message
+// Static confirmation dialogs render outside App's config provider.
+const dialogConfig = { prefixCls: 'ant', autoInsertSpaceInButton: false }
+ConfigProvider.config(dialogConfig)
 app.config.globalProperties.$confirm = Modal.confirm
 app.mount('#app')
 router.isReady().then(() => {

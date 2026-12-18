@@ -22,9 +22,13 @@ import { exportFields } from '@/helpers/export-fields'
 export default defineComponent({
   name: 'ExportSetting',
   data() {
-    return { options: [...exportFields], fields: [...exportFields], busy: false, status: '' }
+    return { fields: [...exportFields], busy: false, status: '' }
   },
   computed: {
+    options() {
+      const labels = { category: 'category', seoEnabled: 'exportSeoSwitch', seoDescription: 'customSEO' }
+      return exportFields.map(value => ({ value, label: String(this.$t(labels[value])) }))
+    },
     sitePath(): string { return this.$site.appDir },
   },
   methods: {

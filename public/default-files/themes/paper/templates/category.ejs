@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html<% if (site.customConfig.systemDark) { %> class="gridea-auto"<% } %>>
+  <head>
+    <%- include('./_blocks/head', { siteTitle: `分类：${category.name} | ${themeConfig.siteName}` }) %>
+    <link rel="canonical" href="<%= categoryPageUrl %>">
+    <meta property="og:url" content="<%= categoryPageUrl %>">
+  </head>
+  <body>
+    <%- include('./_blocks/header') %>
+    <div id="top" class="row site">
+      <div class="sm-12 md-8 col">
+        <div class="paper">
+          <header class="paper-category">
+            <% if (site.categoryView.navigate) { %>
+              <a class="gridea-category-back" href="<%= site.categoryView.index %>">← 全部分类</a>
+            <% } %>
+            <h2 class="current-tag gridea-category-title">
+              <% if (category.icon) { %><i data-category-icon="<%= category.icon %>" aria-hidden="true"></i><% } %>
+              <span>分类：<%= category.name %></span><small class="category-count badge secondary"><%= category.count %> 篇</small>
+            </h2>
+            <% if (category.description) { %>
+              <p class="gridea-category-description"><%= category.description %></p>
+            <% } %>
+          </header>
+          <%- include('./_blocks/post-list') %>
+        </div>
+        <%- include('./_blocks/pagination') %>
+      </div>
+      <%- include('./_blocks/sidebar') %>
+    </div>
+
+    <%- include('./_blocks/scripts') %>
+  </body>
+</html>

@@ -16,7 +16,7 @@
         <% menus.forEach(function(menu) { %>
           <li>
             <% if (menu.openType === 'External') { %>
-              <a href="<%= menu.link %>" class="menu" target="_blank">
+              <a href="<%= menu.link %>" class="menu" target="_blank" rel="noopener noreferrer">
                 <%= menu.name %>
               </a>
             <% } else { %>
@@ -26,6 +26,7 @@
             <% } %>
           </li>
         <% }); %>
+      <% if (site.categoryView.menu) { %><li><a class="menu gridea-category-menu" href="<%= site.categoryView.index %>">分类</a></li><% } %>
       </ul>
     </div>
   </div>

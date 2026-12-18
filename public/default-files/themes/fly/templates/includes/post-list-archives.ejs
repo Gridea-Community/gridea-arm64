@@ -3,7 +3,7 @@
 <div class="archives-container">
   <% years.forEach(function(year) { %>
     <h2 class="year"><%- year %></h2>
-    <% posts.forEach(function(post) { %>
+    <% posts.filter(p => !p.hideInList).forEach(function(post) { %>
       <%if (post.date.indexOf(year) !== -1) { %>
         <article class="post">
           <a href="<%= post.link %>">
@@ -12,6 +12,7 @@
               <small><%= post.dateFormat %></small>
             </h2>
           </a>
+          <%- include('./post-category', { item: post }) %>
         </article>
       <% } %>
     <% }); %>

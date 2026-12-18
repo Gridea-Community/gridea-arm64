@@ -68,7 +68,7 @@ export default defineComponent({
       commentPlatform: 'gitalk',
       showComment: false,
     }
-    return { formLayout, form }
+    return { formLayout, form, savedForm: '', base: '' }
   },
   computed: {
     site(): any {
@@ -76,31 +76,38 @@ export default defineComponent({
     },
   },
   methods: {
-    submit(): any {
-      const form = {
+    snapshot() {
+      return {
         ...this.form,
-        gitalkSetting: (
-          this.$refs as unknown as {
-            gitalkSetting: HTMLFormElement
-            disqusSetting: HTMLFormElement
-          }
-        ).gitalkSetting.form,
-        disqusSetting: (
-          this.$refs as unknown as {
-            gitalkSetting: HTMLFormElement
-            disqusSetting: HTMLFormElement
-          }
-        ).disqusSetting.form,
+        gitalkSetting: (this.$refs.gitalkSetting as InstanceType<typeof GitalkSetting>).form,
+        disqusSetting: (this.$refs.disqusSetting as InstanceType<typeof DisqusSetting>).form,
       }
-      console.log('click comment setting save', form)
-      ipcRenderer.send('comment-setting-save', form)
+    },
+    loadComments() {
+      const config = this.site.commentSetting
+      this.base = JSON.stringify([this.site.appDir, config])
+      this.form.commentPlatform = config.commentPlatform
+      this.form.showComment = config.showComment
+      const fields = this.snapshot()
+      Object.assign(fields.gitalkSetting, config.gitalkSetting)
+      Object.assign(fields.disqusSetting, config.disqusSetting)
+      this.savedForm = JSON.stringify(fields)
+    },
+    submit(): any {
+      const form = this.snapshot()
+      const submitted = JSON.stringify(form)
+      const base = JSON.stringify([this.site.appDir, form])
+      ipcRenderer.send('comment-setting-save', form, this.base)
       ipcRenderer.once(
         'comment-setting-saved',
-        (event: IpcRendererEvent, result: any) => {
+        (event: IpcRendererEvent, result: any, reason?: string) => {
+          if (reason === 'conflict') return this.$message.error(String(this.$t('remoteEditConflict')))
           if (!result) {
             this.$message.error(String(this.$t('saveError')))
             return
           }
+          this.savedForm = submitted
+          this.base = base
           this.$bus.$emit('site-reload')
           this.$message.success(String(this.$t('commentSettingSuccess')))
 
@@ -111,10 +118,11 @@ export default defineComponent({
       )
     },
   },
-  mounted(): any {
-    const { commentSetting } = this.site
-    this.form.commentPlatform = commentSetting.commentPlatform
-    this.form.showComment = commentSetting.showComment
+  mounted() { this.loadComments() },
+  watch: {
+    'site.commentSetting'() {
+      if (this.savedForm && JSON.stringify(this.snapshot()) === this.savedForm) this.loadComments()
+    },
   },
 })
 </script>

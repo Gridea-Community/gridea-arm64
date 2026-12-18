@@ -20,9 +20,31 @@ module.exports = async function checkDesktop({ desktop, site, send, web, until, 
   await check("!!document.querySelector('.post-container')")
   await require('./batch-posts.cjs')({ run, check, folder: site.folder, web })
   const file = path.join(site.folder, 'posts/desktop-refresh.md')
-  fs.writeFileSync(file, '---\ntitle: Snapshot marker\ndate: 2026-12-12 13:00:00\ntags: []\npublished: false\n---\nText')
+  fs.writeFileSync(file, '---\ntitle: Snapshot marker\ncategory: Remote source\ndate: 2026-12-12 13:00:00\ntags: []\npublished: false\n---\nText')
   await web("document.getElementById('refresh').click()")
   await check("document.querySelector('.articles-page').textContent.includes('Snapshot marker')")
+  const category = async (operation, source, target, slug = '') => command('saveCategory', {
+    operation, input: { source, target, slug, icon: 'ri-book-line' }, revision: (await snapshot()).categoryRevision,
+  })
+  const stale = (await snapshot()).categoryRevision
+  await category('create', '', 'Remote empty', 'remote-empty')
+  assert.ok((await snapshot()).categoryEntries.some(c => c.slug === 'remote-empty' && c.icon === 'ri-book-line'))
+  const rejected = await send('command', site.token, { action: 'saveCategory', site: site.id, revision: stale,
+    operation: 'delete', input: { source: 'Remote empty', target: '', slug: '', icon: '' } })
+  assert.equal(rejected.body.error, 'conflict')
+  await category('update', 'Remote source', 'Remote renamed')
+  const collision = await send('command', site.token, { action: 'saveCategory', site: site.id,
+    revision: (await snapshot()).categoryRevision, operation: 'update',
+    input: { source: 'Remote renamed', target: 'Remote empty', slug: '', icon: 'ri-book-line' } })
+  assert.equal(collision.body.error, 'conflict')
+  assert.equal((await snapshot()).posts.find(p => p.value.fileName === 'desktop-refresh').value.category, 'Remote renamed')
+  await category('delete', 'Remote empty', '')
+  const locked = await send('command', site.token, { action: 'saveCategory', site: site.id,
+    revision: (await snapshot()).categoryRevision, operation: 'delete',
+    input: { source: 'Remote renamed', target: '', slug: '', icon: '' } })
+  assert.equal(locked.body.error, 'conflict')
+  assert.equal((await snapshot()).posts.find(p => p.value.fileName === 'desktop-refresh').value.category, 'Remote renamed')
+  console.log('PASS remote categories: create, stale revision, rename, duplicate rejection and delete')
   const post = (await snapshot()).posts.find(item => item.value.fileName === 'desktop-refresh')
   const edited = await require('./article-options.cjs')({ run, check, command, snapshot, post })
   await check("document.querySelector('.articles-page').textContent.includes('Live marker')")
@@ -74,6 +96,21 @@ module.exports = async function checkDesktop({ desktop, site, send, web, until, 
   await navigate('theme')
   const input = value => "[...document.querySelectorAll('input')].find(i=>i.value===" + JSON.stringify(value) + ")"
   await check('!!' + input('Gridea'))
+  await run("document.querySelector('.ant-select-selector').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))")
+  await check("!!document.querySelector('.ant-select-item-option-selected .theme-version')")
+  await check(`(() => {
+    const selected = document.querySelector('.ant-select-item-option-selected .theme-option')
+    const background = getComputedStyle(selected.closest('.ant-select-item-option')).backgroundColor
+    const dark = document.documentElement.dataset.theme === 'dark'
+    return background === (dark ? 'rgb(69, 64, 45)' : 'rgb(255, 241, 184)') &&
+      [...document.querySelectorAll('.theme-option')].every(row => {
+        const name = row.querySelector('.theme-name').getBoundingClientRect()
+        const version = row.querySelector('.theme-version')?.getBoundingClientRect()
+        return !version || (version.left >= name.right && version.top < name.bottom)
+      })
+  })()`)
+  await run("document.querySelector('.ant-select-item-option-selected .theme-option').click()")
+  await check("document.querySelector('.ant-select-selector input').getAttribute('aria-expanded') === 'false'")
   const theme = async (group, values) => command('saveTheme', { group, values, revision: (await snapshot()).theme.revision })
   await theme('basic', { siteName: 'Live theme' })
   await check('!!' + input('Live theme'))
@@ -111,6 +148,20 @@ module.exports = async function checkDesktop({ desktop, site, send, web, until, 
   await run(pair + '.click()')
   await check("!!document.querySelector('.quick-open input')")
   const code = await run("document.querySelector('.quick-open input').value")
+  // Intercept writes so the test never replaces the user's clipboard.
+  await run("Object.defineProperty(navigator.clipboard,'writeText',{ configurable:true, value:async text=>{window.fixtureCopy=text} });true")
+  try {
+    await run("document.querySelector('.copy-pair-code').click()")
+    await check("!!document.querySelector('.copy-pair-code .ri-check-line')")
+    assert.ok(await run("window.fixtureCopy === document.querySelector('#remote-pair-code').value"))
+    await run("document.querySelector('.quick-open figcaption > button').click()")
+    await check("window.fixtureCopy.includes('#pair=')")
+    assert.ok(await run("new URL(window.fixtureCopy).hash === '#pair=' + document.querySelector('#remote-pair-code').value"))
+    assert.ok(await run("!!document.querySelector('.qr-frame svg')"))
+  } finally {
+    await run("delete navigator.clipboard.writeText; delete window.fixtureCopy; true")
+  }
+  console.log('PASS pairing: separate code and link copy actions, QR present')
   assert.ok((await send('pair', '', { code, name: 'Quick pairing' })).body.token)
   await check("!document.querySelector('.quick-open') && document.querySelector('.device-table').textContent.includes('Quick pairing')")
   await run(pair + '.click()')

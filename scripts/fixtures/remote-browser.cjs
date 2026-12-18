@@ -12,6 +12,15 @@ const watchdog = setTimeout(() => app.exit(1), 30_000)
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, width: 390, height: 840, useContentSize: true, webPreferences: { backgroundThrottling: false } })
   const contents = win.webContents
+  // Exercise the HTTPS image policy without contacting external hosts.
+  contents.session.protocol.handle('https', request => {
+    if (!['https://images.example/blog/post-images/photo.png', 'https://cdn.example/photo.png'].includes(request.url)) {
+      return new Response(null, { status: 404 })
+    }
+    return new Response(fs.readFileSync(path.join(__dirname, '../../remote-relay/web/icon-192.png')), {
+      headers: { 'Content-Type': 'image/png' },
+    })
+  })
   let offline = false
   contents.session.webRequest.onBeforeRequest({ urls: [url + '/*'] }, (_request, callback) => callback({ cancel: offline }))
   const execute = (source, gesture = false) => contents.executeJavaScript(source, gesture)
@@ -40,7 +49,8 @@ app.whenReady().then(async () => {
   if (manual) {
     await win.loadURL(url)
     await until(visible('pair'))
-    await set('name', 'Chromium manual fixture')
+    assert.equal(await execute("document.querySelector('#pair [name=deviceLabel]').autocomplete"), 'off')
+    await set('deviceLabel', 'Chromium manual fixture')
     await set('code', code)
     await execute("document.getElementById('pair').requestSubmit()")
   } else {
@@ -52,6 +62,22 @@ app.whenReady().then(async () => {
   assert.equal(await execute('location.hash'), '#/articles', 'Invitation is removed from the URL')
   await until("document.getElementById('notice').textContent === '已与 Mac 同步'")
   if (manual) {
+    // Reproduce a pre-v0.1.9 Mac even when a snapshot still contains article metadata.
+    await execute(`const realFetch = window.fetch
+      window.fetch = async (...args) => {
+        const response = await realFetch(...args)
+        if (args[0] !== '/api/command') return response
+        const result = await response.json()
+        if (result.snapshot) delete result.snapshot.categories
+        return Response.json(result)
+      }
+      document.getElementById('refresh').click()`)
+    await until("!document.getElementById('refresh').disabled")
+    await execute("document.getElementById('new').click()")
+    await until(visible('editor'))
+    await execute("document.getElementById('article-settings-open').click()")
+    assert.equal(await execute(visible('article-options')), false)
+    assert.equal(await execute(visible('article-seo')), false)
     clearTimeout(watchdog)
     console.log('PASS manual browser pairing')
     app.exit(0)
@@ -60,6 +86,12 @@ app.whenReady().then(async () => {
   assert.equal(await execute("document.getElementById('connection-status').dataset.online"), 'true')
   assert.equal(await execute("Boolean(document.querySelector('.connection-panel'))"), false)
   assert.match(await execute("document.getElementById('last-sync').dateTime"), /^\d{4}-\d{2}-\d{2}T/)
+  await execute("location.hash = '#/remote'")
+  await until(visible('remote-page'))
+  await execute("document.getElementById('preview-base').value = 'https://images.example/blog'; document.getElementById('preview-settings').requestSubmit()")
+  await until("document.getElementById('notice').textContent === '图片预览地址已保存'")
+  await execute("location.hash = '#/articles'")
+  await until(visible('library'))
   await execute("document.getElementById('new').click()")
   await until(visible('editor'))
   assert.equal(await execute("document.getElementById('refresh').closest('.workspace-nav')"), null)
@@ -98,6 +130,18 @@ app.whenReady().then(async () => {
   await execute("document.getElementById('article-settings-close').click()")
   await until("!document.getElementById('article-settings').open")
 
+  const description = '旅行 & 城市 <介绍> "原文"\n第二行'
+  const options = () => execute(`(() => {
+    const fields = document.getElementById('article').elements
+    return [fields.category.value, fields.seoEnabled.checked, fields.seoDescription.value]
+  })()`)
+  assert.equal(await execute(visible('article-options')), true)
+  await set('category', '旅行笔记')
+  await execute("document.querySelector('[name=seoEnabled]').click()")
+  await set('seoDescription', description)
+  await execute("document.querySelector('[name=seoEnabled]').click()")
+  assert.equal(await execute(visible('seo-description')), false)
+  assert.deepEqual(await options(), ['旅行笔记', false, description])
   await set('title', '浏览器端到端测试')
   await set('fileName', 'browser-fixture')
   await set('content', '开头 选区 结尾')
@@ -138,6 +182,18 @@ app.whenReady().then(async () => {
   assert.equal(await execute(displayed('markdown-toolbar')), false)
   assert.equal(await execute("document.querySelector('#article-preview h6').textContent"), '标题')
   await execute("document.getElementById('write-tab').click()")
+  async function testMarkdownPreview(mobile) {
+    const source = ['![relative](/post-images/photo.png)', '![external](https://cdn.example/photo.png)',
+      '![blocked](http://insecure.example/test)', '`<code>`', '```js\n  x < 1\n```', '```\n  y > 2\n```'].join('\n\n')
+    await set('content', source)
+    if (mobile) await execute("document.getElementById('preview-tab').click()")
+    await until("document.querySelectorAll('#article-preview img').length === 2 && Array.from(document.querySelectorAll('#article-preview img')).every(img => img.naturalWidth === 192)")
+    assert.deepEqual(await execute("Array.from(document.querySelectorAll('#article-preview code'), code => [code.className, code.textContent])"),
+      [['', '<code>'], ['language-js', '  x < 1\n'], ['', '  y > 2\n']])
+    if (mobile) await execute("document.getElementById('write-tab').click()")
+    assert.equal(await execute("document.querySelector('[name=content]').value"), source)
+  }
+  await testMarkdownPreview(true)
   const previewSource = 'Browser **SFTP** fixture\n\n<script>window.markdownExecuted = true</script>'
   await set('content', previewSource)
   await execute("document.getElementById('preview-tab').click()")
@@ -285,6 +341,9 @@ app.whenReady().then(async () => {
   await until(visible('editor'))
   assert.deepEqual(await formatMarkdown('code', 9, 13), ['Browser *\x60*SFT\x60P** fixture', '*SFT', true])
   await set('content', 'Browser **SFTP** fixture')
+  await execute("document.getElementById('split-preview').click()")
+  await testMarkdownPreview(false)
+  await execute("document.getElementById('split-preview').click()")
   await set('content', Array.from({ length: 100 }, (_, index) => '# Section ' + index).join('\n\n'))
   await execute("document.getElementById('split-preview').click()")
   await until("document.querySelectorAll('#article-preview h1').length === 100")
@@ -326,6 +385,13 @@ app.whenReady().then(async () => {
   await execute("window.dispatchEvent(new Event('online'))")
   await until("document.getElementById('connection-status').getAttribute('aria-label').includes('离线')")
   assert.equal(await execute("document.getElementById('sync-upstream').disabled"), true)
+  await execute(`document.getElementById('article-settings-open').click()
+    const tagName = document.getElementById('article-tag-name')
+    tagName.value = '  编辑器标签  '
+    tagName.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    tagName.value = '编辑器标签'
+    document.getElementById('article-tag-add').click()
+    document.getElementById('article-settings-close').click()`)
   await set('content', 'Browser **offline** fixture')
   await execute("document.getElementById('local').click()")
   await until("document.getElementById('notice').textContent.includes('等待同步')")
@@ -334,6 +400,11 @@ app.whenReady().then(async () => {
   await loaded
   await until("document.querySelector('[name=content]').value === 'Browser **offline** fixture'")
 
+  assert.deepEqual(await options(), ['旅行笔记', false, description])
+  assert.equal(await execute("document.querySelectorAll('#tags button[aria-pressed=true][value=编辑器标签]').length"), 1)
+  assert.deepEqual(await execute("Array.from(document.querySelectorAll('.settings-fields input'), i => i.name || i.id)"),
+    ['fileName', 'category', 'article-tag-name', 'publishDate', 'publishTime', 'seoEnabled', 'featureImagePath', 'isTop', 'hideInList'])
+  assert.ok(await execute("document.getElementById('article-seo').textContent.includes('post.description')"))
   let light
   contents.debugger.attach('1.3')
   await contents.debugger.sendCommand('DOM.enable')
@@ -347,6 +418,10 @@ app.whenReady().then(async () => {
     const background = await execute('getComputedStyle(document.body).backgroundColor')
     await execute("document.getElementById('article-settings-open').click()")
     await until("document.getElementById('article-settings').open")
+    assert.equal(await execute("document.activeElement.id"), 'article-settings-title')
+    contents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab' })
+    contents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' })
+    await until("document.activeElement.id === 'article-settings-close'")
     contents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab' })
     contents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' })
     await until("document.activeElement.name === 'fileName'")
@@ -368,22 +443,231 @@ app.whenReady().then(async () => {
   offline = false
   await execute("window.dispatchEvent(new Event('online'))")
   await until("!document.getElementById('sync-upstream').disabled")
-  await execute(`const published = document.querySelector('[name=published]')
-    published.checked = true
-    published.dispatchEvent(new Event('input', { bubbles: true }))
-    document.getElementById('save-article').click()`)
+  assert.equal(await execute("document.querySelector('[name=published]') === null"), true)
+  await execute("document.getElementById('local').click()")
+  await until("document.getElementById('notice').textContent === '草稿已保存到 Mac'")
+  await execute(`window.fixtureCommand = async payload => {
+    const { site, token } = JSON.parse(localStorage.getItem('gridea-remote-auth-v1'))
+    return (await fetch('/api/command', { method: 'POST', headers: { Authorization: token, 'Content-Type':'application/json' },
+      body: JSON.stringify({site, ...payload}) })).json()
+  }
+  window.fixturePost = async () => (await fixtureCommand({action:'snapshot'})).snapshot.posts.find(p => p.value.fileName === 'browser-fixture')
+  void 0`)
+  assert.equal(await execute("fixturePost().then(p => p.value.published)"), false)
+  assert.equal(await execute("fixturePost().then(p => p.value.tags.includes('编辑器标签'))"), true)
+  assert.equal(await execute("fixtureCommand({action:'snapshot'}).then(r => r.snapshot.tags.filter(tag => tag === '编辑器标签').length)"), 1)
+  console.log('PASS settings order, SEO hints and inline tag creation through offline draft recovery')
+  const savedOptions = () => execute("fixturePost().then(({value:v}) => [v.category, v.seoEnabled, v.seoDescription])")
+  assert.deepEqual(await savedOptions(), ['旅行笔记', false, description])
+  assert.equal(await execute("Array.from(document.getElementById('article-categories').options).some(o => o.value === '旅行笔记')"), true)
+  await execute("document.querySelector('[name=seoEnabled]').click()")
+  await set('content', 'Browser **offline** fixture')
+  await execute(`document.getElementById('article-settings-open').click()
+    document.getElementById('article-tag-name').value = '冲突后新建'
+    document.getElementById('article-settings-close').click()`)
+  assert.equal(await execute(`fixturePost().then(p => fixtureCommand({action:'savePost', original:p.value.fileName,
+    revision:p.revision, value:{...p.value, content:'Mac edit'}})).then(result => result.post.value.content)`), 'Mac edit')
+  await execute("document.getElementById('save-article').click()")
+  await until("document.getElementById('conflict').open")
+  await execute("document.getElementById('conflict-close').click()")
+  assert.equal(await execute("fixtureCommand({action:'snapshot'}).then(r => r.snapshot.tags.includes('冲突后新建'))"), false)
+  assert.equal(await execute("document.getElementById('article-content').value"), 'Browser **offline** fixture')
+  assert.equal(await execute("fixturePost().then(p => p.value.content)"), 'Mac edit')
+  await execute("document.getElementById('save-article').click()")
+  await until("document.getElementById('conflict').open")
+  await execute("window.confirm = () => true; document.getElementById('keep').click()")
+  await until("!document.getElementById('conflict').open && !document.getElementById('save-article').disabled")
+  assert.equal(await execute("fixturePost().then(p => p.value.content)"), 'Mac edit')
+  await execute("document.getElementById('save-article').click()")
   await until("document.getElementById('notice').textContent === '文章已保存到 Mac'")
+  assert.equal(await execute("fixturePost().then(p => p.value.published)"), true)
+  assert.equal(await execute("fixturePost().then(p => p.value.tags.includes('冲突后新建'))"), true)
+  assert.deepEqual(await savedOptions(), ['旅行笔记', true, description])
+  await set('category', '')
+  await set('seoDescription', '')
+  await execute("document.getElementById('save-article').click()")
+  await until("!document.getElementById('save-article').disabled")
+  assert.deepEqual(await savedOptions(), ['', true, ''])
+  console.log('PASS category and raw SEO: offline reload, disabled description, conflict, save and clear')
+  await execute(`location.hash = '#/theme'`)
+  await until("document.querySelector('#theme-basic input')")
+  await execute(`const siteTitle = document.querySelector('#theme-basic input')
+    siteTitle.value = 'Browser theme'
+    siteTitle.dispatchEvent(new Event('input', { bubbles: true }))`)
+  await execute(`fixtureCommand({action:'snapshot'}).then(({snapshot}) => fixtureCommand({action:'saveTheme',
+    revision:snapshot.theme.revision, group:'basic', values:{siteName:'Mac theme'}}))`)
+  await execute("document.querySelector('#theme-basic > button').click()")
+  await until("document.getElementById('conflict').open")
+  assert.match(await execute("document.getElementById('conflict-message').textContent"), /主题基础设置/)
+  await execute("document.getElementById('discard').click()")
+  await until("!document.getElementById('conflict').open && document.querySelector('#theme-basic input').value === 'Mac theme'")
+  await execute('location.hash = ' + JSON.stringify(draftRoute))
   await until("location.hash === '#/article/article%3Abrowser-fixture'")
   await execute("document.getElementById('article-home').click()")
   await until(displayed('sync-upstream'))
-  await execute(`window.confirm = () => { window.publishConfirmed = true; return true }
+  await execute(`document.querySelector('#article-list input[type=checkbox]').click()
+    window.confirm = () => { window.publishConfirmed = true; return true }
     document.getElementById('sync-upstream').click()
     document.getElementById('sync-upstream').click()`, true)
   await until("document.getElementById('notice').textContent === '发布完成'")
   assert.equal(await execute('Boolean(window.publishConfirmed)'), true)
   assert.equal(await execute('location.hash'), '#/articles')
+  // A hidden BrowserWindow otherwise changes activeElement without firing blur.
+  contents.debugger.attach('1.3')
+  await contents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
+  await execute("document.getElementById('search-open').click()")
+  assert.equal(await execute("document.activeElement.id"), 'article-search')
+  await execute("document.activeElement.blur()")
+  assert.equal(await execute(visible('search-open')), true)
+  await execute(`document.getElementById('search-open').click()
+    window.lookup = query => {
+      const search = document.getElementById('article-search')
+      search.value = query
+      search.dispatchEvent(new Event('input'))
+    }
+    lookup('offline')
+    document.getElementById('article-search').blur()`)
+  assert.equal(await execute(visible('article-search')), true)
+  contents.debugger.detach()
+  assert.equal(await execute("document.querySelectorAll('#article-list li').length"), 1)
+  assert.equal(await execute("document.getElementById('batch-open').hidden"), true)
+  await execute(`document.getElementById('select-matches').click()
+    document.getElementById('batch-open').click()
+    const batchFields = document.getElementById('batch-form').elements
+    batchFields.actionType.value = 'set'
+    batchFields.batchCategory.value = '周末'
+    batchFields.mode.value = 'add'
+    batchFields.mode.dispatchEvent(new Event('change'))
+    batchFields.newTag.value = '批量标签'
+    batchFields.newTag.dispatchEvent(new Event('input', {bubbles:true}))
+    document.getElementById('batch-add').click()
+    document.getElementById('batch-save').click()`)
+  await until("!document.getElementById('batch-dialog').open")
+  assert.deepEqual(await savedOptions(), ['周末', true, ''])
+  assert.equal(await execute("fixturePost().then(p => p.value.tags.includes('批量标签'))"), true)
+  await execute(`lookup('')
+    document.getElementById('filter-open').click()
+    const filterFields = document.getElementById('filter-form').elements
+    filterFields.filterCategory.value = '=周末'
+    filterFields.tag.value = '=批量标签'
+    filterFields.status.value = 'draft'
+    filterFields.status.dispatchEvent(new Event('change', {bubbles:true}))`)
+  assert.equal(await execute("document.activeElement.id"), 'filter-title')
+  assert.equal(await execute("document.getElementById('filter-count').textContent"), '3')
+  assert.equal(await execute("document.querySelectorAll('#article-list li').length"), 0)
+  await execute(`filterFields.status.value = 'published'
+    filterFields.status.dispatchEvent(new Event('change', {bubbles:true}))
+    document.getElementById('filter-form').requestSubmit()`)
+  assert.equal(await execute("document.querySelectorAll('#article-list li').length"), 1)
+  await execute(`document.getElementById('select-matches').click()
+    document.getElementById('batch-open').click()
+    batchFields.actionType.value = 'clear'
+    batchFields.mode.value = 'remove'
+    batchFields.mode.dispatchEvent(new Event('change'))
+    Array.from(document.querySelectorAll('#batch-tags button')).find(b => b.textContent === '批量标签').click()
+    document.getElementById('batch-save').click()`)
+  await until("!document.getElementById('batch-dialog').open")
+  assert.deepEqual(await savedOptions(), ['', true, ''])
+  assert.equal(await execute("fixturePost().then(p => p.value.tags.includes('批量标签'))"), false)
+  await execute("document.getElementById('filter-reset').click()")
+  await execute(`lookup('')
+    document.getElementById('select-matches').click()
+    document.getElementById('batch-open').click()
+    batchFields.actionType.value = 'set'
+    batchFields.batchCategory.value = '冲突测试'
+    batchFields.batchCategory.dispatchEvent(new Event('input', {bubbles:true}))`)
+  assert.ok(await execute("document.querySelectorAll('#article-list input:checked').length > 1"))
+  await execute(`fixturePost().then(p => fixtureCommand({action:'savePost', original:p.value.fileName,
+    revision:p.revision, value:{...p.value, category:'另一端修改'}}))`)
+  await execute("document.getElementById('batch-save').click()")
+  await until("document.getElementById('conflict').open")
+  await execute("document.getElementById('conflict-close').click()")
+  assert.equal(await execute("fixtureCommand({action:'snapshot'}).then(r => r.snapshot.posts.some(p => p.value.category === '冲突测试'))"), false)
+  assert.deepEqual(await savedOptions(), ['另一端修改', true, ''])
+  await execute("document.getElementById('new').click()")
+  await until(visible('editor'))
+  await set('title', 'Batch local only')
+  await set('content', 'unfinished local body')
+  await execute("document.getElementById('article-home').click()")
+  await until(visible('library'))
+  await execute(`for (const row of document.querySelectorAll('#article-list li')) {
+    if (['article:browser-fixture','article:mobile-fixture'].includes(row.querySelector('a').dataset.key) ||
+        row.textContent.includes('Batch local only')) row.querySelector('input').click()
+  }
+  document.getElementById('batch-open').click()
+  batchFields.actionType.value = 'set'
+  batchFields.batchCategory.value = '混选'
+  batchFields.mode.value = 'replace'
+  batchFields.mode.dispatchEvent(new Event('change'))
+  Array.from(document.querySelectorAll('#batch-tags button')).find(b => b.textContent === '批量标签').click()
+  document.getElementById('batch-save').click()`)
+  await until("!document.getElementById('batch-dialog').open")
+  assert.equal(await execute("document.querySelectorAll('#article-list li').length >= 3"), true)
+  assert.equal(await execute("Array.from(document.querySelectorAll('#article-list li')).filter(li => li.textContent.includes('混选')).length"), 3)
+  assert.deepEqual(await execute(`fixtureCommand({action:'snapshot'}).then(r => r.snapshot.posts.filter(p => p.value.category === '混选')
+    .map(p => [p.value.fileName, p.value.tags]).sort())`), [['browser-fixture',['批量标签']],['mobile-fixture',['批量标签']]])
+  await execute(`lookup('批量标签')
+    document.getElementById('select-matches').click()
+    document.getElementById('batch-open').click()
+    batchFields.mode.value = 'clear'
+    batchFields.mode.dispatchEvent(new Event('change'))
+    document.getElementById('batch-save').click()`)
+  await until("!document.getElementById('batch-dialog').open")
+  assert.equal(await execute("document.querySelectorAll('#article-list li').length"), 0)
+  assert.deepEqual(await execute("fixturePost().then(p => p.value.tags)"), [])
+  await execute("lookup('')")
+  assert.equal(await execute("fixtureCommand({action:'snapshot'}).then(r => r.snapshot.posts.some(p => p.value.content.includes('unfinished local body')))"), false)
+  await execute(`const savedFetch = window.fetch
+    window.batchWrites = []
+    window.fetch = async (...args) => {
+      if (args[0] === '/api/command') {
+        const body = JSON.parse(args[1].body)
+        if (body.action === 'savePost') {
+          window.batchWrites.push(body.value.content)
+          if (window.batchWrites.length === 2) return Response.json({ error: 'save_failed' })
+        }
+      }
+      return savedFetch(...args)
+    }
+    for (const row of document.querySelectorAll('#article-list li')) {
+      if (row.textContent.includes('混选')) row.querySelector('input').click()
+    }
+    document.getElementById('batch-open').click()
+    batchFields.actionType.value = 'set'
+    batchFields.batchCategory.value = '部分保存'
+    batchFields.batchCategory.dispatchEvent(new Event('input', {bubbles:true}))
+    document.getElementById('batch-save').click()`)
+  await until("!document.getElementById('batch-dialog').open")
+  assert.match(await execute("document.getElementById('error').textContent"), /已处理 1 \/ 3/)
+  assert.equal(await execute("window.batchWrites.includes('unfinished local body')"), false)
+  assert.equal(await execute("fixtureCommand({action:'snapshot'}).then(r => r.snapshot.posts.filter(p => p.value.category === '部分保存').length)"), 1)
+  await execute(`window.fetch = savedFetch
+    Array.from(document.querySelectorAll('#article-list a')).find(a => a.textContent.includes('Batch local only')).click()`)
+  await until(visible('editor'))
+  assert.equal(await execute("document.getElementById('article-content').value"), 'unfinished local body')
+  assert.equal((await options())[0], '混选')
+  await execute("location.hash = '#/article/article%3Abrowser-fixture'")
+  await until("document.getElementById('article-content').value === 'Browser **offline** fixture'")
+  await set('content', 'private pending changes')
+  await execute("document.getElementById('article-home').click()")
+  await until(visible('library'))
+  await execute(`for (const row of document.querySelectorAll('#article-list li')) {
+    if (['article:browser-fixture','article:mobile-fixture'].includes(row.querySelector('a').dataset.key)) row.querySelector('input').click()
+  }
+  document.getElementById('batch-open').click()
+  batchFields.actionType.value = 'set'
+  batchFields.batchCategory.value = '本地待同步'
+  batchFields.batchCategory.dispatchEvent(new Event('input', {bubbles:true}))
+  document.getElementById('batch-save').click()`)
+  await until("!document.getElementById('batch-dialog').open")
+  assert.equal(await execute("fixturePost().then(p => p.value.content)"), 'Browser **offline** fixture')
+  assert.notEqual((await savedOptions())[0], '本地待同步')
+  assert.equal(await execute("fixtureCommand({action:'snapshot'}).then(r => r.snapshot.posts.find(p => p.value.fileName === 'mobile-fixture').value.category)"), '本地待同步')
+  console.log('PASS combined filters, search, batch category, add/remove/replace/clear tags, conflict, partial failure and local draft isolation')
   await execute('location.hash = ' + JSON.stringify(draftRoute))
   await until("location.hash === '#/article/article%3Abrowser-fixture'")
+  assert.equal(await execute("document.getElementById('article-content').value"), 'private pending changes')
+  assert.equal((await options())[0], '本地待同步')
   await execute("document.querySelector('.workspace-nav a[href=\"#/remote\"]').click()")
   await until(visible('remote-page'))
   for (const action of [
@@ -423,19 +707,28 @@ app.whenReady().then(async () => {
   await until(visible('tags-page'))
   assert.match(await execute("document.querySelector('#tag-items .tag-count').textContent"), /^\d+ 篇$/)
   await execute("document.getElementById('tag-new').click()")
+  await execute("document.querySelector('#tag-form [name=slug]').value = 'travel-URL_1'")
   await execute("document.querySelector('#tag-form [name=name]').value = '旅行'; document.getElementById('tag-form').requestSubmit()")
-  await until("document.querySelector('[aria-label=\"重命名标签 旅行\"]')")
-  await execute("document.querySelector('[aria-label=\"重命名标签 旅行\"]').click()")
+  await until("document.querySelector('[aria-label=\"编辑标签 旅行\"]')")
+  await execute("document.querySelector('[aria-label=\"编辑标签 旅行\"]').click()")
+  assert.equal(await execute("document.querySelector('#tag-form [name=slug]').value"), 'travel-URL_1')
+  await execute("document.querySelector('#tag-form [name=slug]').value = 'travel-URL_2'; document.getElementById('tag-form').requestSubmit()")
+  await until("!document.getElementById('tag-dialog').open && !document.getElementById('tag-refresh').disabled")
+  await execute(`document.querySelector('[aria-label="编辑标签 旅行"]').click()`)
+  assert.equal(await execute("document.querySelector('#tag-form [name=slug]').value"), 'travel-URL_2')
   await execute("document.querySelector('#tag-form [name=name]').value = '旅行笔记'; document.getElementById('tag-form').requestSubmit()")
-  await until("document.querySelector('[aria-label=\"删除标签 旅行笔记\"]')")
-  await execute("window.confirm = () => true; document.querySelector('[aria-label=\"删除标签 旅行笔记\"]').click()")
-  await until("!document.querySelector('[aria-label=\"删除标签 旅行笔记\"]')")
+  await until(`document.querySelector('[aria-label="编辑标签 旅行笔记"]')`)
+  await execute(`document.querySelector('[aria-label="编辑标签 旅行笔记"]').click()`)
+  await until(visible('tag-delete'))
+  await execute("window.confirm = () => true; document.getElementById('tag-delete').click()")
+  await until(`!document.querySelector('[aria-label="编辑标签 旅行笔记"]')`)
   await execute("document.querySelector('.workspace-nav a[href=\"#/menus\"]').click()")
   await until("document.querySelector('#menu-items .menu-touch-order button:nth-child(2):enabled')")
   const firstMenu = await execute("document.querySelector('#menu-items .menu-edit strong').textContent")
   await execute("document.querySelector('#menu-items .menu-touch-order button:nth-child(2)').click()")
   await until("document.querySelector('#menu-items .menu-edit strong')?.textContent !== " + JSON.stringify(firstMenu))
   clearTimeout(watchdog)
+  console.log('PASS mobile and split Markdown images/code, article and theme conflicts, draft and site publish')
   console.log('PASS browser UI: PWA manifest and icons, eight responsive viewports, back/forward and draft links, offline reload and draft, light and dark modes, confirmed publish')
   app.exit(0)
 }).catch(error => {

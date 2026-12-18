@@ -351,6 +351,16 @@
               ></a-input>
             </div>
           </details>
+          <details class="post-setting-group category-setting">
+            <summary>{{ $t('category') }}</summary>
+            <div class="post-setting-content">
+              <a-auto-complete
+                :value="form.category" :options="categoryChoices" allow-clear
+                :placeholder="$t('categoryHint')" :aria-label="String($t('category'))"
+                style="width: 100%" @update:value="form.category = $event || ''"
+              />
+            </div>
+          </details>
           <details class="post-setting-group">
             <summary>{{ $t('tag') }}</summary>
             <div class="post-setting-content">
@@ -370,7 +380,7 @@
               </div>
             </div>
           </details>
-          <details class="post-setting-group">
+          <details class="post-setting-group date-setting">
             <summary>{{ $t('createAt') }}</summary>
             <div class="post-setting-content">
               <a-date-picker
@@ -384,7 +394,18 @@
               />
             </div>
           </details>
-
+          <details class="post-setting-group seo-setting">
+            <summary>{{ $t('customSEO') }}</summary>
+            <div class="post-setting-content seo-content">
+              <a-switch v-model:checked="form.seoEnabled" :aria-label="String($t('customSEO'))" />
+              <a-textarea v-if="form.seoEnabled" v-model:value="form.seoDescription"
+                :aria-label="String($t('customSEO'))" :auto-size="{ minRows: 3, maxRows: 8 }" />
+              <div class="seo-hint text-xs">
+                <p>{{ $t('seoHint') }}</p>
+                <p class="mt-2">{{ $t('seoInputHint') }}</p>
+              </div>
+            </div>
+          </details>
           <details class="post-setting-group">
             <summary>{{ $t('featureImage') }}</summary>
             <div class="post-setting-content">
@@ -449,35 +470,16 @@
               </div>
             </div>
           </details>
-          <details class="post-setting-group">
-            <summary>{{ $t('hideInList') }}</summary>
-            <div class="post-setting-content">
-              <a-switch v-model:checked="form.hideInList"></a-switch>
-            </div>
-          </details>
-          <details class="post-setting-group">
+          <details class="post-setting-group top-setting">
             <summary>{{ $t('topArticles') }}</summary>
             <div class="post-setting-content">
               <a-switch v-model:checked="form.isTop"></a-switch>
             </div>
           </details>
-          <details class="post-setting-group category-setting">
-            <summary>{{ $t('category') }}</summary>
+          <details class="post-setting-group hide-setting">
+            <summary>{{ $t('hideInList') }}</summary>
             <div class="post-setting-content">
-              <a-auto-complete
-                :value="form.category" :options="categoryChoices" allow-clear
-                :placeholder="$t('categoryHint')" :aria-label="String($t('category'))"
-                style="width: 100%" @update:value="form.category = $event || ''"
-              />
-            </div>
-          </details>
-          <details class="post-setting-group seo-setting">
-            <summary>{{ $t('customSEO') }}</summary>
-            <div class="post-setting-content">
-              <a-switch v-model:checked="form.seoEnabled" :aria-label="String($t('customSEO'))" />
-              <a-textarea v-if="form.seoEnabled" v-model:value="form.seoDescription"
-                :aria-label="String($t('customSEO'))" :auto-size="{ minRows: 3, maxRows: 8 }" class="mt-2" />
-              <p class="mt-2 text-xs">{{ $t('seoHint') }}</p>
+              <a-switch v-model:checked="form.hideInList"></a-switch>
             </div>
           </details>
         </a-form>
@@ -700,7 +702,7 @@ export default defineComponent({
       return this.form.title && this.form.content
     },
     categoryChoices() {
-      return categoriesOf(this.site.posts).map(value => ({ value }))
+      return (this.site.categoryEntries?.map((c: {name: string}) => c.name) ?? categoriesOf(this.site.posts)).map(value => ({ value }))
     },
     tags(): any {
       return this.site.tags.map((tag: any) => tag.name)
@@ -1072,7 +1074,7 @@ export default defineComponent({
         'image-uploaded',
         (event: IpcRendererEvent, data: any) => {
           if (!Array.isArray(data)) {
-            this.$message.error('图片导入失败，请检查原文件后重试。')
+            this.$message.error(String(this.$t('imageImportFailed')))
             return
           }
           for (const path of data) {
@@ -1249,6 +1251,18 @@ export default defineComponent({
 </script>
 
 <style lang="less" scoped>
+.seo-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.seo-hint {
+  color: var(--gridea-muted, #62626a);
+  line-height: 1.65;
+  p { margin-bottom: 0; }
+}
+
 @import '~@/assets/styles/var.less';
 
 .draft-recovery-diff {

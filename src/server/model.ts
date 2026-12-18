@@ -30,17 +30,17 @@ export default class Model {
   }
 
   private initDataStore(): void {
-    const settingAdapter = new AtomicJsonStore(assertDestination(this.appDir, path.join(this.appDir, 'config/setting.json')))
+    const settingAdapter = new AtomicJsonStore(assertDestination(this.appDir, path.join(this.appDir, 'config/setting.json')), false)
     const setting = new LowSync<Record<string, any>>(settingAdapter, {})
     setting.read()
     this.$setting = setting
 
-    const postsAdapter = new AtomicJsonStore(assertDestination(this.appDir, path.join(this.appDir, 'config/posts.json')))
+    const postsAdapter = new AtomicJsonStore(assertDestination(this.appDir, path.join(this.appDir, 'config/posts.json')), false)
     const posts = new LowSync<Record<string, any>>(postsAdapter, {})
     posts.read()
     this.$posts = posts
 
-    const themeAdapter = new AtomicJsonStore(assertDestination(this.appDir, path.join(this.appDir, 'config/theme.json')))
+    const themeAdapter = new AtomicJsonStore(assertDestination(this.appDir, path.join(this.appDir, 'config/theme.json')), false)
     const theme = new LowSync<Record<string, any>>(themeAdapter, {})
     theme.read()
     this.$theme = theme
