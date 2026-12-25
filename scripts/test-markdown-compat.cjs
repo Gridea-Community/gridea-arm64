@@ -33,6 +33,19 @@ assert.equal(math.querySelectorAll('.katex-error').length, 0)
 const toc = new JSDOM(mod.exports.default.render('# 标题\n\n@[toc]\n\n## Child')).window.document
 assert.ok([...toc.querySelectorAll('a')].some(link => decodeURIComponent(link.getAttribute('href')) === '#标题'))
 assert.ok(toc.querySelector('a[href="#child"]'))
+const headings = ['核心结论', '核心结论！', 'Gridea   Remote 使用指南？', '核心结论', '!!!', '核心结论 1']
+const expectedIds = ['核心结论', '核心结论-1', 'gridea-remote-使用指南', '核心结论-2', 'section', '核心结论-1-1']
+for (const prefix of ['', '# 其他标题\n\n', '']) {
+  const source = prefix + '@[toc]\n\n' + headings.map(title => '# ' + title).join('\n\n')
+  let tocHtml
+  const html = mod.exports.default.render(source, { tocCallback: (_, __, toc) => { tocHtml = toc } })
+  const doc = new JSDOM(html).window.document
+  const ids = prefix ? ['其他标题', ...expectedIds] : expectedIds
+  assert.deepEqual([...doc.querySelectorAll('h1')].map(h => h.id), ids)
+  for (const page of [doc, new JSDOM(tocHtml).window.document]) {
+    assert.deepEqual([...page.querySelectorAll('a')].map(a => a.getAttribute('href')), ids.map(id => '#' + id))
+  }
+}
 const tasks = new JSDOM(actual.extensions).window.document
 for (const checkbox of tasks.querySelectorAll('input[type=checkbox]')) assert.ok(tasks.querySelector('label[for="' + checkbox.id + '"]'))
 console.log('PASS: Markdown compatibility fixtures, formula semantics, generated TOC and task labels')

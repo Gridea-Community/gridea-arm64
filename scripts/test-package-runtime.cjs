@@ -766,9 +766,9 @@ app.whenReady().then(async()=>{
     await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
    };
   if(process.env.GRIDEA_TEST_ARTICLE_WORKFLOW){
-   const checkbox = '.post-select-checkbox';
+   const checkbox = '.post-container .post-select-checkbox';
    const readCheckbox = () => run(\`(() => {
-    const input = document.querySelector('.post-select-checkbox');
+    const input = document.querySelector('.post-container .post-select-checkbox');
     const style = getComputedStyle(input);
     const tick = getComputedStyle(input, '::after');
     return {

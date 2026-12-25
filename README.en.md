@@ -4,7 +4,7 @@
 
 Gridea for ARM64 is a community-maintained fork of Gridea for Apple Silicon Macs. It uses Electron, runs without Rosetta, keeps the familiar writing and publishing workflow, and lets you choose light mode, dark mode, or follow your Mac’s appearance.
 
-The current stable release, v0.1.9, and the source on `master` both use Vue 3. For everyday use, download the latest stable release. To reproduce a release package, check out the build commit specified in its release notes or the corresponding Git tag.
+The current stable release, v0.1.9.1, and the source on `master` both use Vue 3. For everyday use, download the latest stable release. To reproduce a release package, check out the build commit specified in its release notes or the corresponding Git tag.
 
 [Download the latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [Release history](https://github.com/Gridea-Community/gridea-arm64/releases) · [Installation and upgrade guide](docs/INSTALL.md) · [Roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 

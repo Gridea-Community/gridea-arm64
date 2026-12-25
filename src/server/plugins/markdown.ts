@@ -54,8 +54,44 @@ markdownIt.validateLink = function (url) {
 }
 
 markdownIt.use(MarkdownItKatex)
+// The TOC plugin clones the renderer to format its generated Markdown links.
+const renderLink = markdownIt.renderer.rules.link_open
+markdownIt.renderer.rules.link_open = (tokens, index, options, env, self) => {
+  const token = tokens[index]
+  const href = token.attrGet('href')
+  if (typeof href === 'string' && href.startsWith('#') && href.includes('%')) {
+    try {
+      const fragment = decodeURIComponent(href)
+      if (/^#[\p{L}\p{M}\p{N}-]+$/u.test(fragment)) token.attrSet('href', fragment)
+    } catch {
+      // Keep malformed user-supplied escapes unchanged.
+    }
+  }
+  return renderLink ? renderLink(tokens, index, options, env, self) : self.renderToken(tokens, index, options)
+}
+
+function createHeadingIds() {
+  const next = new Map<string, number>()
+  return (title: string) => {
+    const base = title.normalize('NFC').toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').trim().replace(/\s+/g, '-') || 'section'
+    let suffix = next.get(base) ?? 0
+    let id = base
+    while (next.has(id)) id = base + '-' + suffix++
+    next.set(base, suffix || 1)
+    next.set(id, 1)
+    return id
+  }
+}
+
+let headingId = createHeadingIds()
 markdownIt.use(markdownItTocAndAnchor, {
   anchorLink: false,
+  slugify: (title: string) => headingId(title),
+})
+// The plugin invokes slugify once per heading and reuses its result for the TOC.
+markdownIt.core.ruler.before('init_toc', 'reset_heading_ids', () => {
+  headingId = createHeadingIds()
 })
 markdownIt.use(MarkdownItTaskLists, {
   label: true,

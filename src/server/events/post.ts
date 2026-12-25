@@ -36,10 +36,11 @@ export default class PostEvents {
       event.sender.send('app-post-deleted', data)
     })
 
-    ipcMain.on('app-post-list-delete', async (event: IpcMainEvent, postList: IPostDb[]) => {
+    ipcMain.on('app-post-list-delete', async (event: IpcMainEvent, postList: Pick<IPostDb, 'fileName'>[]) => {
       let data: any = false
+      const posts = new Posts(appInstance)
       for (const post of postList) {
-        data = await new Posts(appInstance).deletePost(post)
+        data = await posts.deletePost(post)
         if (!data) break
       }
 

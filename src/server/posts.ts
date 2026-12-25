@@ -372,7 +372,7 @@ export default class Posts extends Model {
     return post
   }
 
-  async deletePost(post: IPostDb) {
+  async deletePost(post: Pick<IPostDb, 'fileName'>) {
     try {
       assertPostName(post.fileName)
       const postUrl = assertDestination(this.appDir, `${this.postDir}/${post.fileName}.md`)

@@ -2,13 +2,15 @@
   <div ref="page" class="articles-page">
     <div class="flex justify-between tool-container">
       <div class="batch-toolbar flex items-center">
-        <a-checkbox :checked="!!postList.length && selectedPost.length === postList.length"
-          :indeterminate="!!selectedPost.length && selectedPost.length < postList.length"
-          :disabled="!postList.length" :aria-label="$t('selectMatches')" :title="$t('selectMatches')"
-          @change="selectedPost = $event.target.checked ? [...postList] : []">
-          {{ selectedPost.length }} / {{ postList.length }}
-        </a-checkbox>
-        <template v-if="selectedPost.length">
+        <label class="select-matches flex items-center">
+          <input type="checkbox" class="post-select-checkbox mr-2"
+            :checked="!!postList.length && selectedCount === postList.length"
+            :indeterminate="!!selectedCount && selectedCount < postList.length"
+            :disabled="!postList.length" :aria-label="$t('selectMatches')" :title="$t('selectMatches')"
+            @change="selectAll(($event.target as HTMLInputElement).checked)" />
+          {{ selectedCount }} / {{ postList.length }}
+        </label>
+        <template v-if="selectedCount">
           <a-button size="small" class="batch-open" @click="batch = emptyBatch(); batchOpen = true">
             <i class="ri-edit-line mr-1"></i>{{ $t('bulkEdit') }}
           </a-button>
@@ -93,10 +95,11 @@
       <a-empty v-if="!postList.length && (filterCount || keyword.trim())" :description="$t('noFilteredArticles')" />
       <div class="pb-12">
         <div
-          class="post-container flex mb-2 relative cursor-pointer transition-fast hover:bg-gray-100 overflow-hidden"
-          v-for="post in currentPostList"
+          class="post-container flex mb-2 relative cursor-pointer hover:bg-gray-100 overflow-hidden"
+          v-for="(post, index) in currentPostList"
+          v-memo="[post, coverURLs[index], isSelected(post), categoryIcons, $i18n.locale, currentPage, index, site.appDir]"
           :key="post.fileName"
-          :class="{ 'is-selected': selectedPost.includes(post) }"
+          :class="{ 'is-selected': isSelected(post) }"
           @click="editPost(post)"
         >
           <div class="p-4 flex-1 flex post-body">
@@ -105,47 +108,21 @@
                 type="checkbox"
                 class="post-select-checkbox"
                 :aria-label="String($t('select')) + ' ' + post.data.title"
-                @click.stop
-                :checked="selectedPost.includes(post)"
-                @change="onSelectChange(post)"
+                @click.stop="onSelectChange(index, $event)"
+                :checked="isSelected(post)"
               />
             </div>
-            <div class="flex-1 post-summary">
-              <a
-                role="button"
-                tabindex="0"
-                @keydown.enter.prevent="activateControl($event)"
-                @keydown.space.prevent="activateControl($event)"
-                class="post-title block text-base text-gray-700 mb-2"
-                >{{ post.data.title }}</a
-              >
-              <div class="post-meta text-xs flex items-center text-gray-300">
-                <div class="text-xs flex items-center mr-2">
-                  <div
-                    class="rounded-full w-1 h-1 mr-1"
-                    :class="{
-                      'bg-green-500': post.data.published,
-                      'bg-gray-500': !post.data.published,
-                    }"
-                  ></div>
-                  {{ post.data.published ? $t('published') : $t('draft') }}
-                </div>
-                <div class="flex items-center">
-                  <i class="ri-calendar-line mr-1"></i>
-                  {{ $moment(post.data.date).format('YYYY-MM-DD') }}
-                </div>
-                <div v-if="categoryName(post.data.category)" class="ml-2 article-category" :title="categoryName(post.data.category)">
-                  <i class="mr-1" :class="categoryIcons.get(categoryName(post.data.category)) || 'ri-folder-3-line'"></i>{{ categoryName(post.data.category) }}
-                </div>
-                <ArticleTags v-if="post.data.tags?.length" :tags="post.data.tags" />
-              </div>
-            </div>
+            <ArticleSummary :post="post" :category-icons="categoryIcons" />
           </div>
 
           <img
             alt=""
             v-if="post.data.feature"
-            :src="$localURL(post.data.feature)"
+            :key="coverURLs[index]"
+            :data-cover="coverURLs[index]"
+            width="176"
+            height="84"
+            decoding="async"
             class="feature-img"
           />
 
@@ -165,7 +142,7 @@
           </div>
         </div>
       </div>
-      <div class="pagination-container py-2" v-if="postList.length > pageSize">
+      <div v-memo="[currentPage, postList.length, $i18n.locale]" class="pagination-container py-2" v-if="postList.length > pageSize">
         <a-pagination
           v-model:current="currentPage"
           :pageSize="pageSize"
@@ -175,7 +152,7 @@
       </div>
     </div>
 
-    <a-modal :open="batchOpen" destroy-on-close :title="$t('bulkEdit') + ' · ' + selectedPost.length"
+    <a-modal :open="batchOpen" destroy-on-close :title="$t('bulkEdit') + ' · ' + selectedCount"
       :ok-text="$t('save')" :cancel-text="$t('cancel')" :confirm-loading="savingBatch"
       :ok-button-props="{ disabled: !batchReady }" :closable="!savingBatch" :mask-closable="false"
       @cancel="!savingBatch && (batchOpen = false)" @ok="saveBatch">
@@ -219,7 +196,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, markRaw, type PropType } from 'vue'
+import { defineComponent } from 'vue'
 
 import { ipcRenderer, IpcRendererEvent } from '@/helpers/renderer-bridge'
 
@@ -229,7 +206,8 @@ import { IPost } from '../../interfaces/post'
 import { categoriesOf, categoryName } from '@/helpers/article-options'
 import { indexArticles, searchArticles } from '@/helpers/article-search'
 
-import ArticleTags from './ArticleTags.vue'
+import { observeArticleCovers } from '@/helpers/article-covers'
+import ArticleSummary from './ArticleSummary.vue'
 import ArticleUpdate from './ArticleUpdate.vue'
 
 import ga from '../../helpers/analytics'
@@ -245,24 +223,26 @@ function emptyFilters() {
 export default defineComponent({
   name: 'Articles',
   components: {
-    ArticleTags,
+    ArticleSummary,
     ArticleUpdate,
     FadeTransition,
   },
   data() {
     const articleUpdateVisible = false
     const currentArticleFileName = ''
-    const selectedPost: IPost[] = []
     const keyword = ''
     const searchInputVisible = false
     const currentPage = 1
     const pageSize = 20
     return {
+      stopCovers: null as (() => void) | null,
       batch: emptyBatch(), batchOpen: false, savingBatch: false,
       filters: emptyFilters(),
       articleUpdateVisible,
       currentArticleFileName,
-      selectedPost,
+      allSelected: false,
+      selectionExceptions: new Set<string>(),
+      rangeAnchor: -1,
       keyword,
       searchInputVisible,
       currentPage,
@@ -270,6 +250,9 @@ export default defineComponent({
     }
   },
   computed: {
+    selectedCount(): number {
+      return this.allSelected ? this.postList.length - this.selectionExceptions.size : this.selectionExceptions.size
+    },
     needsTags(): boolean {
       return ['add', 'remove', 'replace'].includes(this.batch.mode)
     },
@@ -286,7 +269,7 @@ export default defineComponent({
     },
     batchReady(): boolean {
       const { action, category, mode, tags } = this.batch
-      return !!this.selectedPost.length && (action !== 'keep' || mode !== 'keep')
+      return !!this.selectedCount && (action !== 'keep' || mode !== 'keep')
         && (action !== 'set' || !!category.trim())
         && (!this.needsTags || (!!tags.length && tags.every(tag => !!tag.trim())))
     },
@@ -312,6 +295,13 @@ export default defineComponent({
         (!status || data.published === (status === 'published')) &&
         (!hidden || data.hideInList) && (!top || data.isTop))
     },
+    coverURLs(): string[] {
+      return this.currentPostList.map(({ data }) => {
+        if (!data.feature) return ''
+        const url = this.$localURL(data.feature)
+        return url.startsWith('app-media://file/image?') ? url + '&view=article-cover' : url
+      })
+    },
     currentPostList(): IPost[] {
       return this.postList.slice(
         (this.currentPage - 1) * this.pageSize,
@@ -321,18 +311,27 @@ export default defineComponent({
   },
   methods: {
     emptyBatch,
+    refreshCovers() {
+      this.stopCovers?.()
+      const page = this.$refs.page as HTMLElement | undefined
+      this.stopCovers = page?.isConnected ? observeArticleCovers(page) : null
+    },
+    pauseCovers() {
+      this.stopCovers?.()
+      this.stopCovers = null
+    },
     async saveBatch() {
       if (!this.batchReady || this.savingBatch) return
       this.savingBatch = true
       const { action, category, mode, tags } = this.batch
-      const items = this.selectedPost.map(({ fileName, revision }) => ({ fileName, revision }))
+      const items = this.selectedItems()
       try {
         const result = await ipcRenderer.invoke('app-batch-posts', this.site.appDir, items, {
           category: action === 'keep' ? undefined : action === 'set' ? category : '', mode, tags,
         })
         if (result === 'failed') throw new Error('Batch edit failed')
         this.batchOpen = false
-        this.selectedPost = []
+        this.selectAll(false)
         if (result === 'saved') this.$message.success(String(this.$t('saveSuccess')))
         else this.$message.warning(String(this.$t('batchConflict')))
       } catch {
@@ -343,7 +342,6 @@ export default defineComponent({
       }
     },
     emptyFilters,
-    categoryName,
     activateControl(event: KeyboardEvent): any {
       if (event.repeat) return
       const target = event.currentTarget
@@ -354,15 +352,29 @@ export default defineComponent({
         this.searchInputVisible = false
       }
     },
-    onSelectChange(post: any): any {
-      const foundIndex = this.selectedPost.findIndex(
-        (item: any) => item === post,
-      )
-      if (foundIndex !== -1) {
-        this.selectedPost.splice(foundIndex, 1)
-      } else {
-        this.selectedPost.push(post)
+    // Store checked names, or just the unchecked exceptions after selecting all pages.
+    selectAll(checked: boolean) {
+      this.allSelected = checked
+      this.selectionExceptions = new Set<string>()
+      this.rangeAnchor = -1
+    },
+    isSelected(post: IPost): boolean {
+      return this.allSelected !== this.selectionExceptions.has(post.fileName)
+    },
+    selectedItems() {
+      return this.postList.filter(post => this.isSelected(post))
+        .map(({ fileName, revision }) => ({ fileName, revision }))
+    },
+    onSelectChange(index: number, event: MouseEvent) {
+      const end = (this.currentPage - 1) * this.pageSize + index
+      const start = event.shiftKey && this.rangeAnchor >= 0 ? this.rangeAnchor : end
+      const checked = (event.target as HTMLInputElement).checked
+      for (let i = Math.min(start, end); i <= Math.max(start, end); i++) {
+        const name = this.postList[i].fileName
+        if (checked === this.allSelected) this.selectionExceptions.delete(name)
+        else this.selectionExceptions.add(name)
       }
+      this.rangeAnchor = end
     },
     handlePageChanged(page: number): any {
       this.currentPage = page
@@ -408,13 +420,13 @@ export default defineComponent({
     },
     async deleteSelectedPosts(): Promise<any> {
       this.$confirm({
-        title: `${this.$t('batchDelete')} · ${this.selectedPost.length}`,
+        title: `${this.$t('batchDelete')} · ${this.selectedCount}`,
         content: `${this.$t('deleteWarning')}`,
         okText: String(this.$t('deleteAction')),
         okType: 'danger',
         cancelText: String(this.$t('cancel')),
         onOk: () => {
-          ipcRenderer.send('app-post-list-delete', this.selectedPost)
+          ipcRenderer.send('app-post-list-delete', this.selectedItems())
           ipcRenderer.once(
             'app-post-list-deleted',
             (event: IpcRendererEvent, data: any) => {
@@ -425,10 +437,10 @@ export default defineComponent({
 
                 ga.event('Post', 'Post - delete', {
                   evLabel: this.site.setting.domain,
-                  evValue: this.selectedPost.length,
+                  evValue: this.selectedCount,
                 })
 
-                this.selectedPost = []
+                this.selectAll(false)
               }
             },
           )
@@ -439,29 +451,42 @@ export default defineComponent({
       this.keyword = val
     },
     handleKeywordChange(): void {
-      this.selectedPost = []
+      this.selectAll(false)
       this.handlePageChanged(1)
     },
   },
   watch: {
-    'site.posts'(posts: IPost[]) {
-      // Keep only unchanged selections when the remote list replaces object identities.
-      const selected = new Map(this.selectedPost.map((post: IPost) => [post.fileName, post.revision]))
-      const remaining = posts.filter(post => selected.has(post.fileName) && selected.get(post.fileName) === post.revision)
-      if (this.batchOpen && !this.savingBatch && remaining.length !== selected.size) {
-        this.batchOpen = false
-        this.$message.warning(String(this.$t('batchConflict')))
-      }
-      this.selectedPost = remaining
-      this.currentPage = Math.min(this.currentPage, Math.max(1, Math.ceil(this.postList.length / this.pageSize)))
-    },
-    'site.appDir'() { this.batchOpen = false; this.filters = emptyFilters() },
+    coverURLs: { flush: 'post', handler: 'refreshCovers' },
     filters: { deep: true, handler: 'handleKeywordChange' },
     keyword: [{ handler: 'handleKeywordChange' }],
+    postList(posts: IPost[], previous: IPost[]) {
+      this.rangeAnchor = -1
+      if (this.allSelected || this.selectionExceptions.size) {
+        // A refresh must never select new or externally modified posts.
+        const selected = new Map(previous.filter(p => this.isSelected(p)).map(p => [p.fileName, p.revision]))
+        const remaining = new Set<string>()
+        for (const post of posts) {
+          if (selected.has(post.fileName) && selected.get(post.fileName) === post.revision) remaining.add(post.fileName)
+        }
+        if (this.batchOpen && !this.savingBatch && remaining.size !== selected.size) {
+          this.batchOpen = false
+          this.$message.warning(String(this.$t('batchConflict')))
+        }
+        this.allSelected = false
+        this.selectionExceptions = remaining
+      }
+      this.currentPage = Math.min(this.currentPage, Math.max(1, Math.ceil(posts.length / this.pageSize)))
+    },
+    'site.appDir'() { this.batchOpen = false; this.filters = emptyFilters() },
+
   },
   mounted(): any {
+    this.refreshCovers()
     this.$bus.$emit('site-reload')
   },
+  activated() { if (!this.stopCovers) this.refreshCovers() },
+  deactivated() { this.pauseCovers() },
+  beforeUnmount() { this.pauseCovers() },
 })
 </script>
 
@@ -499,6 +524,7 @@ export default defineComponent({
     .ant-input-clear-icon { margin-right: 10px; }
   }
 }
+.select-matches { cursor: pointer; font-variant-numeric: tabular-nums; color: var(--gridea-text, #555); }
 .batch-toolbar { margin-right: auto; gap: 8px; -webkit-app-region: no-drag; }
 .batch-form {
   display: grid;
@@ -511,7 +537,15 @@ export default defineComponent({
   gap: 10px;
   width: 230px;
   label { display: grid; gap: 4px; min-width: 0; }
-  .ant-select { width: 100%; }
+  .ant-select { width: 100%; min-width: 0; }
+  :deep(.ant-select-clear) {
+    inset-inline-end: 34px;
+    background: transparent;
+    color: var(--gridea-muted, #737373);
+    &:hover { color: var(--gridea-text, #222); }
+  }
+  :deep(.ant-select-selection-item) { padding-inline-end: 42px; }
+  :deep(.ant-select-selection-search) { inset-inline-end: 54px; }
   .ant-checkbox-wrapper { display: flex; margin: 0; }
 }
 .article-filter-button {
@@ -521,19 +555,22 @@ export default defineComponent({
   &.active { color: var(--gridea-link, #2869cf); }
   span { font-size: 12px; margin-left: 2px; }
 }
-.post-body, .post-summary { min-width: 0; overflow-wrap: anywhere; }
-.post-meta { white-space: nowrap; }
-.article-category { flex-shrink: 0; max-width: 160px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.post-body { min-width: 0; overflow-wrap: anywhere; }
 .articles-page {
   position: relative;
 }
 
 .post-container {
   min-height: 84px;
+  contain: layout paint;
+  &.is-selected {
+    background-color: #fff9e2;
+    box-shadow: inset 0 0 0 1px #dfbe52;
+  }
   box-shadow: inset 0 0 0 1px #eaeaea;
   border-radius: 6px;
   &:hover {
-    .post-title {
+    :deep(.post-title) {
       color: @link-color;
     }
   }
@@ -552,6 +589,13 @@ export default defineComponent({
 
   &:hover {
     border-color: var(--gridea-muted, #8c8c96);
+  }
+
+  &:indeterminate::after {
+    content: '';
+    position: absolute;
+    inset: 5px 2px;
+    background: var(--gridea-accent, #1b1b18);
   }
 
   &:checked {
@@ -582,6 +626,8 @@ export default defineComponent({
   height: 84px;
   width: 176px;
   object-fit: cover;
+  visibility: hidden;
+  &.cover-ready { visibility: visible; }
 }
 
 .pagination-container {

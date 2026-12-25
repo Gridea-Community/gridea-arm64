@@ -17,7 +17,7 @@ module.exports = {
       for (let index = 0; index < 43; index += 1) {
         const file = path.join(postsPath, 'article-workflow-' + index + '.md')
         const title = index === 22 ? '标题中文词条' : 'Fixture ' + index
-        const tags = index === 7 ? '[中文词条]' : '[]'
+        const tags = index === 7 ? '[中文词条, Second, Third]' : '[]'
         const body = index === 0 ? '中文词条' : ''
         const date = new Date(Date.UTC(2026, 11, 7, 0, 0, -index)).toISOString()
         fs.writeFileSync(file, ['---', 'title: ' + title, 'date: "' + date + '"',
@@ -44,6 +44,17 @@ module.exports = {
       })()`)
       await wait(async () => (await titles()).length === 3)
       assert.deepEqual(await titles(), ['标题中文词条', 'Fixture 0', 'Fixture 7'])
+      await run("document.querySelector('.post-tag-list').dispatchEvent(new MouseEvent('mouseenter'))")
+      await wait(() => run("!!document.querySelector('.all-tags')"))
+      assert.deepEqual(await run("Array.from(document.querySelectorAll('.all-tags > div'), el => el.textContent)"),
+        ['中文词条', 'Second', 'Third'])
+      assert.ok(await run(`(() => {
+        const tip = document.querySelector('.all-tags')
+        return tip.parentElement === document.body && getComputedStyle(tip).transform === 'none'
+          && !tip.getAnimations().length
+      })()`))
+      await run(listViewport + ".dispatchEvent(new Event('scroll'))")
+      await wait(() => run("!document.querySelector('.all-tags')"))
       await run("document.querySelector('.search-input .ant-input-clear-icon').click()")
       await wait(async () => (await titles()).length === 20)
       assert.equal((await titles())[0], 'Fixture 0')

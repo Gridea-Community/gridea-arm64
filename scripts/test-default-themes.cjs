@@ -304,7 +304,7 @@ async function main(root) {
   await change(second)
   for (const slug of ['described', 'empty']) {
     assert.equal(await edit('', slug, slug, '', slug === 'empty' ? '' : 'Intro <b> & more'), 'saved')
-    fs.writeFileSync(path.join(second, 'posts', slug + '.md'), ['---', 'title: '+slug, 'published: true', 'date: 2026-01-01', 'category: '+slug, '---', 'Body'].join('\n'))
+    fs.writeFileSync(path.join(second, 'posts', slug + '.md'), ['---', 'title: '+slug, 'published: true', 'date: 2026-01-01', 'category: '+slug, '---', 'Body', '', '@[toc]', '', '## 核心结论', '', '## 核心结论！'].join('\n'))
   }
   await app.loadSite(false)
   for (const name of Object.keys(versions)) {
@@ -319,9 +319,18 @@ async function main(root) {
     await app.loadSite(false)
     assert.equal(app.db.themeCustomConfig.enableSearch, true)
     const renderer = new Renderer(app)
+    const verifyAnchors = () => {
+      const article = fs.readFileSync(path.join(app.buildDir, app.db.themeConfig.postPath, 'described', 'index.html'), 'utf8')
+      for (const id of ['核心结论', '核心结论-1']) {
+        assert.ok(article.includes('id="' + id + '"'), name + '/' + id)
+        assert.ok(article.includes('href="#' + id + '"'), name + '/#' + id)
+      }
+    }
     await renderer.preview(4000)
+    verifyAnchors()
     app.db.themeConfig.domain = 'https://example.invalid/blog'
     await renderer.renderAll()
+    verifyAnchors()
     const html = fs.readFileSync(path.join(app.buildDir, 'index.html'), 'utf8')
     assert.match(html, /gridea-search\.js/)
     assert.match(html, /gridea-auto/)

@@ -41,7 +41,13 @@ async function main() {
     const protocol = load('protocol.ts', { protocol: { handle: (_scheme, handler) => { route = handler } }, net: { fetch: async () => new Response('ok') } })
     protocol.default('app', path.join(root, 'app'))
     let mediaRoute
-    const media = load('media-protocol.ts', { protocol: { handle: (_scheme, handler) => { mediaRoute = handler } }, net: { fetch: async () => new Response('image') } })
+    let thumbnails = 0
+    const nativeImage = { async createThumbnailFromPath(file) {
+      thumbnails++
+      if (file.endsWith('outside.png')) throw new Error('Unavailable')
+      return { isEmpty: () => false, toPNG: () => fs.readFileSync(file) }
+    } }
+    const media = load('media-protocol.ts', { nativeImage, protocol: { handle: (_scheme, handler) => { mediaRoute = handler } }, net: { fetch: async () => new Response('image') } })
     fs.writeFileSync(path.join(root, 'app/cover.png'), 'image')
     fs.writeFileSync(path.join(root, 'outside.png'), 'image')
     fs.symlinkSync(path.join(root, 'outside.png'), path.join(root, 'app/escape.png'))
@@ -50,10 +56,19 @@ async function main() {
     assert.equal((await requestImage(path.join(root, 'app/cover.png'))).status, 200)
     assert.equal((await requestImage(path.join(root, 'outside.png'))).status, 403)
     assert.equal((await requestImage(path.join(root, 'app/escape.png'))).status, 403)
+    const cover = file => mediaRoute({ method: 'GET', url: 'app-media://file/image?view=article-cover&path=' + encodeURIComponent(path.join(root, file)) })
+    assert.equal((await cover('app/escape.png')).status, 403)
+    assert.equal((await cover('app/cover.png')).headers.get('content-type'), 'image/png')
+    await cover('app/cover.png')
+    assert.equal(thumbnails, 1)
+    fs.writeFileSync(path.join(root, 'app/cover.png'), 'new image')
+    assert.equal(await (await cover('app/cover.png')).text(), 'new image')
+    assert.equal(thumbnails, 2)
     assert.equal(media.grantImage(path.join(root, 'outside.txt')), false)
     assert.equal(media.grantImage(path.join(root, 'outside.png')), true)
     assert.equal((await requestImage(path.join(root, 'outside.png'))).status, 200)
 
+    assert.equal(await (await cover('outside.png')).text(), 'image')
     for (const [url, status] of [['app://./index.html', 200], ['app://evil/index.html', 403], ['app://./%2e%2e%2foutside.txt', 403], ['app://./escape', 403], ['app://./%zz', 400], ['app://./missing', 404]]) {
       assert.equal((await route({ url, method: 'GET' })).status, status, url)
     }
