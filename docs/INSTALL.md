@@ -8,6 +8,12 @@ Gridea for ARM64 v0.1.9.1 使用 Vue 3，适用于搭载 Apple 芯片且运行 m
 
 v0.1.9.1 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦截，先确认来源和 SHA-256，再参照 [Apple 官方说明](https://support.apple.com/en-us/102445)。如提示包已损坏，先重新下载并核对校验值。请保持系统安全保护开启。
 
+### 升级后先预览站点
+
+- v0.1.9.1 会在下次预览或同步时重新生成标题锚点和目录。请先检查常用的文章内链接，尤其是其他页面手动引用的旧锚点。
+- 应用升级不会自动替换已有的同名主题。若要采用新版内置主题，请先备份原主题和自定义配置，在站点副本中对比并手动更新。
+- 使用 [Gridea Remote](REMOTE-EDITOR.md) 时，建议搭配 Remote Relay v0.1.16 或更新版本。仅升级至 v0.1.9.1 无需重新配对。
+
 ### 从 v0.1.5 或更早的 ARM64 版本升级
 
 | 数据 | 位置与升级行为 |
@@ -32,6 +38,12 @@ v0.1.9.1 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦�
 Gridea for ARM64 v0.1.9.1 uses Vue 3 and runs on Apple Silicon Macs with macOS 13 or later, without Rosetta. Download the DMG or ZIP and `SHA256SUMS.txt` from the [latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest). Verify the checksum before opening the download. For a DMG, drag the app to Applications and eject the disk image. For a ZIP, extract it and move `Gridea for ARM64.app` to Applications.
 
 v0.1.9.1 is ad-hoc signed and has not been notarized by Apple. If Gatekeeper blocks it, verify the source and SHA-256 before following [Apple’s instructions](https://support.apple.com/en-us/102445). If macOS reports that the download is damaged, download it again and check its checksum. Keep system-wide protections enabled.
+
+### Preview before publishing
+
+- The next preview or sync regenerates heading anchors and tables of contents. Check links to older anchors, especially links added manually on other pages.
+- Upgrading the app preserves existing themes with the same name. To adopt a newer bundled theme, back up the theme and its settings, then compare and update the files manually on a copy of your site.
+- For [Gridea Remote](REMOTE-EDITOR.md), we recommend Remote Relay v0.1.16 or later. Upgrading to v0.1.9.1 alone does not require pairing again.
 
 ### Upgrade from v0.1.5 or an earlier ARM64 release
 

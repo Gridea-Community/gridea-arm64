@@ -4,6 +4,13 @@ Gridea for ARM64 自 v0.1.8 起支持 Gridea Remote，默认关闭。
 
 在 Mac 上启用 Remote 后，关闭主窗口（⌘W）仍允许已授权的浏览器编辑、同步和发布。点击程序坞中的 Gridea 图标可重新打开当前站点。Mac 休眠时离线，唤醒后自动重连。如需停止远程访问，请关闭 Remote 开关或退出 Gridea（⌘Q）。
 
+## 版本与配对
+
+Gridea for ARM64 v0.1.9.1（Build 72）建议搭配 Remote Relay v0.1.16 或更高版本使用。此次桌面端更新沿用原有通信协议，已配对的浏览器无需重新配对，也无需仅为此版本重新部署中继。
+
+- [桌面端安装与升级](INSTALL.md)
+- [远程分类与自定义 SEO 接入说明（开发者）](REMOTE-ARTICLE-OPTIONS.md)
+
 ## 部署选择
 
 | 方案 | 连接和存储 | 运维 |

@@ -2,15 +2,30 @@
 
 [简体中文](README.md) | English
 
-Gridea for ARM64 is a community-maintained fork of Gridea for Apple Silicon Macs. It uses Electron, runs without Rosetta, keeps the familiar writing and publishing workflow, and lets you choose light mode, dark mode, or follow your Mac’s appearance.
+Gridea for ARM64 is a community-maintained Markdown editor and static blog generator for Apple Silicon Macs. Write offline, preview your site with a theme, and publish when you’re ready. It runs natively without Rosetta and supports light, dark and system appearance.
 
-The current stable release, v0.1.9.1, and the source on `master` both use Vue 3. For everyday use, download the latest stable release. To reproduce a release package, check out the build commit specified in its release notes or the corresponding Git tag.
+**[Stable release v0.1.9.1 · Build 72](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1)** · Apple Silicon · macOS 13 or later
 
 [Download the latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [Release history](https://github.com/Gridea-Community/gridea-arm64/releases) · [Installation and upgrade guide](docs/INSTALL.md) · [Roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
-You can submit development requirements via Github Issues or [this page](https://my.feishu.cn/share/base/form/shrcnMVEdVzGqIU2OlKmsx63YZd)(Only Simplified Chinese).
+## Getting started
+
+1. Download the DMG or ZIP and verify it against `SHA256SUMS.txt`. This build is ad-hoc signed and has not been notarized by Apple.
+2. Create a site or open a copy of an existing site. Back up your site folder and app data before upgrading.
+3. Write a post, add a category and tags, then preview the site locally. Configure a publishing destination when you’re ready to sync.
+
+## Working with your site
+
+- **Organize posts.** Filter by category, tag or status. Shift-click a second checkbox to select a range of posts.
+- **Link to headings.** Chinese characters stay readable in anchors. Duplicate headings get suffixes such as `-1` and `-2`. Preview older posts and check any links that point to previous anchors.
+- **Choose a theme.** New sites start with Notes. Fly, Paper and Simple are also included. Upgrading the app preserves existing theme files and settings.
+- **Edit remotely.** [Gridea Remote](docs/REMOTE-EDITOR.md) is optional and off by default. For self-hosting, we recommend Remote Relay v0.1.16 or later. Developers can consult the [category and SEO integration guide](docs/REMOTE-ARTICLE-OPTIONS.md).
+
+Report bugs or request features in [GitHub Issues](https://github.com/Gridea-Community/gridea-arm64/issues) or use the [Simplified Chinese request form](https://my.feishu.cn/share/base/form/shrcnMVEdVzGqIU2OlKmsx63YZd).
 
 ## Build from source
+
+To reproduce a release, check out its Git tag or the build commit in its release notes. See [build and DMG instructions](BUILD-ARM64.md) and [contribution guidelines](CONTRIBUTING.md).
 
 Requires Apple Silicon macOS 13+, Node.js 22.22.2+ on the 22 line, 24.15.0+ on the 24 line, or 26+, pnpm 10.20.0 and Python 3. First installation needs network access for dependencies and Electron.
 
