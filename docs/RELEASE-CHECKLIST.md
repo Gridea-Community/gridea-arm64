@@ -24,6 +24,8 @@ Use this checklist for Gridea for ARM64 releases. Build from the intended releas
 
 ## 4. Publish bilingual notes
 
+Use [GitHub Releases](https://github.com/Gridea-Community/gridea-arm64/releases) for published notes. The two [archived Beta notes](releases/) predate the available release history.
+
 - Write clear Chinese and English notes with Markdown bullets. Omit the final Chinese full stop (。) on bullet items; keep ordinary punctuation in English.
 - Call out any migration and backup steps and link to the maintained [installation and upgrade guide](INSTALL.md). Confirm that both READMEs, the guide and the release notes agree on where to download and how to upgrade.
 - Have the maintainer review both languages before publication.
@@ -42,19 +44,3 @@ gh api --paginate --slurp 'repos/Gridea-Community/gridea-arm64/releases?per_page
 Commit the resulting `updates.json` at the repository root on `master` after every public stable or Beta release. Regenerate it after withdrawing a release or replacing its notes. The generator requires the expected tag to have a matching ARM64 ZIP and publishes only the metadata the app needs. It keeps the newest eligible stable release and the newest eligible Beta, when present. Both the manifest and GitHub fallback show stable clients only newer stable releases. A Beta can see a later Beta or a stable release whose numeric version is greater than the Beta’s numeric version. For example, `v0.1.7-Beta.2` can see `v0.1.7-Beta.3` and `v0.1.7.1`, while `v0.1.7` is skipped.
 
 Verify the GitHub Raw response with a GET carrying `Origin: app://.`. Check for HTTP 200, UTF-8, and `Access-Control-Allow-Origin: *`, then compare the downloaded JSON with the generated file. The client accepts JSON served as plain text. Allow for GitHub Raw caching and the client's five-minute cache when verifying a new release.
-
-## Historical verification: November 2026
-
-These checks applied to the local 0.9.3.8 preview import, not to later releases.
-
-### Verified locally
-
-- Full Vue/TypeScript and webpack ARM64 build passed.
-- Security, persistence, file-access, preview and five compiler-entry-point regression checks passed.
-- Invalid Vue templates stop the build gate.
-- Portable sample-site tests passed for fly, notes, paper and simple (one synthetic published article and five HTML pages each); invalid LESS rejected.
-- Renamed package passed ARM64, display-name, icon, resource and ad-hoc signature checks.
-- Original MIT LICENSE preserved byte-for-byte.
-- Limited scan for local home paths, personal identifiers, common GitHub/AWS token formats and private-key headers found no matches in the imported source snapshot. This is not a guarantee that every possible secret format is detected.
-
-Validation reused an existing pinned dependency installation via a temporary symlink. The symlink and generated build outputs were removed afterward. A fresh network installation in an unrelated checkout has not been repeated for this snapshot. Before public binary distribution, perform that check plus full application and downloaded-install acceptance.
