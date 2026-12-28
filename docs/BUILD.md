@@ -1,10 +1,10 @@
 # Build notes
 
-See the [build commands](README.en.md) and [contributor checks](CONTRIBUTING.md). Packaging is explicit and does not publish. The default output is release/ inside this repository. `--output PATH` may select another destination.
+See the [build commands](../README.en.md) and [contributor checks](../CONTRIBUTING.md). Packaging is explicit and does not publish. The default output is release/ inside this repository. `--output PATH` may select another destination.
 
 The build runs mandatory Vue/TypeScript checks, webpack 5 renderer/main/preload/worker builds and runtime-only Vue module auditing. No Vue CLI or OpenSSL legacy-provider flag is used.
 
-Keep `pnpm-lock.yaml` and `patchedDependencies` together. Postinstall applies the Markdown compatibility patch. Only Electron dependency build scripts are enabled. See [stylesheet provenance](PROVENANCE.md) for the compiled Tailwind CSS.
+Keep `pnpm-lock.yaml` and `patchedDependencies` together. Postinstall applies the Markdown compatibility patch. Only Electron dependency build scripts are enabled. See [stylesheet provenance](../PROVENANCE.md) for the compiled Tailwind CSS.
 
 `verify-arm64-package.py --app PATH` checks ARM64, display name, icon, expected resources, sample themes and signature integrity. It does not assert Developer ID identity, Hardened Runtime, notarization or complete runtime acceptance.
 

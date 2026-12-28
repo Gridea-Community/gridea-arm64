@@ -4,7 +4,7 @@ Use Node.js 22.22.2 LTS / 24.15+ LTS / 26+ and the pinned pnpm version. Install 
 
 Keep generated output, local profiles, third-party site backups and credentials out of Git. Use the public sample themes for tests. Report appearance changes with light/dark screenshots, and distinguish automated checks from actual application testing.
 
-This repository does not automatically publish or deploy. See [build and packaging notes](BUILD-ARM64.md), the [release checklist](docs/RELEASE-CHECKLIST.md) and [security reporting guidance](SECURITY.md). Contributions remain under the repository MIT license; preserve third-party license notices.
+This repository does not automatically publish or deploy. See [build and packaging notes](docs/BUILD.md), [Remote API notes](docs/DEVELOPMENT.md) and [security reporting guidance](SECURITY.md). Contributions remain under the repository MIT license; preserve third-party license notices.
 
 For Markdown or editor changes, run pnpm test:markdown and the packaged runtime checks with GRIDEA_TEST_MONACO=1. Keep the editor and Markdown extension on the shared ESM entry, and verify matching KaTeX styles and fonts in generated pages.
 

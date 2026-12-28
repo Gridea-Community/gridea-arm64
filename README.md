@@ -6,7 +6,7 @@ Gridea for ARM64 是社区维护的 Markdown 写作与静态博客生成工具�
 
 **[正式版 v0.1.9.1 · Build 72](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1)** · Apple 芯片 Mac · macOS 13 或更高版本
 
-[下载最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [历史版本](https://github.com/Gridea-Community/gridea-arm64/releases) · [安装与升级指南](docs/INSTALL.md) · [开发路线图](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
+[下载最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [历史版本](https://github.com/Gridea-Community/gridea-arm64/releases) · [安装与升级指南](docs/INSTALL.md) · [使用指南](https://github.com/Gridea-Community/gridea-arm64/wiki) · [开发路线图](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
 ## 快速开始
 
@@ -19,13 +19,13 @@ Gridea for ARM64 是社区维护的 Markdown 写作与静态博客生成工具�
 - **整理文章**　按分类、标签或状态筛选。先勾选一篇文章，再按住 `Shift` 点击另一篇的复选框，即可连续选择一段文章。
 - **链接到小标题**　锚点保留中文原文，重名时依次追加 `-1`、`-2`。升级后请先预览旧文章，检查指向旧锚点的链接。
 - **选择主题**　新站点默认启用 Notes，另有 Fly、Paper 和 Simple。升级应用会保留已有站点的主题文件与自定义配置。
-- **远程编辑**　[Gridea Remote](docs/REMOTE-EDITOR.md) 默认关闭，可按需启用。自建中继建议使用 Remote Relay v0.1.16 或更高版本。开发者可参阅[远程分类与自定义 SEO 接入说明](docs/REMOTE-ARTICLE-OPTIONS.md)。
+- **远程编辑**　[Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote) 默认关闭，可按需启用。自建中继建议使用 Remote Relay v0.1.16 或更高版本。开发者可参阅[远程分类与自定义 SEO 接入说明](docs/DEVELOPMENT.md)。
 
 欢迎通过 [GitHub Issues](https://github.com/Gridea-Community/gridea-arm64/issues) 反馈问题或提出建议，也可使用[简体中文需求表单](https://my.feishu.cn/share/base/form/shrcnMVEdVzGqIU2OlKmsx63YZd)。
 
 ## 从源码构建
 
-如需复现发行包，请检出对应的 Git 标签或发布说明指定的构建提交。另见[构建与 DMG 打包说明](BUILD-ARM64.md)和[贡献指南](CONTRIBUTING.md)。
+如需复现发行包，请检出对应的 Git 标签或发布说明指定的构建提交。另见[构建与 DMG 打包说明](docs/BUILD.md)和[贡献指南](CONTRIBUTING.md)。
 
 需要 Apple Silicon Mac、macOS 13+、Node.js 22.22.2+（22 系列）、24.15.0+（24 系列）或 26+、pnpm 10.20.0 和 Python 3。首次安装需要联网下载依赖和 Electron。
 
@@ -47,10 +47,6 @@ python3 scripts/verify-arm64-package.py
 ## 使用现有站点
 
 自 v0.1.6 起，应用资料保存在 `~/Library/Application Support/Gridea`，新草稿恢复快照位于其中的 `draft-recovery/`。升级前请保存草稿、退出原版和旧版应用，备份应用资料与整个站点目录，并先测试站点副本。
-
-### v0.1.5 及更早版本
-
-旧 ARM64 版本的应用偏好和已有草稿快照仍留在 `~/Library/Application Support/Gridea ARM Preview`（如旧版支持草稿恢复）。v0.1.6 在新目录尚未配置站点时沿用旧版本保存的站点路径，站点文件留在原处。若旧版检测不到更新，可从上方的「下载最新正式版」手动下载安装。具体步骤及验证范围见[安装与升级指南](docs/INSTALL.md)。
 
 只使用可信主题。隔离测试覆盖内置主题，第三方主题、各版本 macOS、真实部署及整套旧版升级与回退尚未完整验收。Vue 3 模板在构建时编译，渲染进程启用沙盒，参见[安全说明](SECURITY.md)。
 

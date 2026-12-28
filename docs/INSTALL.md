@@ -12,7 +12,7 @@ v0.1.9.1 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦�
 
 - v0.1.9.1 会在下次预览或同步时重新生成标题锚点和目录。请先检查常用的文章内链接，尤其是其他页面手动引用的旧锚点。
 - 应用升级不会自动替换已有的同名主题。若要采用新版内置主题，请先备份原主题和自定义配置，在站点副本中对比并手动更新。
-- 使用 [Gridea Remote](REMOTE-EDITOR.md) 时，建议搭配 Remote Relay v0.1.16 或更新版本。仅升级至 v0.1.9.1 无需重新配对。
+- 使用 [Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote) 时，建议搭配 Remote Relay v0.1.16 或更新版本。仅升级至 v0.1.9.1 无需重新配对。
 
 ### 从 v0.1.5 或更早的 ARM64 版本升级
 
@@ -27,9 +27,7 @@ v0.1.9.1 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦�
 3. 首次打开后在设置中核对站点路径。先用副本验证编辑、图片、保存后重开、生成和预览。同一站点目录应由一个应用实例编辑。若需要测试同步，使用隔离的发布目标，并先核对仓库、分支与域名。
 4. 如需回退，使用旧应用及升级前的备份，另存当前数据。站点如果仍在旧 `Gridea ARM Preview` 下，请保留该目录。
 
-### 验证范围
-
-本次源码同步在 Apple 芯片 Mac 的隔离资料中验证了全新初始化、旧站点路径继承和新目录已有配置的情况，并测试了新版本强制退出后的草稿恢复和四个内置主题。完整历史版本逐版升级与回退、真实站点部署、第三方主题和全部受支持的 macOS 版本尚未逐项实测。仅使用可信主题。反馈时请附构建号、系统版本、芯片、主题和复现步骤，并移除令牌、私钥和私人内容。
+仅使用可信主题。第三方主题和历史版本的升级、回退请先在站点副本中测试。反馈问题时请注明构建号、系统版本、芯片、主题和复现步骤，并移除凭据及私人内容。
 
 ## English
 
@@ -43,7 +41,7 @@ v0.1.9.1 is ad-hoc signed and has not been notarized by Apple. If Gatekeeper blo
 
 - The next preview or sync regenerates heading anchors and tables of contents. Check links to older anchors, especially links added manually on other pages.
 - Upgrading the app preserves existing themes with the same name. To adopt a newer bundled theme, back up the theme and its settings, then compare and update the files manually on a copy of your site.
-- For [Gridea Remote](REMOTE-EDITOR.md), we recommend Remote Relay v0.1.16 or later. Upgrading to v0.1.9.1 alone does not require pairing again.
+- For [Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote), we recommend Remote Relay v0.1.16 or later. Upgrading to v0.1.9.1 alone does not require pairing again.
 
 ### Upgrade from v0.1.5 or an earlier ARM64 release
 
@@ -58,6 +56,4 @@ v0.1.9.1 is ad-hoc signed and has not been notarized by Apple. If Gatekeeper blo
 3. Check the site path in Settings after the first launch. Test editing, images, reopening saved content, generation, and preview on a copy. Edit each site directory from only one app instance at a time. If you test syncing, use a disposable destination and verify its repository, branch, and domain.
 4. To roll back, use the older app with backups taken before upgrading and keep a separate copy of current data. Keep the old `Gridea ARM Preview` directory if it still contains your site.
 
-### Verification coverage
-
-This source sync was tested on an Apple Silicon Mac with isolated profiles. It covered clean initialization, reuse of a saved legacy site path, respect for an existing site configuration, draft recovery after a forced exit in the new version, and the four bundled themes. Full upgrades and rollbacks from each historical release, production deployments, third-party themes, and every supported macOS version have yet to be tested individually. Use trusted themes only. When reporting an issue, include the build number, macOS version, chip, theme, and steps to reproduce. Remove credentials and private content.
+Use trusted themes only. Test third-party themes, upgrades and rollbacks on a site copy first. When reporting a problem, include the build number, macOS version, chip, theme and steps to reproduce. Remove credentials and private content.

@@ -6,7 +6,7 @@ Gridea for ARM64 is a community-maintained Markdown editor and static blog gener
 
 **[Stable release v0.1.9.1 · Build 72](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1)** · Apple Silicon · macOS 13 or later
 
-[Download the latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [Release history](https://github.com/Gridea-Community/gridea-arm64/releases) · [Installation and upgrade guide](docs/INSTALL.md) · [Roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
+[Download the latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [Release history](https://github.com/Gridea-Community/gridea-arm64/releases) · [Installation and upgrade guide](docs/INSTALL.md) · [Wiki](https://github.com/Gridea-Community/gridea-arm64/wiki) · [Roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
 ## Getting started
 
@@ -19,13 +19,13 @@ Gridea for ARM64 is a community-maintained Markdown editor and static blog gener
 - **Organize posts.** Filter by category, tag or status. Shift-click a second checkbox to select a range of posts.
 - **Link to headings.** Chinese characters stay readable in anchors. Duplicate headings get suffixes such as `-1` and `-2`. Preview older posts and check any links that point to previous anchors.
 - **Choose a theme.** New sites start with Notes. Fly, Paper and Simple are also included. Upgrading the app preserves existing theme files and settings.
-- **Edit remotely.** [Gridea Remote](docs/REMOTE-EDITOR.md) is optional and off by default. For self-hosting, we recommend Remote Relay v0.1.16 or later. Developers can consult the [category and SEO integration guide](docs/REMOTE-ARTICLE-OPTIONS.md).
+- **Edit remotely.** [Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote) is optional and off by default. For self-hosting, we recommend Remote Relay v0.1.16 or later. Developers can consult the [category and SEO integration guide](docs/DEVELOPMENT.md).
 
 Report bugs or request features in [GitHub Issues](https://github.com/Gridea-Community/gridea-arm64/issues) or use the [Simplified Chinese request form](https://my.feishu.cn/share/base/form/shrcnMVEdVzGqIU2OlKmsx63YZd).
 
 ## Build from source
 
-To reproduce a release, check out its Git tag or the build commit in its release notes. See [build and DMG instructions](BUILD-ARM64.md) and [contribution guidelines](CONTRIBUTING.md).
+To reproduce a release, check out its Git tag or the build commit in its release notes. See [build and DMG instructions](docs/BUILD.md) and [contribution guidelines](CONTRIBUTING.md).
 
 Requires Apple Silicon macOS 13+, Node.js 22.22.2+ on the 22 line, 24.15.0+ on the 24 line, or 26+, pnpm 10.20.0 and Python 3. First installation needs network access for dependencies and Electron.
 
@@ -47,10 +47,6 @@ You’ll find the app at `release/Gridea for ARM64.app`. The commands above use 
 ## Using an existing site
 
 Since v0.1.6, app data has been stored in `~/Library/Application Support/Gridea`, and new recovery snapshots are saved in its `draft-recovery/` folder. Before upgrading, save drafts, quit upstream Gridea and older ARM64 builds, and back up app data and the entire site directory. Test a copy first.
-
-### v0.1.5 and earlier
-
-Earlier ARM64 builds keep their app preferences and existing recovery snapshots in `~/Library/Application Support/Gridea ARM Preview` if the version supports recovery. If the new app data directory has no site configuration, v0.1.6 reuses the saved site path. The site files stay in place. If the older app cannot detect an update, download and install the latest stable release manually using the link above. See the [installation and upgrade guide](docs/INSTALL.md) for steps and verification coverage.
 
 Use trusted themes only. Isolated tests cover the bundled themes. Third-party themes, all supported macOS versions, production deployment, and full upgrades and rollbacks from older releases have yet to be fully tested. The Vue 3 templates are compiled at build time and the renderer is sandboxed. See the [security notes](SECURITY.md).
 
