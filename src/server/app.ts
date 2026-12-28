@@ -60,6 +60,7 @@ export default class App {
 
   monitor = new SiteMonitor(this)
 
+  onSiteChanged?: () => void
   remote = new RemoteConnection(this, new RemotePreference(() => this.app.getPath('userData')))
 
   constructor(setting: IApplicationSetting) {
@@ -202,7 +203,10 @@ export default class App {
         this.updateStaticServer()
         if (previous !== this.appDir) this.remote.switchSite()
       }
-      if (previous !== this.appDir) this.monitor.rebind()
+      if (previous !== this.appDir) {
+        this.monitor.rebind()
+        this.onSiteChanged?.()
+      }
       return true
     } catch (e) {
       this.appDir = previous

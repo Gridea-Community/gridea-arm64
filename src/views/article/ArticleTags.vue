@@ -42,6 +42,12 @@ function schedule(event: MouseEvent) {
   // Ignore brief pointer crossings. Measure just once, after the hover settles.
   window.addEventListener('scroll', onScroll, true)
   timer = window.setTimeout(() => {
+    const label = anchor.querySelector<HTMLElement>('.first-tag')
+    const folded = anchor.querySelector('.tag-total')
+    if (!folded && (!label || label.scrollWidth <= label.clientWidth)) {
+      hide()
+      return
+    }
     const rect = anchor.getBoundingClientRect()
     const above = rect.top > window.innerHeight / 2
     position.value = {

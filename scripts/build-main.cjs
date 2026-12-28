@@ -1,4 +1,5 @@
 require('./check-build.cjs')
+require('./build-selection-menu.cjs')
 const webpack = require('webpack')
 const path = require('path')
 const fs = require('node:fs')
@@ -24,9 +25,8 @@ webpack([{
     parser: { parse: source => Object.fromEntries(Object.entries(JSON.parse(source)).map(([name, { path }]) => [name, { path }])) },
   }, { test: /\.ts$/, loader: 'ts-loader', options: { transpileOnly: true } }] },
   plugins: [new webpack.DefinePlugin({ __static: '__dirname', 'process.env.NODE_ENV': JSON.stringify('production') })],
-}, {
-  mode: 'production', target: 'webworker',
-  entry: './node_modules/monaco-editor/esm/vs/editor/editor.worker.js',
-  output: { path: path.resolve('dist_electron/bundled'), filename: 'editor.worker.js' },
 }], (err, stats) => { if(err) throw err; console.log(stats.toString({ colors: false, modules: false })); if(stats.hasErrors()) { process.exitCode=1; return }
+  for (const name of ['mcp-stdio.cjs', 'mcp-bridge.cjs']) {
+    fs.copyFileSync(path.resolve('scripts', name), path.resolve('dist_electron/bundled', name))
+  }
   fs.writeFileSync(path.resolve('dist_electron/bundled/runtime-dependencies.json'), JSON.stringify([...runtimeDependencies].sort(), null, 2)) })

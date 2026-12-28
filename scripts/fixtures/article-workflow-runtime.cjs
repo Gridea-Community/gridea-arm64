@@ -17,17 +17,36 @@ module.exports = {
       for (let index = 0; index < 43; index += 1) {
         const file = path.join(postsPath, 'article-workflow-' + index + '.md')
         const title = index === 22 ? '标题中文词条' : 'Fixture ' + index
-        const tags = index === 7 ? '[中文词条, Second, Third]' : '[]'
+        const tags = index === 7 ? '[中文词条, Second, Third]' : index === 1 ? '[Standalone]' : '[]'
         const body = index === 0 ? '中文词条' : ''
         const date = new Date(Date.UTC(2026, 11, 7, 0, 0, -index)).toISOString()
         fs.writeFileSync(file, ['---', 'title: ' + title, 'date: "' + date + '"',
-          'published: true', 'tags: ' + tags, '---', body].join('\n'), { flag: 'wx' })
+          'published: true', ...(index === 1 ? ['category: Example'] : []), 'tags: ' + tags, '---', body].join('\n'), { flag: 'wx' })
         files.push(file)
       }
       await wait(async () => {
         const count = await reload()
         return count === files.length + 2 && (await titles())[0] === 'Fixture 0'
       })
+      const row = "document.querySelectorAll('.post-container')[1]"
+      const tag = row + ".querySelector('.post-tag-list')"
+      assert.equal(await run(row + ".querySelector('.article-category').hasAttribute('title')"), false)
+      const hover = () => run(tag + ".dispatchEvent(new MouseEvent('mouseenter'))")
+      const leave = () => run(tag + ".dispatchEvent(new MouseEvent('mouseleave'))")
+      const noTip = () => run("new Promise(resolve => setTimeout(() => resolve(!document.querySelector('.all-tags')), 180))")
+      await hover()
+      assert.ok(await noTip(), 'A fully visible tag needs no tooltip')
+      await leave()
+      await run(tag + ".style.maxWidth = '40px'")
+      await hover()
+      await wait(() => run("document.querySelector('.all-tags')?.textContent === 'Standalone'"))
+      await leave()
+      await wait(() => run("!document.querySelector('.all-tags')"))
+      await run(tag + ".style.maxWidth = ''")
+      await hover()
+      assert.ok(await noTip(), 'Expanding the label removes the tooltip')
+      await leave()
+      console.log('PASS category and full, truncated and restored tag labels')
       const listViewport = "document.querySelector('.articles-page').closest('.right-container')"
       await run(listViewport + ".scrollTo({top:" + listViewport + ".scrollHeight,behavior:'instant'})")
       assert.ok(await run(listViewport + '.scrollTop > 0'))
@@ -44,7 +63,9 @@ module.exports = {
       })()`)
       await wait(async () => (await titles()).length === 3)
       assert.deepEqual(await titles(), ['标题中文词条', 'Fixture 0', 'Fixture 7'])
-      await run("document.querySelector('.post-tag-list').dispatchEvent(new MouseEvent('mouseenter'))")
+      // Let the search-driven scroll reset finish before hovering the folded label.
+      await run("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))")
+      await run("document.querySelector('.post-tag-list .tag-total').parentElement.dispatchEvent(new MouseEvent('mouseenter'))")
       await wait(() => run("!!document.querySelector('.all-tags')"))
       assert.deepEqual(await run("Array.from(document.querySelectorAll('.all-tags > div'), el => el.textContent)"),
         ['中文词条', 'Second', 'Third'])
@@ -71,7 +92,7 @@ module.exports = {
     const readLayout = () => run(`(() => {
       const pane = document.querySelector('.split-preview-pane')
       const picker = document.querySelector('.split-preview-toggle')
-      const editor = document.querySelector('.monaco-editor')
+      const editor = document.querySelector('.cm-editor')
       if (!pane || !editor) return null
       return {
         sideBySide: editor.getBoundingClientRect().right <= pane.getBoundingClientRect().left + 1,
@@ -90,7 +111,7 @@ module.exports = {
     const toggle = () => run("document.querySelector('.split-preview-toggle').click()")
     const scrollPositions = () => run(`(() => {
       const walk = vm => typeof vm.previewPost === 'function' ? vm : vm.$children.map(walk).find(Boolean)
-      const editor = walk(document.querySelector('#app').__vue__).$refs.monacoMarkdownEditor
+      const editor = walk(document.querySelector('#app').__vue__).$refs.codeMirrorMarkdownEditor
       const pane = document.querySelector('.split-preview-pane')
       return [editor.getScrollProgress(), pane.scrollTop / (pane.scrollHeight - pane.clientHeight)]
     })()`)
@@ -138,13 +159,30 @@ module.exports = {
       await click(settingsButton)
       await wait(() => run("document.querySelector('.editor-settings-toggle').getAttribute('aria-expanded') === 'false'"))
       const [editorStart, previewStart] = await scrollPositions()
-      await wheel('.monaco-editor', 720)
+      await wheel('.cm-editor', 720)
       await waitForScroll('Editor scroll', (left, right) =>
-        left > editorStart + 0.001 && right > previewStart + 0.001 && Math.abs(left - right) < 0.001)
+        left > editorStart + 0.001 && right > previewStart + 0.001 && Math.abs(left - right) < 0.01)
       const [beforeEditorWheel, beforePreviewWheel] = await scrollPositions()
       await wheel('.split-preview-pane', 675)
       await waitForScroll('Preview scroll', (left, right) =>
-        right > beforePreviewWheel + 0.001 && left > beforeEditorWheel + 0.001 && Math.abs(left - right) < 0.001)
+        right > beforePreviewWheel + 0.001 && left > beforeEditorWheel + 0.001 && Math.abs(left - right) < 0.01)
+      // A late layout shift above the reading position must not move the source.
+      await run(`(() => {
+        const pane = document.querySelector('.split-preview-pane')
+        pane.querySelector('h2').style.paddingBottom = '1600px'
+        const editor = document.querySelector('.post-editor .cm-scroller')
+        editor.scrollTop = editor.scrollHeight * 0.45
+      })()`)
+      await waitForScroll('Uneven blocks', (left, right) => left > 0.4 && right > left + 0.025)
+      const [beforeReverse] = await scrollPositions()
+      await wheel('.split-preview-pane', -550)
+      await waitForScroll('Reverse direction', (left, right) => left < beforeReverse - 0.01 && right > left + 0.025)
+      await run("document.querySelector('.post-editor .cm-scroller').scrollTop = 1e7")
+      await waitForScroll('Bottom', (left, right) => left > 0.999 && right > 0.999)
+      await run("document.querySelector('.split-preview-pane').scrollTop = 0")
+      await waitForScroll('Top', (left, right) => left === 0 && right === 0)
+      await run("document.querySelector('.split-preview-pane h2').style.paddingBottom = ''; document.querySelector('.post-editor .cm-scroller').scrollTop = 1200")
+      await waitForScroll('Restored layout', (left, right) => left > 0 && right > 0 && Math.abs(left - right) < 0.01)
       await click(settingsButton)
       await wait(() => run(`document.querySelector('${syncSwitch}')?.getAttribute('aria-checked') === 'true'`))
       await click(syncSwitch)
@@ -171,6 +209,21 @@ module.exports = {
       }
     })()`)
     await wait(() => run("!document.querySelector('.article-update-page.is-entering')"))
+    // Non-split scroll viewport extends into side margins while the text stays centered.
+    await updateForm({ content: Array.from({ length: 90 }, (_, n) => 'Paragraph ' + n + '\n\n' + 'Writing sample '.repeat(4)).join('\n\n') })
+    await wait(() => run("document.querySelector('.cm-scroller').scrollHeight > document.querySelector('.cm-scroller').clientHeight + 300"))
+    const wideScrollLayout = await run(`(() => {
+      const scroller = document.querySelector('.cm-scroller'), body = document.querySelector('.cm-content')
+      const s = scroller.getBoundingClientRect(), b = body.getBoundingClientRect()
+      const x = Math.round((s.left + b.left) / 2), y = Math.round(s.top + s.height / 2)
+      return { viewport: s.width, body: b.width, x, y, sideMargin: b.left - s.left, hit: scroller.contains(document.elementFromPoint(x,y)) }
+    })()`)
+    assert.ok(wideScrollLayout.viewport > wideScrollLayout.body + 80, JSON.stringify(wideScrollLayout))
+    assert.ok(wideScrollLayout.body <= 729 && wideScrollLayout.hit, JSON.stringify(wideScrollLayout))
+    await run("document.querySelector('.cm-scroller').scrollTop = 0")
+    await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', {type:'mouseWheel', x:wideScrollLayout.x, y:wideScrollLayout.y, deltaY:600, deltaX:0})
+    await wait(() => run("document.querySelector('.cm-scroller').scrollTop > 100"))
+    console.log('PASS full-width single-pane scrolling from outside the centered text column')
     await toggle()
     let contentApplied = false
     try {
@@ -206,7 +259,7 @@ module.exports = {
               title: font('.split-preview-pane .preview-title'),
               editorTitle: font('.editor-wrapper input.post-title'),
               body: font('.split-preview-pane .preview-container'),
-              editorBody: font('.monaco-editor .view-lines'),
+              editorBody: font('.cm-editor .cm-content'),
             }
           })()`)
           assert.equal(fonts.title, fonts.editorTitle)

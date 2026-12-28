@@ -1,10 +1,12 @@
 # Build notes
 
+New v0.1.10 builds require macOS 15.0 or later on Apple Silicon and Xcode Command Line Tools for the native selection menu. The app bundle declares this minimum independently of Electron’s own deployment target.
+
 See the [build commands](../README.en.md) and [contributor checks](../CONTRIBUTING.md). Packaging is explicit and does not publish. The default output is release/ inside this repository. `--output PATH` may select another destination.
 
-The build runs mandatory Vue/TypeScript checks, webpack 5 renderer/main/preload/worker builds and runtime-only Vue module auditing. No Vue CLI or OpenSSL legacy-provider flag is used.
+The build runs mandatory Vue/TypeScript checks, webpack 5 renderer/main/preload builds and runtime-only Vue module auditing. No Vue CLI or OpenSSL legacy-provider flag is used.
 
-Keep `pnpm-lock.yaml` and `patchedDependencies` together. Postinstall applies the Markdown compatibility patch. Only Electron dependency build scripts are enabled. See [stylesheet provenance](../PROVENANCE.md) for the compiled Tailwind CSS.
+pnpm-lock.yaml is required. Use frozen-lockfile; postinstall applies the legacy Markdown compatibility patch. Only Electron dependency build scripts are enabled. Verify the Markdown compatibility patch as part of pnpm test. See [stylesheet provenance](../PROVENANCE.md) for the compiled Tailwind CSS.
 
 `verify-arm64-package.py --app PATH` checks ARM64, display name, icon, expected resources, sample themes and signature integrity. It does not assert Developer ID identity, Hardened Runtime, notarization or complete runtime acceptance.
 

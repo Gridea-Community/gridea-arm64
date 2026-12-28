@@ -95,16 +95,16 @@
           v-model:value="form.title"
           @change="handleTitleChange"
           @keydown="handleInputKeydown"
+          @contextmenu.capture="handleTitleNativeMenu"
         ></a-input>
-        <monaco-markdown-editor
-          ref="monacoMarkdownEditor"
+        <code-mirror-markdown-editor
+          ref="codeMirrorMarkdownEditor"
           v-model:value="form.content"
           @keydown="handleInputKeydown"
-          @scroll-progress="syncPreviewScroll"
           :isPostPage="true"
           :fluid="splitPreview"
           class="post-editor"
-        ></monaco-markdown-editor>
+        ></code-mirror-markdown-editor>
         <div class="right-tool-container">
           <a-tooltip
             placement="left"
@@ -256,9 +256,10 @@
               <i class="zwicon-slider-circle-h" aria-hidden="true"></i>
             </button>
           </a-popover>
-          <a-popover placement="leftBottom" :align="{ offset: [-4, -40] }" trigger="click" :arrow="false">
+          <a-popover placement="leftBottom" :align="{ offset: [-4, -40] }" trigger="click" :arrow="false"
+            transition-name="" :open="shortcutsOpen" @openChange="toggleShortcuts">
             <template #content>
-              <div class="keyboard-container">
+              <div class="keyboard-container" @mouseleave="previewShortcut()" @keydown.esc="toggleShortcuts(false)">
                 <div class="keyboard-tip">{{ $t('shortcuts.hint') }}</div>
                 <div
                   class="item"
@@ -270,7 +271,14 @@
                   }}</a-divider>
                   <div class="list">
                     <div
-                      class="list-item"
+                      class="list-item" role="button" tabindex="0"
+                      :data-action="listItem.action"
+                      @mousedown.prevent
+                      @mouseenter="previewShortcut(listItem.action)"
+                      @mouseleave="previewShortcut()"
+                      @click="applyShortcut(listItem.action)"
+                      @keydown.enter.prevent="activateControl($event)"
+                      @keydown.space.prevent="activateControl($event)"
                       v-for="(listItem, listIndex) in item.list"
                       :key="listIndex"
                     >
@@ -313,11 +321,11 @@
         v-if="splitPreview"
         ref="splitPreviewPane"
         class="split-preview-pane"
+        :class="{ 'is-linked': syncSplitPreviewScroll }"
         :aria-label="String($t('preview'))"
         tabindex="0"
-        @scroll.passive="syncEditorScroll"
       >
-        <article-preview :title="form.title" :content="form.content" />
+        <article-preview split @rendered="splitLink?.refresh()" :title="form.title" :content="form.content" />
       </section>
 
       <a-drawer
@@ -507,6 +515,7 @@
 import { defineComponent, h, markRaw, type PropType, type VNode } from 'vue'
 import { useInjectPanel, useProvidePanel } from 'ant-design-vue/es/vc-picker/PanelContext'
 
+import { titleLayout } from '@/helpers/selection-layout'
 import shell from '@/helpers/renderer-link'
 
 import localFilePath from '@/helpers/local-file'
@@ -524,13 +533,12 @@ import {
   isDraftSnapshot,
 } from '@/helpers/draft-recovery'
 
-import * as monaco from 'monaco-editor'
-
 import ArticlePreview from '@/components/ArticlePreview.vue'
 
 import { wordCount, timeCalc } from '../../helpers/words-count'
 
-import MonacoMarkdownEditor from '../../components/MonacoMarkdownEditor/Index.vue'
+import { linkSplitScroll } from '@/helpers/split-scroll'
+import CodeMirrorMarkdownEditor from '../../components/CodeMirrorMarkdownEditor/Index.vue'
 
 import EmojiCard from '../../components/EmojiCard/Index.vue'
 
@@ -559,7 +567,7 @@ const DatePanelWithoutHoverPreview = defineComponent({
 export default defineComponent({
   name: 'ArticleUpdate',
   components: {
-    MonacoMarkdownEditor,
+    CodeMirrorMarkdownEditor,
     ArticlePreview,
     EmojiCard,
   },
@@ -612,7 +620,7 @@ export default defineComponent({
       splitPreview,
       editorSettingsVisible: false,
       syncSplitPreviewScroll: localStorage.getItem('syncSplitPreviewScroll') === 'true',
-      syncedPreviewTop: null as number | null,
+      splitLink: null as ReturnType<typeof linkSplitScroll> | null,
       changedAfterLastSave,
       entering,
       form,
@@ -625,9 +633,14 @@ export default defineComponent({
       saving,
       postStatusTip,
       originalFileName,
+      shortcutsOpen: false,
       postRevision,
       fileNameChanged,
     }
+  },
+  watch: {
+    splitPreview: { handler: 'updateSplitLink', flush: 'post' },
+    syncSplitPreviewScroll: { handler: 'updateSplitLink', flush: 'post' },
   },
   computed: {
     shortcutKeys() {
@@ -740,35 +753,33 @@ export default defineComponent({
   methods: {
     setSyncSplitPreviewScroll(checked: boolean) {
       this.syncSplitPreviewScroll = checked
-      this.syncedPreviewTop = null
       localStorage.setItem('syncSplitPreviewScroll', String(checked))
-      if (!checked) return
-      const editor = this.$refs.monacoMarkdownEditor as InstanceType<typeof MonacoMarkdownEditor> | undefined
-      const progress = editor?.getScrollProgress()
-      if (progress != null) this.syncPreviewScroll(progress)
     },
-    syncPreviewScroll(progress: number) {
-      if (!this.syncSplitPreviewScroll) return
+    updateSplitLink() {
+      this.splitLink?.dispose()
+      this.splitLink = null
+      if (!this.splitPreview || !this.syncSplitPreviewScroll) return
+      const editor = this.$refs.codeMirrorMarkdownEditor as InstanceType<typeof CodeMirrorMarkdownEditor> | undefined
       const pane = this.$refs.splitPreviewPane as HTMLElement | undefined
-      if (!pane) return
-      const top = progress * (pane.scrollHeight - pane.clientHeight)
-      if (Math.abs(pane.scrollTop - top) < 1) return
-      pane.scrollTop = top
-      // The browser dispatches the resulting scroll asynchronously.
-      this.syncedPreviewTop = pane.scrollTop
-    },
-    syncEditorScroll(event: Event) {
-      const pane = event.currentTarget as HTMLElement
-      const fromEditor = this.syncedPreviewTop === pane.scrollTop
-      this.syncedPreviewTop = null
-      if (!this.syncSplitPreviewScroll || fromEditor) return
-      const range = pane.scrollHeight - pane.clientHeight
-      if (range <= 0) return
-      const editor = this.$refs.monacoMarkdownEditor as InstanceType<typeof MonacoMarkdownEditor> | undefined
-      editor?.setScrollProgress(pane.scrollTop / range)
+      if (editor?.editor?.view && pane) this.splitLink = markRaw(linkSplitScroll(editor.editor.view, pane))
     },
     renderDatePanel(panel: VNode): VNode {
       return h(DatePanelWithoutHoverPreview, null, () => panel)
+    },
+    toggleShortcuts(open: boolean) {
+      this.shortcutsOpen = open
+      if (!open) this.previewShortcut()
+    },
+    previewShortcut(action?: string) {
+      const component = this.$refs.codeMirrorMarkdownEditor as InstanceType<typeof CodeMirrorMarkdownEditor> | undefined
+      if (action) component?.formatter?.preview(action)
+      else component?.formatter?.clear()
+    },
+    applyShortcut(action: string) {
+      this.toggleShortcuts(false)
+      const component = this.$refs.codeMirrorMarkdownEditor as InstanceType<typeof CodeMirrorMarkdownEditor> | undefined
+      if (action === 'save') this.normalSavePost()
+      else component?.formatter?.apply(action)
     },
     activateControl(event: KeyboardEvent): any {
       if (event.repeat) return
@@ -1050,7 +1061,7 @@ export default defineComponent({
           uploadInput: any
           image: any
           articlePage: HTMLElement
-          monacoMarkdownEditor: any
+          codeMirrorMarkdownEditor: any
           previewContainer: HTMLElement
           pageTitle: HTMLElement
         }
@@ -1080,99 +1091,53 @@ export default defineComponent({
           for (const path of data) {
             let url = `![](${encodeURI(`file://${path.replace(/\\/g, '/')}`)})`
             url = url.replace(/\\/g, '/')
-            ;(
-              this.$refs as unknown as {
-                uploadInput: any
-                image: any
-                articlePage: HTMLElement
-                monacoMarkdownEditor: any
-                previewContainer: HTMLElement
-                pageTitle: HTMLElement
-              }
-            ).monacoMarkdownEditor.editor
-              .getModel()
-              .applyEdits([
-                {
-                  range: monaco.Range.fromPositions(
-                    (
-                      this.$refs as unknown as {
-                        uploadInput: any
-                        image: any
-                        articlePage: HTMLElement
-                        monacoMarkdownEditor: any
-                        previewContainer: HTMLElement
-                        pageTitle: HTMLElement
-                      }
-                    ).monacoMarkdownEditor.editor.getPosition(),
-                  ),
-                  text: url,
-                },
-              ])
+            const editorComp = this.$refs.codeMirrorMarkdownEditor as InstanceType<typeof CodeMirrorMarkdownEditor> | undefined
+            editorComp?.insertTextAtCursor?.(url)
           }
         },
       )
     },
     insertMore(): any {
-      ;(
-        this.$refs as unknown as {
-          uploadInput: any
-          image: any
-          articlePage: HTMLElement
-          monacoMarkdownEditor: any
-          previewContainer: HTMLElement
-          pageTitle: HTMLElement
-        }
-      ).monacoMarkdownEditor.editor
-        .getModel()
-        .applyEdits([
-          {
-            range: monaco.Range.fromPositions(
-              (
-                this.$refs as unknown as {
-                  uploadInput: any
-                  image: any
-                  articlePage: HTMLElement
-                  monacoMarkdownEditor: any
-                  previewContainer: HTMLElement
-                  pageTitle: HTMLElement
-                }
-              ).monacoMarkdownEditor.editor.getPosition(),
-            ),
-            text: '\n<!-- more -->\n',
-          },
-        ])
+      const editorComp = this.$refs.codeMirrorMarkdownEditor as InstanceType<typeof CodeMirrorMarkdownEditor> | undefined
+      editorComp?.insertTextAtCursor?.('\n<!-- more -->\n')
 
       ga.event('Post', 'Post - click-add-more', {})
     },
     handleEmojiSelect(emoji: any): any {
-      ;(
-        this.$refs as unknown as {
-          uploadInput: any
-          image: any
-          articlePage: HTMLElement
-          monacoMarkdownEditor: any
-          previewContainer: HTMLElement
-          pageTitle: HTMLElement
-        }
-      ).monacoMarkdownEditor.editor
-        .getModel()
-        .applyEdits([
-          {
-            range: monaco.Range.fromPositions(
-              (
-                this.$refs as unknown as {
-                  uploadInput: any
-                  image: any
-                  articlePage: HTMLElement
-                  monacoMarkdownEditor: any
-                  previewContainer: HTMLElement
-                  pageTitle: HTMLElement
-                }
-              ).monacoMarkdownEditor.editor.getPosition(),
-            ),
-            text: emoji,
-          },
-        ])
+      const editorComp = this.$refs.codeMirrorMarkdownEditor as InstanceType<typeof CodeMirrorMarkdownEditor> | undefined
+      editorComp?.insertTextAtCursor?.(emoji)
+    },
+    handleTitleNativeMenu(event: MouseEvent): any {
+      const target = event.target as HTMLInputElement | null
+      if (!target || target.tagName !== 'INPUT' || target.disabled || target.readOnly) return
+      event.preventDefault()
+      event.stopPropagation()
+      target.focus()
+      const start = target.selectionStart ?? 0
+      const end = target.selectionEnd ?? 0
+      const direction = target.selectionDirection || 'none'
+      if (start !== end) {
+        // Re-commit the selection with a real change inside the user gesture so
+        // Chromium pushes the selected text to AppKit before the first native
+        // menu of the process is built (otherwise Writing Tools is omitted).
+        target.setSelectionRange(end, end)
+        target.setSelectionRange(start, end, direction)
+      }
+      const original = target.value
+      const text = original.slice(start, end).trim()
+      const offset = original.indexOf(text, start)
+      const selection = text && text.length <= 8000 ? { text, ...titleLayout(target, offset, offset + text.length) } : null
+      requestAnimationFrame(() => requestAnimationFrame(async () => {
+        if (!target.isConnected) return
+        const result = await window.gridea.invoke('app-native-edit-menu', selection)
+        if (!selection || typeof result !== 'string' || !result.trim() || result === text || /[\r\n]/.test(result)
+          || !target.isConnected || target.disabled || target.readOnly || target.value !== original
+          || target.selectionStart !== start || target.selectionEnd !== end) return
+        target.focus()
+        target.setSelectionRange(offset, offset + text.length)
+        // Preserve Chromium's native undo stack and the normal input/change path.
+        document.execCommand('insertText', false, result)
+      }))
     },
     previewPost(): any {
       this.previewVisible = true
@@ -1212,6 +1177,7 @@ export default defineComponent({
     },
   },
   beforeUnmount(): any {
+    this.splitLink?.dispose()
     window.clearTimeout(this.recoveryTimer)
     window.removeEventListener('pagehide', this.persistRecovery)
   },
@@ -1387,7 +1353,8 @@ export default defineComponent({
     background: #fff;
     flex: 1;
     display: flex;
-    overflow: scroll;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .page-content.has-split-preview {
@@ -1403,11 +1370,10 @@ export default defineComponent({
       padding: 0 24px;
     }
     .post-title { width: 100%; }
-    .post-editor { min-height: 0; }
-    .post-editor :deep(.monaco-editor .scrollbar) {
-      position: absolute !important;
-      top: 0 !important;
-    }
+    .post-editor { min-height: 0; display: flex; flex-direction: column; }
+    .post-editor :deep(.gridea-cm-host) { flex: 1; min-height: 0; }
+    .post-editor :deep(.cm-editor) { min-height: 0; }
+    .post-editor :deep(.cm-scroller) { min-height: 0; }
   }
 
   &.is-entering {
@@ -1432,7 +1398,7 @@ export default defineComponent({
   border: none;
   // border-bottom: 1px solid #e8e8e8;
   display: block;
-  width: 728px;
+  width: min(728px, calc(100% - 88px));
   margin: 12px auto 12px;
   &:focus {
     box-shadow: none;
@@ -1515,17 +1481,7 @@ export default defineComponent({
 
   .post-editor {
     flex: 1;
-
-    :deep(.monaco-markdown-editor) {
-      width: 728px;
-    }
-
-    :deep(.monaco-editor) {
-      .scrollbar {
-        position: fixed !important;
-        top: 110px !important;
-      }
-    }
+    min-height: 0;
   }
 }
 .right-tool-container,
@@ -1591,6 +1547,7 @@ export default defineComponent({
 }
 
 .split-preview-pane {
+  &.is-linked { overflow-anchor: none; }
   min-width: 0;
   min-height: 0;
   overflow: auto;
@@ -1653,6 +1610,7 @@ export default defineComponent({
   }
   .list {
     .list-item {
+      cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: baseline;

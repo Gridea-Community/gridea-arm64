@@ -1,5 +1,8 @@
 <template>
   <div class="remote-setting">
+    <div class="remote-sections remote-overview">
+      <CapabilityGrid :items="remoteCapabilities" />
+    </div>
     <a-form layout="horizontal">
       <a-form-item label="启用 Gridea Remote" :label-col="{ span: 6 }" :wrapper-col="{ span: 12 }" :colon="false">
         <a-switch :checked="enabled" :loading="busy" aria-label="启用 Gridea Remote" @change="toggle" />
@@ -190,9 +193,15 @@
 <script setup lang="ts">
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CapabilityGrid from '@/components/CapabilityGrid.vue'
 import { QRCode } from 'ant-design-vue'
 import { ipcRenderer } from '@/helpers/renderer-bridge'
 import type { RelayVersion } from '@/server/remote-connection'
+
+const remoteCapabilities = [
+  ['ri-article-line', 'article'], ['ri-menu-line', 'menu'], ['ri-t-shirt-line', 'theme'],
+  ['ri-folder-line', 'mcpCategories'], ['ri-hashtag', 'mcpTags'], ['ri-rocket-line', 'syncSite'],
+]
 
 const remoteGuideURL = 'https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote'
 
@@ -508,6 +517,7 @@ onUnmounted(stopRefresh)
 </script>
 
 <style lang="less" scoped>
+.remote-overview { padding-top: 8px; line-height: 1.6; }
 .remote-setting { padding-bottom: 48px; color: var(--gridea-text, inherit); }
 .forget-local { margin-inline-start: 16px; }
 .remote-unconfigured { margin-inline-start: 10px; }

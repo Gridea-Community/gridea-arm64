@@ -23,7 +23,7 @@
         <i class="ri-calendar-line mr-1"></i>
         {{ $moment(post.data.date).format('YYYY-MM-DD') }}
       </div>
-      <div v-if="category" class="ml-2 article-category" :title="category">
+      <div v-if="category" class="ml-2 article-category">
         <i class="mr-1" :class="categoryIcons.get(category) || 'ri-folder-3-line'"></i>{{ category }}
       </div>
       <ArticleTags v-if="post.data.tags?.length" :tags="post.data.tags" />

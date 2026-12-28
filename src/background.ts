@@ -15,6 +15,7 @@ import {
 } from 'electron'
 import createProtocol from './helpers/protocol'
 import App from './server/app'
+import { LocalMcp } from './server/local-mcp'
 import Posts from './server/posts'
 import { exportSite } from './server/export-site'
 import messages from './assets/locales-menu'
@@ -95,6 +96,15 @@ ipcMain.handle('app-export-site', async (_event, expectedFolder, fields) => {
   }
 })
 ipcMain.handle('app-open-external', (_event, url) => shell.openExternal(url))
+let localMcp: LocalMcp | undefined
+ipcMain.handle('app-local-mcp', async (_event, folder, action, input) => {
+  try {
+    if (!localMcp) return { error: true }
+    if (action === 'indicator') return localMcp.indicator()
+    return await localMcp.desktop(folder, action, input)
+  } catch { return { error: true } }
+})
+
 ipcMain.handle('app-remote-editor', async (_event, action, value, name) => {
   const site = currentApp
   if (!site) return { error: '请先打开站点' }
@@ -191,11 +201,76 @@ ipcMain.on('app-refresh', () => {
   if (!quitting && win && !win.isDestroyed()) win.webContents.reload()
 })
 
-// Allow smoke tests to use an isolated profile and sample blog.
-if (process.env.GRIDEA_TEST_HOME) {
-  app.setPath('home', process.env.GRIDEA_TEST_HOME)
-  app.setPath('documents', process.env.GRIDEA_TEST_HOME)
-  app.setPath('userData', process.env.GRIDEA_TEST_HOME)
+// The native adapter receives only selected plain text, never a renderer-provided
+// handle. Keep the normal Chromium edit menu if AppKit has no selection actions.
+type SelectionMenu = {
+  prepare(handle: Buffer, text: string, layout: number[], family: string, done: (text: string | null, highlighting?: boolean) => void): boolean
+  cancel(): void
+}
+let selectionMenu: SelectionMenu | undefined
+ipcMain.handle('app-native-edit-menu', async (_event, selection) => {
+  if (quitting || !win || win.isDestroyed()) return
+  const owner = win
+  const site = currentApp
+  const contents = owner.webContents
+  selectionMenu?.cancel()
+  try {
+    const editable = await contents.executeJavaScript(
+      "(()=>{const a=document.activeElement;return Boolean(a&&(a.isContentEditable||((a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&!a.disabled&&!a.readOnly)))})()",
+    )
+    if (!editable || !win || win.isDestroyed()) return
+    const menuLabels = messages[menuLocaleByLanguage[selectedLanguage || systemLanguage(app.getLocale())]]
+    const menu = Menu.buildFromTemplate([
+      { role: 'undo', label: menuLabels.undo },
+      { role: 'redo', label: menuLabels.redo },
+      { type: 'separator' },
+      { role: 'cut', label: menuLabels.cut },
+      { role: 'copy', label: menuLabels.copy },
+      { role: 'paste', label: menuLabels.paste },
+      { role: 'selectAll', label: menuLabels.selectall },
+    ])
+    if (!selection || typeof selection.text !== 'string' || !selection.text.trim() || selection.text.length > 8000
+        || !Number.isFinite(selection.x) || !Number.isFinite(selection.y) || owner !== win || process.platform !== 'darwin') {
+      menu.popup({ window: owner, frame: contents.mainFrame })
+      return null
+    }
+    let finish: (value: string | null) => void
+    const result = new Promise<string | null>(resolve => { finish = resolve })
+    try {
+      selectionMenu ??= __non_webpack_require__(path.join(__dirname, 'selection-menu.node')) as SelectionMenu
+      const scale = contents.getZoomFactor()
+      const ready = selectionMenu.prepare(owner.getNativeWindowHandle(), selection.text,
+        [selection.x, selection.y, selection.width, selection.indent, selection.size, selection.height].map(n => n * scale).concat(selection.bold ? 1 : 0, selection.wraps ? 1 : 0),
+        selection.family, (value, highlighting) => {
+          if (highlighting) {
+            if (!contents.isDestroyed()) contents.send('native-selection-highlight')
+          } else finish(value)
+        })
+      if (!ready) finish!(null)
+    } catch {
+      finish!(null)
+    }
+    const timeout = setTimeout(() => selectionMenu?.cancel(), 180000)
+    try {
+      menu.popup({ window: owner, frame: contents.mainFrame })
+      const replacement = await result
+      if (owner === win && !owner.isDestroyed() && site === currentApp) return replacement
+    } finally {
+      clearTimeout(timeout)
+    }
+  } catch {
+    // Ignore if window closed while syncing focus state.
+  }
+})
+
+// Capture the OS home before redirecting legacy Gridea paths to its private profile.
+const testHome = process.env.GRIDEA_TEST_HOME
+const clientHome = testHome || app.getPath('home')
+const profileHome = testHome || process.env.GRIDEA_PROFILE_HOME
+if (profileHome) {
+  app.setPath('home', profileHome)
+  app.setPath('documents', profileHome)
+  app.setPath('userData', profileHome)
 }
 
 const isDevelopment = process.env.NODE_ENV !== 'production'
@@ -304,10 +379,11 @@ function createWindow() {
   win.on('focus', () => currentApp?.monitor.check())
   win.on('closed', () => {
     if (win === createdWindow) {
+      selectionMenu?.cancel()
       currentApp?.monitor.stop()
       win = null
       // A disconnected relay may still be retrying. Keep its site and queue alive on macOS.
-      if (!quitting && process.platform === 'darwin' && currentApp?.remote.status().enabled) return
+      if (!quitting && process.platform === 'darwin' && (currentApp?.remote.status().enabled || localMcp?.enabled)) return
       if (!quitting) currentApp?.remote.suspend(true)
       currentApp = null
     }
@@ -315,7 +391,7 @@ function createWindow() {
 
   installMenu(selectedLanguage || systemLanguage(app.getLocale()))
 
-  const s = initServer()
+  const s = httpServer ?? initServer()
   httpServer = s
 
   if (currentApp) {
@@ -336,6 +412,8 @@ function createWindow() {
   // Init app
   const appInstance = new App(setting)
   currentApp = appInstance
+  appInstance.onSiteChanged = () => localMcp?.siteChanged()
+  localMcp?.siteChanged()
   appInstance.monitor.start()
   appInstance.remote.restore()
   console.log('Main process runing...', appInstance.appDir) // DELETE ME
@@ -431,6 +509,8 @@ function closePreviewServer() {
 
 app.on('before-quit', () => {
   quitting = true
+  selectionMenu?.cancel()
+  localMcp?.close()
   currentApp?.remote.suspend(true)
   closePreviewServer()
 })
@@ -440,7 +520,8 @@ app.on('child-process-gone', (_event: any, details: any) => {
 })
 
 app.on('window-all-closed', () => {
-  closePreviewServer()
+  // Background preview_site requests still need the loopback preview server.
+  if (process.platform !== 'darwin' || !localMcp?.enabled) closePreviewServer()
   // On macOS it is common for applications and their menu bar
   // to stay active until the user quits explicitly with Cmd + Q
   if (process.platform !== 'darwin') {
@@ -462,8 +543,50 @@ app.on('activate', () => {
 // Some APIs can only be used after this event occurs.
 app.on('ready', async () => {
   if (!primaryInstance || quitting) return
+  localMcp = new LocalMcp(path.join(app.getPath('userData'), 'mcp'), {
+    site: () => currentApp,
+    executable: process.execPath,
+    home: clientHome,
+    reveal: ({ latest }) => systemShell.showItemInFolder(latest),
+    codexHome: (!testHome && process.env.CODEX_HOME) || path.join(clientHome, '.codex'),
+    script: path.join(__dirname, 'mcp-stdio.cjs'),
+    copy: value => clipboard.writeText(value),
+    confirm: async (site, client, tool, name) => {
+      const zh = (selectedLanguage || systemLanguage(app.getLocale())).startsWith('zh')
+      const tag = tool === 'manage_tag'
+      const theme = tool === 'write_theme_file'
+      const sync = tool === 'publish_post' || tool === 'sync_site'
+      const extra: Record<string, string[]> = {
+        update_post: ['修改已发布文章', 'Edit published post'], unpublish_post: ['转为草稿', 'Unpublish locally'],
+        delete_post: ['删除文章', 'Delete post'], manage_menu: ['删除菜单项', 'Delete menu item'],
+        switch_theme: ['切换主题', 'Switch theme'], configure_theme: ['修改主题配置', 'Change theme settings'],
+        manage_theme_file: ['变更主题文件', 'Manage theme file'], switch_site: ['切换站点', 'Switch site'],
+        comment_settings: ['修改评论配置', 'Change comment settings'], deployment_settings: ['修改部署配置', 'Change deployment settings'],
+      }
+      const action = extra[tool] ? ['允许', 'Allow'] : theme ? ['写入', 'Write'] : sync ? ['同步', 'Deploy'] : ['删除', 'Delete']
+      const prompt = extra[tool] || (theme
+        ? ['允许覆盖此主题文件？主题代码可在生成站点时执行，请仅允许可信修改。', 'Overwrite this theme file? Theme code can run during generation. Approve only trusted edits.']
+        : sync ? (tool === 'publish_post'
+          ? ['允许发布此草稿并同步整个站点？同步失败时文章仍会在本地标为已发布。', 'Publish this draft and deploy the entire site? If deployment fails it stays published locally.']
+          : ['允许将整个站点同步至上游？', 'Deploy the entire site to the configured upstream?'])
+          : ['允许 MCP 删除此' + (tag ? '标签' : '分类') + '？', 'Allow MCP to delete this ' + (tag ? 'tag' : 'category') + '?'])
+      const options: Electron.MessageBoxOptions = {
+        type: 'warning', title: 'Gridea MCP',
+        message: prompt[zh ? 0 : 1],
+        detail: [client, site.appDir, name].join('\n'),
+        buttons: zh ? ['取消', action[0]] : ['Cancel', action[1]], defaultId: 0, cancelId: 0,
+      }
+      if (quitting) return false
+      const result = site.mainWindow.isDestroyed()
+        ? await dialog.showMessageBox(options)
+        : await dialog.showMessageBox(site.mainWindow, options)
+      return !quitting && result.response === 1
+    },
+  })
+  void localMcp.restore().catch(() => console.error('Cannot restore local MCP settings'))
   powerMonitor.on('suspend', () => currentApp?.remote.suspend(true))
   powerMonitor.on('resume', () => {
+    localMcp?.resume()
     currentApp?.remote.suspend(false)
     currentApp?.monitor.check()
   })

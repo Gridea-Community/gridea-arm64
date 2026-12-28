@@ -170,10 +170,10 @@
 
               <!-- Markdown 类型 -->
               <div v-if="item.type === 'markdown'" class="shadow p-4">
-                <monaco-markdown-editor
-                  ref="monacoMarkdownEditor"
+                <code-mirror-markdown-editor
+                  ref="codeMirrorMarkdownEditor"
                   v-model:value="form[item.name]"
-                ></monaco-markdown-editor>
+                ></code-mirror-markdown-editor>
               </div>
 
               <!-- array 类型 -->
@@ -419,10 +419,10 @@
                             v-if="field.type === 'markdown'"
                             class="shadow p-4"
                           >
-                            <monaco-markdown-editor
-                              ref="monacoMarkdownEditor"
+                            <code-mirror-markdown-editor
+                              ref="codeMirrorMarkdownEditor"
                               v-model:value="configItem[field.name]"
-                            ></monaco-markdown-editor>
+                            ></code-mirror-markdown-editor>
                           </div>
                         </a-form-item>
                       </div>
@@ -493,7 +493,7 @@ import urlJoin from 'url-join'
 
 import { Site } from '../../../store/modules/site'
 
-import MonacoMarkdownEditor from '../../../components/MonacoMarkdownEditor/Index.vue'
+import CodeMirrorMarkdownEditor from '../../../components/CodeMirrorMarkdownEditor/Index.vue'
 
 import FooterBox from '../../../components/FooterBox/Index.vue'
 
@@ -504,7 +504,7 @@ export default defineComponent({
   name: 'ThemeCustomSetting',
   components: {
     Draggable,
-    MonacoMarkdownEditor,
+    CodeMirrorMarkdownEditor,
     FooterBox,
     ColorCard,
     PostsCard,

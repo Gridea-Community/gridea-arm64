@@ -37,7 +37,7 @@ type Field = {
 const scalar = (value: unknown): value is Value =>
   typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))
 
-function themeFields(site: App): { basic: Field[], custom: Field[] } {
+export function themeFields(site: App): { basic: Field[], custom: Field[] } {
   const basic = Object.entries(basicFields).map(([name, label]): Field => {
     const value = site.db.themeConfig[name as keyof typeof basicFields]
     const choices: Record<string, string[]> = {
@@ -66,7 +66,7 @@ function themeFields(site: App): { basic: Field[], custom: Field[] } {
   return { basic, custom }
 }
 
-function article(site: App, post: IPostDb) {
+export function article(site: App, post: IPostDb) {
   const prefix = 'file://' + encodeURI(site.appDir.replace(/\\/g, '/')) + '/post-images/'
   const featurePrefix = 'file://' + site.appDir + '/post-images/'
   const feature = typeof post.data.feature === 'string' ? post.data.feature : ''
@@ -93,7 +93,7 @@ export function notifyDesktop(site: App, updated: Awaited<ReturnType<App['loadSi
   if (!site.mainWindow.isDestroyed()) site.mainWindow.webContents.send('remote-editor-site-updated', updated)
 }
 
-function categoryVersion(site: App) {
+export function categoryVersion(site: App) {
   return revision([site.db.categoryEntries, site.db.posts.map(p => [p.fileName, p.revision, categoryName(p.data.category)])])
 }
 
@@ -140,7 +140,7 @@ function resembles(name: string, another: string) {
   return name.normalize('NFC').toLowerCase() === another.normalize('NFC').toLowerCase()
 }
 
-export async function saveRemotePost(site: App, input: any, publish: boolean) {
+export async function saveRemotePost(site: App, input: any, publish: boolean, validatedCover = false) {
   const value = input?.value
   const original = input?.original
   const previous = original ? site.db.posts.find(post => post.fileName === original) : undefined
@@ -170,7 +170,7 @@ export async function saveRemotePost(site: App, input: any, publish: boolean) {
     throw new RemoteError('filename_conflict')
   }
   const oldCover = previous ? article(site, previous).value.featureImagePath : ''
-  if (value.featureImagePath !== oldCover && value.featureImagePath !== '' &&
+  if (!validatedCover && value.featureImagePath !== oldCover && value.featureImagePath !== '' &&
       (!/^https?:\/\/[^\s]+$/i.test(value.featureImagePath) || /[\x00-\x1f\x7f\x85\u2028\u2029]/u.test(value.featureImagePath))) {
     throw new RemoteError('invalid_cover')
   }

@@ -6,6 +6,7 @@ import Menu from './views/menu/Index.vue'
 import Categories from './views/categories/Index.vue'
 import Tags from './views/tags/Index.vue'
 import Theme from './views/theme/Index.vue'
+import Integrations from './views/integrations/Index.vue'
 import Setting from './views/setting/Index.vue'
 import Loading from './views/loading/Index.vue'
 import ga from './helpers/analytics'
@@ -47,6 +48,11 @@ const router = createRouter({
           path: '/setting',
           name: 'setting',
           component: Setting,
+        },
+        {
+          path: '/integrations',
+          name: 'integrations',
+          component: Integrations,
         },
         {
           path: '/loading',

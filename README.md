@@ -8,6 +8,8 @@ Gridea for ARM64 是社区维护的 Markdown 写作与静态博客生成工具�
 
 [下载最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [历史版本](https://github.com/Gridea-Community/gridea-arm64/releases) · [安装与升级指南](docs/INSTALL.md) · [使用指南](https://github.com/Gridea-Community/gridea-arm64/wiki) · [开发路线图](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
+v0.1.10 试用版需要 macOS 15.0 或更高版本。macOS 13 和 14 用户请继续使用上方的 v0.1.9.1。
+
 ## 快速开始
 
 1. 下载 DMG 或 ZIP，按同页的 `SHA256SUMS.txt` 校验文件。此版本采用临时签名，未经 Apple 公证。
@@ -27,7 +29,7 @@ Gridea for ARM64 是社区维护的 Markdown 写作与静态博客生成工具�
 
 如需复现发行包，请检出对应的 Git 标签或发布说明指定的构建提交。另见[构建与 DMG 打包说明](docs/BUILD.md)和[贡献指南](CONTRIBUTING.md)。
 
-需要 Apple Silicon Mac、macOS 13+、Node.js 22.22.2+（22 系列）、24.15.0+（24 系列）或 26+、pnpm 10.20.0 和 Python 3。首次安装需要联网下载依赖和 Electron。
+需要 Apple Silicon Mac、macOS 15.0+、Node.js 22.22.2+（22 系列）、24.15.0+（24 系列）或 26+、pnpm 10.20.0 和 Python 3。首次安装需要联网下载依赖和 Electron。
 
 ```sh
 pnpm install --frozen-lockfile

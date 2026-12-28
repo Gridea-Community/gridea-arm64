@@ -117,6 +117,19 @@ html[data-theme='dark'] {
     &:active { background: #cfb557 !important; }
   }
   .ant-btn-danger { background: #983d48 !important; border-color: #b95662 !important; color: #fff !important; }
+  .mcp-settings .ant-btn-dangerous:not([disabled]) {
+    color: #ff8585 !important;
+    border-color: #ff6969 !important;
+    background: transparent !important;
+
+    &:hover, &:focus-visible {
+      color: #ffa3a3 !important;
+      border-color: currentColor !important;
+      background: rgba(255, 105, 105, .12) !important;
+    }
+
+    &:active { background: rgba(255, 105, 105, .22) !important; }
+  }
   .ant-btn[disabled], .ant-btn[disabled]:hover { background: #29292e !important; border-color: #3d3d44 !important; color: #83838f !important; opacity: 1; }
   .ant-switch-checked, .ant-checkbox-checked .ant-checkbox-inner, .ant-radio-inner::after { background: var(--gridea-accent) !important; }
   .ant-checkbox-checked .ant-checkbox-inner { border-color: var(--gridea-accent) !important; }
@@ -132,7 +145,12 @@ html[data-theme='dark'] {
     }
   }
   .ant-radio-wrapper-disabled:hover { background: transparent; }
-  .ant-checkbox-wrapper:hover .ant-checkbox-inner { border-color: #8c8c96 !important; }
+  .ant-checkbox-wrapper:hover .ant-checkbox:not(.ant-checkbox-disabled):not(.ant-checkbox-checked) .ant-checkbox-inner { border-color: #8c8c96 !important; }
+  .ant-checkbox-disabled.ant-checkbox-checked .ant-checkbox-inner {
+    background: var(--gridea-panel) !important;
+    border-color: #64646b !important;
+    &::after { border-color: var(--gridea-muted) !important; }
+  }
   .ant-input:hover, .ant-select-selection:hover, .ant-input-number:hover { border-color: #70707a !important; }
   .ant-input:focus, .ant-select-focused .ant-select-selection, .ant-input-number-focused {
     background: #303034 !important; border-color: var(--gridea-accent) !important; box-shadow: 0 0 0 2px rgba(232,204,105,.12) !important;
@@ -191,10 +209,6 @@ html[data-theme='dark'] {
   .ant-calendar-today .ant-calendar-date { border-color: var(--gridea-accent); }
   .ant-calendar-footer a, .ant-calendar-header a { color: #d2bc79; }
   .ant-calendar-disabled-cell .ant-calendar-date { background: #242428 !important; color: #6d6d76 !important; }
-  .monaco-editor .action-menu-item { color: #d5d5de !important; }
-  .monaco-editor .action-menu-item:hover { color: #f4d978 !important; background: #45402d !important; }
-  .monaco-editor .scrollbar .slider { background: #575760 !important; }
-  .monaco-editor .scroll-decoration { box-shadow: none !important; }
   // Shortcut help is rendered in a body-level popover, outside the editor DOM.
   .keyboard-tip { color: #b1b1bc; }
   .keyboard-container {

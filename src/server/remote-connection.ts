@@ -8,7 +8,7 @@ import type { SavedConnection } from './remote-preference'
 import { atomicWrite } from '../helpers/atomic-file'
 import { publishSite } from './publish-site'
 import { RemoteError, deleteRemotePost, saveRemoteCategory, saveRemoteMenu, saveRemotePost, saveRemoteTag, saveRemoteTheme, selectRemoteTheme, notifyDesktop, snapshot } from './remote-content'
-import { siteOperation } from '../helpers/site-operation'
+import { pendingPublications, siteOperation } from '../helpers/site-operation'
 
 type Configuration = { url: string, secret: string, site: string }
 type Job = { stage: string, saved?: { revision: string }, error?: string }
@@ -513,7 +513,7 @@ export default class RemoteConnection {
           throw new RemoteError('mac_offline')
         })
         result = this.startPublish(configuration, command, active)
-      } else if (this.jobId) result = { error: 'busy' }
+      } else if (pendingPublications.has(this.site)) result = { error: 'busy' }
       else result = await siteOperation(async () => {
         if (!active()) throw new RemoteError('mac_offline')
         const loaded = await this.site.loadSite(false)
@@ -599,7 +599,7 @@ export default class RemoteConnection {
     const file = this.jobFile(configuration, id)
     const previous = this.readJob(file)
     if (previous) return this.publishStatus(configuration, id)
-    if (this.jobId) return { error: 'busy' }
+    if (pendingPublications.has(this.site)) return { error: 'busy' }
     if (!active()) throw new RemoteError('mac_offline')
     mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
     let job: Job = { stage: 'queued' }
@@ -608,6 +608,7 @@ export default class RemoteConnection {
       atomicWrite(file, JSON.stringify(job))
     }
     update('queued')
+    pendingPublications.add(this.site)
     this.jobId = id
     void siteOperation(async () => {
       try {
@@ -633,6 +634,7 @@ export default class RemoteConnection {
       } catch (error) {
         update('failed', error instanceof RemoteError ? error.message : 'operation_failed')
       } finally {
+        pendingPublications.delete(this.site)
         this.jobId = undefined
       }
     }).catch(error => console.error('Cannot record remote publish result:', error))

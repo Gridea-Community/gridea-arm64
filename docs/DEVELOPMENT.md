@@ -60,3 +60,9 @@ await command('saveTag', {
 - `rename` 用原名称定位标签。只改 URL 可省略 `newName`，只改名称可省略 `slug`。保留旧地址时建议省略 `slug`。
 - `create` 接受 `{ name, slug? }`。省略或留空地址时按站点设置生成。自定义地址只传路径段，限 1–80 位英文字母、数字、连字符和下划线，以字母或数字开头。
 - 成功返回 `{}` 后重新读取快照。遇到 `conflict` 时刷新数据并保留表单，禁止自动覆盖。其他错误包括 `tag_url_locked`（已有文章引用）、`invalid_tag_slug`（地址格式错误）、`tag_conflict`（名称或地址重复）及 `invalid_tag`（标签不存在或名称无效）。
+
+## 本地 MCP（v0.1.10 开发版）
+
+[接入与权限指南](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-MCP)
+
+运行 `node scripts/test-local-mcp.cjs` 验证临时站点及 stdio。使用 `GRIDEA_TEST_MCP=1 node scripts/test-package-runtime.cjs "/path/to/Gridea for ARM64.app"` 验证 Electron 授权、配置启动及界面刷新。测试使用临时用户目录，配置复制由测试进程拦截。

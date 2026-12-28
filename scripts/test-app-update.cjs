@@ -68,7 +68,7 @@ assert.equal(selectUpdate(candidates,'0.9.3-arm64.1.beta.6').url,'https://github
  clock += 1000
  assert.equal(await checkForUpdate(installed), null)
  const stable = {
-  tag_name: 'v0.1.7', body: '## 版本更新', prerelease: false,
+  tag_name: 'v0.1.7', body: '## 版本更新\n<!-- gridea-arm64-build: 63 -->', prerelease: false,
   assets: [{ name: 'Gridea-for-ARM64_0.1.7.zip', state: 'uploaded', browser_download_url: 'https://example.test/ignored' }],
  }
  const preview = {
@@ -99,6 +99,8 @@ assert.equal(selectUpdate(candidates,'0.9.3-arm64.1.beta.6').url,'https://github
  assert.equal((await checkForUpdate('0.1.6.1')).version, stable.tag_name)
  assert.equal((await checkForUpdate('0.1.7-Beta.1')).version, preview.tag_name)
  assert.equal(await checkForUpdate('0.1.7'), null)
+ assert.equal((await checkForUpdate('0.1.7',62)).arm64Build,63)
+ assert.equal(await checkForUpdate('0.1.7',63),null)
 
  for (const failedResponse of [
   () => new Response('', { status: 404 }),
@@ -139,6 +141,16 @@ const communityRelease = (version, extra = {}) => release(`v${version}`, {
   assets: [{ name: `Gridea-for-ARM64_${version.replace(/-Beta\.([1-9])$/, '_Beta_$1')}.zip` }],
   ...extra,
 })
+const buildRelease = (arm64Build, extra = {}) => communityRelease('0.1.10', {arm64Build,...extra})
+const update80 = (...items) => selectUpdate(items,'0.1.10',80)
+assert.equal(update80(buildRelease(81),buildRelease(82),buildRelease(81)).arm64Build,82)
+assert.equal(update80(buildRelease(80,{name:'Build 80 R9'}),buildRelease(79),communityRelease('0.1.9',{arm64Build:999})),null)
+assert.equal(update80(communityRelease('0.1.11',{arm64Build:1}),buildRelease(100)).version,'v0.1.11')
+assert.equal(update80(buildRelease(undefined,{name:'Gridea v0.1.10（Build 81 R2）'})).arm64Build,81)
+assert.equal(update80(buildRelease(undefined,{body:'Fixed Build 999',name:'R81'})),null)
+for (const bad of [undefined,null,-1,0,81.2,'81',Number.MAX_SAFE_INTEGER+1]) assert.equal(update80(buildRelease(bad)),null)
+assert.equal(update80(communityRelease('0.1.11-Beta.1',{arm64Build:90})),null)
+assert.equal(createUpdateManifest([buildRelease(80),buildRelease(81)],'v0.1.10').releases[0].arm64Build,81)
 for (const [left, right] of [
   ['0.1.1.1', '0.1.1'],
   ['0.1.6.1', '0.1.6'],

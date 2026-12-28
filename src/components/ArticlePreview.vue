@@ -19,7 +19,9 @@ import Prism from '@/helpers/prism'
 
 export default defineComponent({
   name: 'ArticlePreview',
+  emits: ['rendered'],
   props: {
+    split: Boolean,
     title: { type: String, required: true },
     date: { type: String, default: '' },
     tags: { type: Array as PropType<string[]>, default: () => [] },
@@ -45,11 +47,21 @@ export default defineComponent({
   methods: {
     renderBody() {
       const body = this.$refs.body as HTMLDivElement
-      body.innerHTML = previewHTML(markdown.render(this.content))
+      const env = {}
+      const tokens = markdown.parse(this.content, env)
+      if (this.split) {
+        for (const token of tokens) {
+          if (token.map && token.nesting === 1 && !token.hidden) {
+            token.attrSet('data-source-line', String(token.map[0] + 1))
+          }
+        }
+      }
+      body.innerHTML = previewHTML(markdown.renderer.render(tokens, markdown.options, env))
       for (const image of body.querySelectorAll('img')) {
         image.src = localAssetURL(image.getAttribute('src') || '')
       }
       Prism.highlightAllUnder(body)
+      this.$emit('rendered')
     },
   },
 })

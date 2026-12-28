@@ -20,7 +20,7 @@ try {
   settings.config.domain='https://example.invalid/blog'
   fs.writeFileSync(settingsFile,JSON.stringify(settings))
  }
- if(process.env.GRIDEA_TEST_MONACO){
+ if(process.env.GRIDEA_TEST_CODEMIRROR){
   for(const file of fs.readdirSync(path.join(temp,'A','posts')).filter(name=>name.endsWith('.md'))) fs.appendFileSync(path.join(temp,'A','posts',file),'\n\n$x^2$\n');
   for(const file of fs.readdirSync(path.join(temp,'B','posts')).filter(name=>name.endsWith('.md'))) fs.appendFileSync(path.join(temp,'B','posts',file),'\n\n$x^2$\n');
  }
@@ -68,7 +68,15 @@ app.setAboutPanelOptions=options=>{
  aboutPanelOptions=options;
  setAboutPanelOptions(options);
 };
-if(process.env.GRIDEA_TEST_CLEAN_INSTALL){
+if(process.env.GRIDEA_TEST_MCP){
+ // Use the actual packaged entry point with separate disposable OS and app homes.
+ app.setPath('home',testHome);
+ app.setPath('appData',testHome);
+ fs.cpSync(path.join(testHome,'.gridea'),path.join(testHome,'Gridea','.gridea'),{recursive:true});
+ delete process.env.GRIDEA_TEST_HOME;
+ delete process.env.CODEX_HOME;
+ require(path.join(path.dirname(process.env.GRIDEA_SWITCH_BUILD),'startup.cjs'));
+}else if(process.env.GRIDEA_TEST_CLEAN_INSTALL){
  app.setPath('appData',testHome);
  const profileCase = process.env.GRIDEA_TEST_CLEAN_INSTALL;
  if(profileCase === 'legacy' || profileCase === 'existing'){
@@ -118,7 +126,12 @@ app.whenReady().then(async()=>{
    console.log('PASS Gridea Application Support profile:',profileCase);
    clearTimeout(watchdog);app.quit();return;
   }
-  await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(process.env.GRIDEA_TEST_HOME+'/A')));
+  await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(testHome+'/A')));
+  if(process.env.GRIDEA_TEST_MCP){
+    await require(${JSON.stringify(require.resolve('./fixtures/local-mcp-runtime.cjs'))})({run, wait, setAppearance, testHome})
+    console.log('PASS Local MCP desktop controls, stdio and live refresh')
+    app.exit(0);return
+  }
   if(process.env.GRIDEA_TEST_EMPTY_TAXONOMIES){
     for(const icon of ['ri-node-tree','ri-hashtag']){
       await run("document.querySelector('#app').__vue__.$site.tags=[];document.querySelector('.sider ."+icon+"').click()")
@@ -523,10 +536,10 @@ app.whenReady().then(async()=>{
      if(key==='ja_JP') assert.equal(layout.sync,'同期');
      if(key==='ru') assert.equal(layout.sync,'Синхронизация');
      if(key==='zh_HK' || key==='zh_TW'){
-      assert.deepEqual(layout.labels,['文章','選單','分類','標籤','主題','遠程']);
+      assert.deepEqual(layout.labels,['文章','選單','分類','標籤','主題','遠程','整合']);
      }
      if(key.startsWith('zh')){
-      if(key==='zhHans') assert.deepEqual(layout.labels,['文章','菜单','分类','标签','主题','远程']);
+      if(key==='zhHans') assert.deepEqual(layout.labels,['文章','菜单','分类','标签','主题','远程','集成']);
       assert.ok(layout.spacing.every(value=>value==='normal' || value==='0px'));
       assert.equal(layout.sync,'同步');
      }
@@ -622,7 +635,7 @@ app.whenReady().then(async()=>{
     assert.ok(!sitemapXML.includes('localhost'));
     console.log('PASS packaged HTTP sitemap uses configured public URLs',theme);
     console.log('PASS packaged HTTP preview and Atom feed',theme);
-    if(process.env.GRIDEA_TEST_MONACO){
+    if(process.env.GRIDEA_TEST_CODEMIRROR){
       const mathAssets=path.join(process.env.GRIDEA_TEST_HOME,'.gridea/output/assets/gridea-katex');
       assert.ok(fs.readFileSync(path.join(mathAssets,'katex.min.css'),'utf8').includes('KaTeX'));
       assert.ok(fs.readdirSync(path.join(mathAssets,'fonts')).some(file=>file.endsWith('.woff2')));
@@ -744,7 +757,6 @@ app.whenReady().then(async()=>{
    assert.deepEqual(previewSounds,[...Array(process.env.GRIDEA_TEST_LOCALIZATION ? 3 : 2).fill('/System/Library/Sounds/Basso.aiff'),'/System/Library/Sounds/Glass.aiff']);
    console.log('PASS distinct macOS sounds for preview failure and success');
   }
-  if(process.env.GRIDEA_TEST_MONACO) await run("window.__grideaWorkerCheck={started:[],ready:[],errors:[]};window.Worker=class extends Worker{constructor(...args){super(...args);window.__grideaWorkerCheck.started.push(args[1]?.name||String(args[0]));this.addEventListener('message',event=>{if(event.data?.type==='vscode-worker-ready')window.__grideaWorkerCheck.ready.push(args[1]?.name)});this.addEventListener('error',event=>window.__grideaWorkerCheck.errors.push(event.message||'Worker failed'))}};true");
   await run("document.querySelector('#app').__vue__.$router.push('/articles').then(()=>true,()=>true)");
   assert.equal(await run("document.querySelector('.articles-page .post-title').getAttribute('role')"),'button');
   if(process.env.GRIDEA_TEST_ARTICLE_WORKFLOW) await articleWorkflow.testSearchAndPagination(run,wait,assert,path.join(await run("document.querySelector('#app').__vue__.$site.appDir"),'posts'));
@@ -799,10 +811,10 @@ app.whenReady().then(async()=>{
    await setAppearance('light');
   }
   await run("Array.from(document.querySelectorAll('.articles-page [role=button]')).find(el=>el.getAttribute('aria-label')===document.querySelector('#app').__vue__.$t('newArticle')).click()");
-  await wait(()=>run("!!document.querySelector('.monaco-editor [role=textbox][aria-label]')"));
+  await wait(()=>run("!!document.querySelector('.cm-editor [role=textbox][aria-label]')"));
   assert.equal(await run("document.querySelector('.article-update-page .save-btn').getAttribute('aria-disabled')"),'true');
   assert.ok(await run("document.querySelector('.article-update-page .save-btn').getAttribute('aria-label')"));
-  assert.ok(await run("document.querySelector('.monaco-editor [role=textbox][aria-label]').getAttribute('aria-label').includes(document.querySelector('#app').__vue__.$t('draftRecoveryBody'))"));
+  assert.ok(await run("document.querySelector('.cm-editor [role=textbox][aria-label]').getAttribute('aria-label').includes(document.querySelector('#app').__vue__.$t('draftRecoveryBody'))"));
   assert.equal(await run("document.querySelector('[role=status][aria-live=polite]').textContent"),await run("document.querySelector('#app').__vue__.$t('renderSuccess')"));
   console.log('PASS named article/editor controls, unavailable save state and preview live announcement');
   if(process.env.GRIDEA_TEST_EDITOR_TOOLS){
@@ -962,7 +974,7 @@ app.whenReady().then(async()=>{
    };
    await articleWorkflow.testSplitPreview(run,wait,assert,setAppearance,win,path.join(await run("document.querySelector('#app').__vue__.$site.appDir"),'post-images','hello-gridea.png'),screenshot);
   }
-  if(process.env.GRIDEA_TEST_MONACO) console.log(await run(${JSON.stringify('(' + require('./fixtures/monaco-runtime.cjs').toString() + ')()')}));
+  if(process.env.GRIDEA_TEST_CODEMIRROR) console.log(await run(${JSON.stringify('(' + require('./fixtures/codemirror-runtime.cjs').toString() + ')()')}));
   if(process.env.GRIDEA_TEST_SHORTCUT_COLORS){
     const cssDebug=win.webContents.debugger;await cssDebug.sendCommand('DOM.enable');await cssDebug.sendCommand('CSS.enable');
     for(const mode of ['light','dark']){
@@ -1009,7 +1021,7 @@ app.whenReady().then(async()=>{
   console.log('PASS Chinese punctuation in the packaged editor preview');
   assert.equal(await run("window.gridea.localURL('file:///tmp/A%20B.png?v=42')"),'app-media://file/image?path=%2Ftmp%2FA%20B.png&v=42');
   assert.equal(await run("window.gridea.filePath(new File(['test'], 'sample.png'))"),'');
-  console.log('PASS packaged Markdown preview, local image URLs and Monaco editor');
+  console.log('PASS packaged Markdown preview, local image URLs and CodeMirror 6 editor');
   if(process.env.GRIDEA_TEST_UI_RESOURCES && process.env.GRIDEA_UI_BASELINE!=='1') console.log(await run(${JSON.stringify('(' + require('./fixtures/ui-transition-runtime.cjs').toString() + ')()')}));
   assert.ok(!issues.some(issue=>/SharedArrayBuffer/i.test(JSON.stringify(issue))),JSON.stringify(issues));
   console.log('PASS no SharedArrayBuffer warnings with the sandbox enabled');

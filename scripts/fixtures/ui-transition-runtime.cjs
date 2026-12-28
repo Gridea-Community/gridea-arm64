@@ -15,7 +15,7 @@ module.exports = async function checkUITransition() {
     equal(!!document.querySelector('.article-update-page'), false, 'Editor removed after fade')
     list.newArticle(); await root.$nextTick()
     equal(getComputedStyle(document.querySelector('.article-update-page')).transitionDuration, '0.1s', 'Enter animation')
-    await pause(); equal(!!document.querySelector('.monaco-editor'), true, 'Editor reopened')
+    await pause(); equal(!!document.querySelector('.cm-editor'), true, 'Editor reopened')
   }
   return 'PASS Vue 3 fade transition: existing 100ms timing, three close/reopen cycles and editor recreation'
 }

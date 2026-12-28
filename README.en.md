@@ -8,6 +8,8 @@ Gridea for ARM64 is a community-maintained Markdown editor and static blog gener
 
 [Download the latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [Release history](https://github.com/Gridea-Community/gridea-arm64/releases) · [Installation and upgrade guide](docs/INSTALL.md) · [Wiki](https://github.com/Gridea-Community/gridea-arm64/wiki) · [Roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
+The v0.1.10 test build requires macOS 15.0 or later. On macOS 13 or 14, use v0.1.9.1 linked above.
+
 ## Getting started
 
 1. Download the DMG or ZIP and verify it against `SHA256SUMS.txt`. This build is ad-hoc signed and has not been notarized by Apple.
@@ -27,7 +29,7 @@ Report bugs or request features in [GitHub Issues](https://github.com/Gridea-Com
 
 To reproduce a release, check out its Git tag or the build commit in its release notes. See [build and DMG instructions](docs/BUILD.md) and [contribution guidelines](CONTRIBUTING.md).
 
-Requires Apple Silicon macOS 13+, Node.js 22.22.2+ on the 22 line, 24.15.0+ on the 24 line, or 26+, pnpm 10.20.0 and Python 3. First installation needs network access for dependencies and Electron.
+Requires Apple Silicon macOS 15.0+, Node.js 22.22.2+ on the 22 line, 24.15.0+ on the 24 line, or 26+, pnpm 10.20.0 and Python 3. First installation needs network access for dependencies and Electron.
 
 ```sh
 pnpm install --frozen-lockfile

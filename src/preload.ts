@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('gridea', {
     ipcRenderer.send(channel, ...args)
   },
   invoke(channel: string, ...args: any[]) {
-    if (!['app-select-folder', 'app-open-site-folder', 'app-export-site', 'app-category-icons', 'app-category', 'app-batch-posts', 'app-open-external', 'app-remote-editor'].includes(channel)) throw new Error('Unsupported application request')
+    if (!['app-native-edit-menu', 'app-select-folder', 'app-open-site-folder', 'app-export-site', 'app-category-icons', 'app-category', 'app-batch-posts', 'app-open-external', 'app-remote-editor', 'app-local-mcp'].includes(channel)) throw new Error('Unsupported application request')
     return ipcRenderer.invoke(channel, ...args)
   },
   receive(channel: string, callback: (...args: any[]) => void, once: boolean) {
@@ -39,4 +39,22 @@ contextBridge.exposeInMainWorld('gridea', {
     }
     return `app-media://file/image?path=${encodeURIComponent(file)}${revision ? `&v=${encodeURIComponent(revision)}` : ''}`
   },
+})
+
+// Only suppress the visual selection while AppKit owns the highlight.
+// Keep the underlying range intact for replacement, copy and undo.
+ipcRenderer.on('native-selection-highlight', () => {
+  const editor = document.activeElement?.closest('.post-title, .gridea-cm-host')
+  if (!editor) return
+  editor.classList.add('native-highlighting')
+  const controller = new AbortController()
+  const restore = () => {
+    controller.abort()
+    editor.classList.remove('native-highlighting')
+    clearTimeout(timer)
+  }
+  const timer = setTimeout(restore, 180000)
+  for (const event of ['pointerdown', 'keydown', 'scroll', 'selectionchange', 'input', 'focusin']) {
+    document.addEventListener(event, restore, { capture: true, signal: controller.signal })
+  }
 })

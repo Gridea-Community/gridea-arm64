@@ -48,6 +48,7 @@ export function compareVersions(a: Version, b: Version): number {
 }
 
 type UpdateRelease = {
+  arm64Build?: number
   tag_name: string
   body: string
   prerelease: boolean
@@ -56,11 +57,26 @@ type UpdateRelease = {
 
 type UpdateCandidate = { release: UpdateRelease; version: Version }
 
+// GitHub releases have no native build field. Never scan prose or R suffixes.
+function releaseBuild(entry: any): number | undefined {
+  const marker = typeof entry.body === 'string' ? /^<!-- gridea-arm64-build: ([1-9]\d*) -->\r?$/m.exec(entry.body) : null
+  const title = typeof entry.name === 'string' ? /\bBuild\s+([1-9]\d*)(?=$|[\s)）])/i.exec(entry.name) : null
+  const build = entry.arm64Build === undefined ? Number(marker?.[1] ?? title?.[1]) : entry.arm64Build
+  return Number.isSafeInteger(build) && build > 0 ? build : undefined
+}
+
+function newer(candidate: UpdateCandidate, version: Version, build?: number) {
+  const order = compareVersions(candidate.version, version)
+  if (order !== 0) return order > 0
+  return build !== undefined && (candidate.release.arm64Build ?? 0) > build
+}
+
 function updateCandidate(entry: any): UpdateCandidate | null {
   if (!entry || entry.draft || typeof entry.tag_name !== 'string') return null
   const version = parseVersion(entry.tag_name)
   if (!version || version.channel === 'alpha') return null
   if (version.channel === 'stable' && entry.prerelease) return null
+  const arm64Build = releaseBuild(entry)
   const tag = entry.tag_name.replace(/^v/, '')
   const assetName = version.scheme === 'community'
     ? `Gridea-for-ARM64_${tag.replace(/-Beta\.([1-9])$/, '_Beta_$1')}.zip`
@@ -70,6 +86,7 @@ function updateCandidate(entry: any): UpdateCandidate | null {
     version,
     release: {
       tag_name: entry.tag_name,
+      ...(arm64Build ? { arm64Build } : {}),
       body: typeof entry.body === 'string' ? entry.body : '',
       prerelease: version.channel === 'beta',
       assets: [{ name: assetName }],
@@ -86,7 +103,7 @@ export function createUpdateManifest(releases: unknown[], expectedTag: string) {
   for (const candidate of eligible) {
     const { channel } = candidate.version
     const newest = newestByChannel[channel]
-    if (!newest || compareVersions(candidate.version, newest.version) > 0) {
+    if (!newest || newer(candidate, newest.version, newest.release.arm64Build ?? 0)) {
       newestByChannel[channel] = candidate
     }
   }
@@ -109,11 +126,12 @@ function readUpdateManifest(data: any): UpdateRelease[] {
   })
 }
 
-export function selectUpdate(releases: any[], current: string): { version: string; body: string; url: string } | null {
+export function selectUpdate(releases: any[], current: string, currentBuild?: number): { version: string; arm64Build?: number; body: string; url: string } | null {
   const installed = parseVersion(current)
   if (!installed) throw new Error('Unsupported installed version')
   let selected: ReturnType<typeof selectUpdate> = null
   let newest = installed
+  let newestBuild = currentBuild
   for (const entry of releases) {
     const candidate = updateCandidate(entry)
     if (!candidate) continue
@@ -121,9 +139,10 @@ export function selectUpdate(releases: any[], current: string): { version: strin
     if (installed.channel === 'stable' && version.channel !== 'stable') continue
     if (installed.channel === 'beta' && version.channel === 'stable'
       && compareVersionNumbers(version, installed) <= 0) continue
-    if (compareVersions(version, newest) <= 0) continue
+    if (!newer(candidate, newest, newestBuild)) continue
+    newestBuild = release.arm64Build ?? 0
     newest = version
-    selected = { version: release.tag_name, body: release.body, url: `${repository}/releases/tag/${encodeURIComponent(release.tag_name)}` }
+    selected = { version: release.tag_name, arm64Build: release.arm64Build, body: release.body, url: `${repository}/releases/tag/${encodeURIComponent(release.tag_name)}` }
   }
   return selected
 }
@@ -156,16 +175,16 @@ function rateLimitRetryAt(error: unknown, now: number): number {
   return retryTimes.length ? Math.max(...retryTimes) : now + 60_000
 }
 
-export async function checkForUpdate(current: string) {
+export async function checkForUpdate(current: string, currentBuild?: number) {
   const now = Date.now()
-  if (cache && now < cache.expiresAt) return selectUpdate(cache.releases, current)
+  if (cache && now < cache.expiresAt) return selectUpdate(cache.releases, current, currentBuild)
 
   pending ??= loadReleases().then(releases => {
     cache = { releases, expiresAt: Date.now() + releaseCacheDuration }
     return releases
   }).finally(() => { pending = undefined })
 
-  return selectUpdate(await pending, current)
+  return selectUpdate(await pending, current, currentBuild)
 }
 
 async function loadReleases(): Promise<UpdateRelease[]> {

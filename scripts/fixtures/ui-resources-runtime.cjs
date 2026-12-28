@@ -28,7 +28,7 @@ module.exports = async function checkUIResources(mode = 'light', baseline = fals
       const emoji = picker.querySelector('.emoji')
       equal(!!emoji?.textContent.trim(), true, 'Category has native emoji')
       const text = emoji.textContent.trim()
-      editor.setValue('insert '); editor.setPosition({lineNumber:1,column:8})
+      editor.setValue('insert '); editor.view.dispatch({selection:{anchor:7}})
       emoji.click(); await pause()
       equal(editor.getValue(), 'insert ' + text, 'Emoji selected through the panel')
     }
@@ -37,11 +37,11 @@ module.exports = async function checkUIResources(mode = 'light', baseline = fals
     editor.setValue(expected)
     await root.$nextTick()
     editor.setValue('')
-    editor.setPosition({ lineNumber: 1, column: 1 })
+    editor.view.dispatch({selection:{anchor:0}})
     emoji.click()
     emoji.click()
     await root.$nextTick()
-    equal(editor.getValue(), expected, 'Rapid emoji insertion in Monaco')
+    equal(editor.getValue(), expected, 'Rapid emoji insertion in CodeMirror 6')
     equal(article.form.content, expected, 'Rapid emoji insertion in article content')
   }
   people.click(); await new Promise(resolve => setTimeout(resolve, 350))

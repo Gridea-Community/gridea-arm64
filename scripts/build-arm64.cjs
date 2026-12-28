@@ -10,6 +10,6 @@ for (const script of ['patch-markdown.cjs', 'build-renderer.cjs', 'build-main.cj
   if (result.error) throw result.error
   if (result.status !== 0) process.exit(result.status || 1)
 }
-for (const file of ['index.html', 'background.js', 'preload.js', 'editor.worker.js']) {
+for (const file of ['index.html', 'background.js', 'preload.js', 'selection-menu.node', 'mcp-stdio.cjs', 'mcp-bridge.cjs']) {
   if (!fs.existsSync(path.join(output, file))) throw new Error(`Build output missing: ${file}`)
 }

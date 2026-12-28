@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm'), { EventEmitter } = require('events'), ts = require('typescript')
-function launch(primary = true, enabled = false) {
+function launch(primary = true, enabled = false, mcpEnabled = false) {
  const app = new EventEmitter(), commands = {}, windows = [], servers = []; let quits = 0
- Object.assign(app, { requestSingleInstanceLock: () => primary, quit: () => quits++, relaunch: () => assert.fail('unexpected process relaunch'), isReady: () => true, getLocale: () => 'zh-CN', dock: { setIcon() {} } })
+ Object.assign(app, { getPath: () => '/test-profile', requestSingleInstanceLock: () => primary, quit: () => quits++, relaunch: () => assert.fail('unexpected process relaunch'), isReady: () => true, getLocale: () => 'zh-CN', dock: { setIcon() {} } })
  class Window extends EventEmitter {
   constructor(options) { super(); this.visible = options.show !== false; this.destroyed = false; this.reloads = 0; this.webContents = new EventEmitter(); Object.assign(this.webContents, { reload: () => this.reloads++, send() {}, setWindowOpenHandler() {}, session: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {} } }); windows.push(this) }
   getSize() { return [1200, 800] } setPosition(x,y) { this.position=[x,y] }
@@ -21,6 +21,7 @@ function launch(primary = true, enabled = false) {
  const ipc = { on: (n, f) => { commands[n] = f }, handle() {} }
  app.setAboutPanelOptions = options => { app.aboutPanelOptions = options }
  const mocks = { './helpers/version-display': { versionDisplay: 'Test version' }, './helpers/preview-sound': { setPreviewSound() {} }, 'node:fs': fs, 'node:crypto': require('node:crypto'), './helpers/atomic-file': { atomicWrite() {} }, './helpers/draft-recovery': { isDraftSnapshot: () => false }, './helpers/app-language': { systemLanguage: () => 'zhHans', isAppLanguage: () => true, menuLocaleByLanguage: { zhHans: 'zh-CN' } }, url: require('node:url'), './helpers/process-diagnostics': () => {}, electron: { app, BrowserWindow: Window, protocol: { registerSchemesAsPrivileged() {} }, Menu: { buildFromTemplate: () => ({}), setApplicationMenu() {} }, dialog: {}, nativeTheme: {}, powerMonitor, screen: { getCursorScreenPoint: () => ({x:0,y:0}), getDisplayNearestPoint: () => ({ workArea: { x:0,y:24,width:1440,height:876 } }) } }, './helpers/file-access': { grantFolder() {} }, './helpers/editor-permissions': () => false, './helpers/trusted-ipc': { ...ipc, default: ipc, __esModule: true, setTrustedWindow() {} }, './helpers/external-link': { openExternal: () => Promise.resolve() }, './helpers/protocol': () => {}, './helpers/media-protocol': { registerMediaProtocol() {}, grantImage() {} }, './server/app': Site, './assets/locales-menu': { 'zh-CN': {} }, './server': () => { const s = { app: {}, closes: 0, close() { this.closes++ } }; servers.push(s); return s }, path }
+ mocks['./server/local-mcp'] = { LocalMcp: class { enabled = mcpEnabled; async restore() {} close() {} resume() {} siteChanged() {} } }
  mocks['./server/posts'] = class Posts {}
  mocks['./server/category-icons'] = {}
  mocks['./server/export-site'] = {}
@@ -74,6 +75,25 @@ assert.deepEqual(background.remoteEvents, [true, false])
 background.app.emit('before-quit')
 assert.deepEqual(background.remoteEvents, [true, false, true])
 console.log('PASS: enabled Remote survives window closure, sleep/wake and reopen until quit')
+for (const remoteEnabled of [false, true]) {
+ const bg = launch(true, remoteEnabled, true)
+ bg.app.emit('ready')
+ const active = bg.instances[0]
+ bg.windows[0].destroyed = true
+ bg.windows[0].emit('closed')
+ bg.app.emit('window-all-closed')
+ assert.equal(active.monitor.active, false)
+ assert.equal(bg.servers[0].closes, 0)
+ assert.deepEqual(bg.remoteEvents, [])
+ bg.app.emit('activate')
+ assert.equal(bg.instances.length, 1)
+ assert.equal(bg.servers.length, 1)
+ assert.equal(active.mainWindow, bg.windows[1])
+ assert.equal(active.monitor.active, true)
+ bg.app.emit('before-quit')
+ assert.equal(bg.servers[0].closes, 1)
+}
+console.log('PASS MCP retains site and preview with or without Remote until quit')
 const secondary = launch(false); secondary.app.emit('ready'); secondary.app.emit('activate'); secondary.app.emit('second-instance')
 assert.equal(secondary.quits, 1); assert.equal(secondary.windows.length, 0); assert.equal(secondary.servers.length, 0)
 console.log('PASS: refresh without relaunch, single-window guards, reopen, stale closed callback and quit cleanup')

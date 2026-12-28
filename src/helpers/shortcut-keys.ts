@@ -8,29 +8,29 @@ export default function shortcutKeys(locale: string, translate: (key: string) =>
     {
       name: native.edit,
       list: [
-        { title: label('savePost'), keyboard: ['⌘', 'S'] },
-        { title: native.cut, keyboard: ['⌘', 'X'] },
-        { title: native.copy, keyboard: ['⌘', 'C'] },
-        { title: native.paste, keyboard: ['⌘', 'V'] },
+        { action: 'save', title: label('savePost'), keyboard: ['⌘', 'S'] },
+        { action: 'editor.action.clipboardCutAction', title: native.cut, keyboard: ['⌘', 'X'] },
+        { action: 'editor.action.clipboardCopyAction', title: native.copy, keyboard: ['⌘', 'C'] },
+        { action: 'editor.action.clipboardPasteAction', title: native.paste, keyboard: ['⌘', 'V'] },
       ],
     },
     {
       name: 'Markdown',
       list: [
-        { title: label('decreaseHeading'), syntax: '# −', keyboard: ['⌃', '⇧', '['] },
-        { title: label('increaseHeading'), syntax: '# +', keyboard: ['⌃', '⇧', ']'] },
-        { title: label('bold'), syntax: '**', keyboard: ['⌘', 'B'] },
-        { title: label('inlineCode'), syntax: '`', keyboard: ['⌘', '`'] },
-        { title: label('italic'), syntax: '*', keyboard: ['⌘', 'I'] },
-        { title: label('list'), syntax: '-', keyboard: ['⌘', 'L'] },
-        { title: 'LaTeX', syntax: '$', keyboard: ['⌘', 'M'] },
-        { title: 'LaTeX', syntax: '$$', keyboard: ['⇧', '⌘', 'M'] },
-        { title: label('strikethrough'), syntax: '~~', keyboard: ['⌥', 'S'] },
+        { action: 'toggleHeadingUp', title: label('decreaseHeading'), syntax: '# −', keyboard: ['⌃', '⇧', '['] },
+        { action: 'toggleHeadingDown', title: label('increaseHeading'), syntax: '# +', keyboard: ['⌃', '⇧', ']'] },
+        { action: 'toggleBold', title: label('bold'), syntax: '**', keyboard: ['⌘', 'B'] },
+        { action: 'toggleCodeSpan', title: label('inlineCode'), syntax: '`', keyboard: ['⌘', '`'] },
+        { action: 'toggleItalic', title: label('italic'), syntax: '*', keyboard: ['⌘', 'I'] },
+        { action: 'toggleList', title: label('list'), syntax: '-', keyboard: ['⌘', 'L'] },
+        { action: 'toggleMath', title: label('inlineMath'), syntax: '$', keyboard: ['⌘', 'M'] },
+        { action: 'toggleMathReverse', title: label('displayMath'), syntax: '$$', keyboard: ['⇧', '⌘', 'M'] },
+        { action: 'toggleStrikethrough', title: label('strikethrough'), syntax: '~~', keyboard: ['⌥', 'S'] },
       ],
     },
     {
       name: label('other'),
-      list: [{ title: label('formatDocument'), keyboard: ['⇧', '⌥', 'F'] }],
+      list: [{ action: 'editor.action.formatDocument', title: label('formatDocument'), keyboard: ['⇧', '⌥', 'F'] }],
     },
   ]
 }

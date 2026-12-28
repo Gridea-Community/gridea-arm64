@@ -11,13 +11,13 @@ module.exports = async function checkVue3Bindings() {
   equal(component.isPostPage, true, 'Editor layout prop')
   article.form.content = 'Parent binding 中文'
   await root.$nextTick(); equal(editor.getValue(), 'Parent binding 中文', 'Prop watcher updates editor')
-  editor.setPosition({lineNumber:1,column:editor.getValue().length+1})
-  editor.trigger('keyboard','type',{text:'😀'})
+  editor.view.dispatch({selection:{anchor:editor.getValue().length}})
+  component.insertTextAtCursor('😀')
   await root.$nextTick(); equal(article.form.content, 'Parent binding 中文😀', 'Model event updates parent')
   const language = root.$i18n.locale
   root.$i18n.locale = language === 'en' ? 'zhHans' : 'en'
   await root.$nextTick()
-  equal(document.querySelector('.monaco-editor [role=textbox][aria-label]').getAttribute('aria-label').includes(root.$t('draftRecoveryBody')), true, 'Locale watcher updates accessible label')
+  equal(document.querySelector('.cm-editor [role=textbox][aria-label]').getAttribute('aria-label').includes(root.$t('draftRecoveryBody')), true, 'Locale watcher updates accessible label')
   root.$i18n.locale = language
   editor.setValue(''); await root.$nextTick()
   const list = find(root, vm => typeof vm.newArticle === 'function')

@@ -20,7 +20,7 @@
       @cancel="update = null"
     >
       <template v-if="update">
-        <p class="release-version">{{ update.version }}</p>
+        <p class="release-version">{{ update.version }}<span v-if="update.arm64Build"> (Build {{ update.arm64Build }})</span></p>
         <div
           v-if="releaseNotes"
           class="release-notes"
@@ -78,7 +78,7 @@ export default defineComponent({
       this.status = String(this.$t('checkingUpdates'))
       this.update = null
       try {
-        this.update = await checkForUpdate(pkg.version)
+        this.update = await checkForUpdate(pkg.version, pkg.arm64Build)
         this.status = String(
           this.$t(this.update ? 'updateAvailable' : 'noUpdateAvailable'),
         )

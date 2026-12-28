@@ -4,6 +4,15 @@ const slug=require('../src/helpers/slug.ts').default,fixtures=require('./fixture
 const mismatches=fixtures.filter(f=>slug(f.text,f.filenameMode,f.saveLowerChars)!==f.result)
 assert.deepEqual(mismatches.map(f=>({...f,actual:slug(f.text,f.filenameMode,f.saveLowerChars)})),[])
 console.log('PASS '+fixtures.length+' legacy slug results, including multilingual titles, dots, case, symbols and empty input')
+// Exercise both consumers of htmlparser2, including the Webpack error formatter.
+const { setPageDescription } = require('../src/server/seo.ts')
+const body = '<body><meta name="description" content="keep"></body>'
+const meta = '<meta name="description" content="a &amp; b">'
+assert.equal(setPageDescription('<head>'+meta+meta+'</head>'+body, 'a &amp; b'), '<head>'+meta+'</head>'+body)
+assert.equal(setPageDescription('<head></head>'+body, 'a &amp; b'), '<head>\n'+meta+'</head>'+body)
+const pretty = require('html-webpack-plugin/lib/errors.js')
+assert.match(pretty(new Error('build diagnostic'), process.cwd()).toString(), /build diagnostic/)
+console.log('PASS SEO meta offsets and Webpack error rendering')
 const less=require('less')
 ;(async () => {
   for (const theme of ['fly', 'notes', 'paper', 'simple']) {

@@ -25,7 +25,7 @@ if (!process.env.GRIDEA_TEST_HOME) {
       }
     }
   }
-  process.env.GRIDEA_TEST_HOME = home
+  process.env.GRIDEA_PROFILE_HOME = home
 }
 process.on('uncaughtException', error => {
   console.error(error)

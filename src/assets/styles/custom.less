@@ -157,8 +157,10 @@
   left: 3.571429px;
 }
 
-.ant-checkbox-checked .ant-checkbox-inner {
-  background-color: #fff;
+// Ant Design's checked hover sets a solid fill and transparent border, hiding the dark check mark or box border in light mode.
+html:not([data-theme='dark']) .ant-checkbox-checked:not(.ant-checkbox-disabled) .ant-checkbox-inner {
+  background-color: #fff !important;
+  border-color: @primary-color !important;
   &:after {
     border-color: @primary-color;
   }
@@ -393,4 +395,16 @@
 
 .ant-drawer-close:focus {
   outline: none;
+}
+
+.ant-tooltip.service-status-tip {
+  .ant-tooltip-arrow { display: none !important; }
+  .ant-tooltip-inner { padding: 5px 10px; }
+}
+
+input.post-title.native-highlighting::selection,
+.gridea-cm-host.native-highlighting .cm-editor .cm-content::selection,
+.gridea-cm-host.native-highlighting .cm-editor .cm-content *::selection,
+.gridea-cm-host.native-highlighting .cm-editor .cm-selectionBackground {
+  background-color: transparent !important;
 }

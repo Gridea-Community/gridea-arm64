@@ -1,12 +1,12 @@
 # Contributing
 
-Use Node.js 22.22.2 LTS / 24.15+ LTS / 26+ and the pinned pnpm version. Install with frozen-lockfile and keep local dependency patches. Run pnpm test, pnpm test:sftp, pnpm test:build, pnpm test:sites and pnpm build:arm64 before submitting changes. A macOS ARM64 machine is required for package checks.
+Use Node.js 22.22.2 LTS / 24.15+ LTS / 26+ and the pinned pnpm version. Install with frozen-lockfile and keep the Markdown compatibility check enabled. Run pnpm test, pnpm test:sftp, pnpm test:build, pnpm test:sites and pnpm build:arm64 before submitting changes. A macOS ARM64 machine is required for package checks.
 
 Keep generated output, local profiles, third-party site backups and credentials out of Git. Use the public sample themes for tests. Report appearance changes with light/dark screenshots, and distinguish automated checks from actual application testing.
 
 This repository does not automatically publish or deploy. See [build and packaging notes](docs/BUILD.md), [Remote API notes](docs/DEVELOPMENT.md) and [security reporting guidance](SECURITY.md). Contributions remain under the repository MIT license; preserve third-party license notices.
 
-For Markdown or editor changes, run pnpm test:markdown and the packaged runtime checks with GRIDEA_TEST_MONACO=1. Keep the editor and Markdown extension on the shared ESM entry, and verify matching KaTeX styles and fonts in generated pages.
+For Markdown or editor changes, run pnpm test:markdown and the packaged runtime checks with GRIDEA_TEST_CODEMIRROR=1. Verify matching KaTeX styles and fonts in generated pages.
 
 For interface resource changes, run pnpm test:ui-assets and the packaged runtime checks with GRIDEA_TEST_UI_RESOURCES=1. Verify font loading, icon mappings, emoji selection and light/dark styling, plus the existing transition timing.
 
@@ -21,7 +21,7 @@ Dependency migration checks include `pnpm test`: legacy slug outputs, Less theme
 For changes affecting colors or other theme-dependent styling, run the full light and dark UI regression on the packaged App before submitting. Check the main pages, editor tools, and the affected controls in both modes, including applicable hover, focus, selection and popup states. Capture screenshots in both modes. Run the existing specialized color checks when they apply to the controls being changed.
 
 ```sh
-GRIDEA_TEST_MIGRATION_PAGES=1 GRIDEA_TEST_EDITOR_TOOLS=1 GRIDEA_TEST_MONACO=1 \
+GRIDEA_TEST_MIGRATION_PAGES=1 GRIDEA_TEST_EDITOR_TOOLS=1 GRIDEA_TEST_CODEMIRROR=1 \
   GRIDEA_UI_SCREENSHOTS=/tmp/gridea-appearance \
   node scripts/test-package-runtime.cjs "/path/to/Gridea for ARM64.app"
 ```

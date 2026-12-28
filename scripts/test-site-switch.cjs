@@ -24,7 +24,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 app.whenReady().then(async()=>{
  try{
   const win=BrowserWindow.getAllWindows()[0];
-  const run=s=>win.webContents.executeJavaScript(s);
+  const run=s=>win.webContents.executeJavaScript('('+${JSON.stringify(require('./fixtures/vue3-test-tree.cjs').toString())}+')();'+s);
   const wait=async fn=>{for(let i=0;i<150;i++){try{if(await fn())return}catch{} await delay(100)}throw Error('Timed out waiting for site')};
   await wait(()=>run("document.querySelector('#app')?.__vue__?.$site.appDir === "+JSON.stringify(process.env.GRIDEA_TEST_HOME+'/A')));
   for(const [route,name] of [['/theme','B'],['/setting','A'],['/theme','B']]){
