@@ -29,7 +29,7 @@ Report bugs or request features in [GitHub Issues](https://github.com/Gridea-Com
 
 To reproduce a release, check out its Git tag or the build commit in its release notes. See [build and DMG instructions](docs/BUILD.md) and [contribution guidelines](CONTRIBUTING.md).
 
-Requires Apple Silicon macOS 15.0+, Node.js 22.22.2+ on the 22 line, 24.15.0+ on the 24 line, or 26+, pnpm 10.20.0 and Python 3. First installation needs network access for dependencies and Electron.
+Requires Apple Silicon macOS 15.0+, Node.js 22.22.2+ on the 22 line, 24.15.0+ on the 24 line, or 26+, pnpm 10.20.0 and Python 3.9+. The first install downloads dependencies and Electron. The first build or test also downloads four pinned [theme releases](https://github.com/Gridea-Community/gridea-arm64-themes). Installed apps include all four themes for offline use.
 
 ```sh
 pnpm install --frozen-lockfile

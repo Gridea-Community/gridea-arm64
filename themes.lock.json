@@ -1,0 +1,18 @@
+{
+  "fly": {
+    "version": "1.0.0-arm64",
+    "sha256": "1db8ed9d35eba58db155f96beb4ec93e0a883fd190c2ca6480c00973a644106e"
+  },
+  "notes": {
+    "version": "1.2.0-arm64",
+    "sha256": "f81944b9757bcc0ab7c673781f0390761f679f7f578fbbebb64f725c244b4694"
+  },
+  "paper": {
+    "version": "1.0.0-arm64",
+    "sha256": "5a917dd18e44714d150ea1127f00abcb87ac60ec0a3191e00448f56ee269597b"
+  },
+  "simple": {
+    "version": "1.1.0-arm64",
+    "sha256": "e83e9691098893de3e9c09d35e547f970acb866acb959262be26ad1f8605a70f"
+  }
+}

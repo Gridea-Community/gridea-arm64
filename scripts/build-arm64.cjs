@@ -1,7 +1,8 @@
 // Build every process after mandatory full Vue/TypeScript validation.
-const { spawnSync } = require('node:child_process')
+const { spawnSync, execFileSync } = require('node:child_process')
 const path = require('node:path'), fs = require('node:fs')
 const root = path.resolve(__dirname, '..')
+execFileSync('python3', [path.join(__dirname, 'default_themes.py')], { stdio: 'inherit' })
 require('./check-build.cjs')
 const output = path.join(root, 'dist_electron/bundled')
 fs.rmSync(output, { recursive: true, force: true })

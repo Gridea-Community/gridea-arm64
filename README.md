@@ -29,7 +29,7 @@ v0.1.10 试用版需要 macOS 15.0 或更高版本。macOS 13 和 14 用户请�
 
 如需复现发行包，请检出对应的 Git 标签或发布说明指定的构建提交。另见[构建与 DMG 打包说明](docs/BUILD.md)和[贡献指南](CONTRIBUTING.md)。
 
-需要 Apple Silicon Mac、macOS 15.0+、Node.js 22.22.2+（22 系列）、24.15.0+（24 系列）或 26+、pnpm 10.20.0 和 Python 3。首次安装需要联网下载依赖和 Electron。
+需要 Apple Silicon Mac、macOS 15.0+、Node.js 22.22.2+（22 系列）、24.15.0+（24 系列）或 26+、pnpm 10.20.0 和 Python 3.9+。首次安装需要联网下载依赖和 Electron，首次构建或测试还会从[独立主题仓库](https://github.com/Gridea-Community/gridea-arm64-themes)下载四个锁定版本。安装后的应用已包含主题，离线也能创建站点。
 
 ```sh
 pnpm install --frozen-lockfile

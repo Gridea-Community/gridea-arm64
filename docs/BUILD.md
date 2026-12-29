@@ -23,3 +23,11 @@ python3 -m venv /tmp/gridea-dmg-env
 ```
 
 The script generates Finder metadata on the new volume using the approved background in `scripts/assets/dmg-background.png`. It remounts the image read-only and verifies the background bytes, bookmark volume UUID, file ID, icon layout, Applications shortcut and App signature before placing the final DMG at the requested path.
+
+## Default themes
+
+The app ships with Fly, Notes, Paper and Simple. Their source lives in [gridea-arm64-themes](https://github.com/Gridea-Community/gridea-arm64-themes). Never edit the generated public/default-files/themes directory. Builds replace it from verified ZIPs.
+
+- Run `pnpm themes:prepare` to fetch the pinned releases in advance (Python 3.9+ and curl). Each tag is `<folder>-v<version>`. Archives in .theme-cache are verified against themes.lock.json on every use.
+- With dependencies and Electron installed, run `GRIDEA_THEMES_OFFLINE=1 pnpm build:arm64` for an offline build. A missing ZIP fails offline. On checksum failure, remove only the affected ZIP and retry online. Do not change the hash to bypass a failure.
+- To upgrade one theme, verify its release and SHA-256 independently, change that entry in themes.lock.json, and run `pnpm test:themes` and the normal build and package checks. Never track generated files. Packaging checks the compiled copies offline before replacing an existing app.

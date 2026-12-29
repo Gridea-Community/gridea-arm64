@@ -16,3 +16,7 @@ __pycache__/
 *.key
 .idea/
 .vscode/
+
+# Generated from themes.lock.json
+/.theme-cache/
+/public/default-files/themes/

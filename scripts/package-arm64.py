@@ -3,6 +3,8 @@ import pathlib,shutil,json,plistlib,subprocess,argparse
 root=pathlib.Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser();parser.add_argument('--output',type=pathlib.Path)
 args=parser.parse_args();out=args.output or root/'release';out.mkdir(parents=True,exist_ok=True);app=out/'Gridea for ARM64.app'
+from default_themes import prepare
+prepare(offline=True, check=root/'dist_electron/bundled/default-files/themes')
 if app.exists():shutil.rmtree(app)
 shutil.copytree(root/'node_modules/electron/dist/Electron.app',app,symlinks=True)
 resources=app/'Contents/Resources';dest=resources/'app';shutil.copytree(root/'dist_electron/bundled',dest,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.DS_Store'))
