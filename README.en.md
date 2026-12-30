@@ -2,56 +2,142 @@
 
 [简体中文](README.md) | English
 
-Gridea for ARM64 is a community-maintained Markdown editor and static blog generator for Apple Silicon Macs. Write offline, preview your site with a theme, and publish when you’re ready. It runs natively without Rosetta and supports light, dark and system appearance.
+**Write and publish a static blog on your Apple silicon Mac.**
 
-**[Stable release v0.1.9.1 · Build 72](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1)** · Apple Silicon · macOS 13 or later
+Gridea for ARM64 is a community-maintained, open-source edition of [Gridea](https://github.com/getgridea/gridea). It keeps the original writing experience simple and adds native macOS features, new ways to organize your blog, remote editing, and support for AI assistants.
 
-[Download the latest stable release](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [Release history](https://github.com/Gridea-Community/gridea-arm64/releases) · [Installation and upgrade guide](docs/INSTALL.md) · [Wiki](https://github.com/Gridea-Community/gridea-arm64/wiki) · [Roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
+Write in Markdown, choose a theme, and publish to your own website. Your posts and site data stay on your Mac, so you can manage, back up, or move them whenever you like.
 
-## Getting started
+[Download](https://github.com/Gridea-Community/gridea-arm64/releases) · [User guide](https://github.com/Gridea-Community/gridea-arm64/wiki) · [Release notes](https://github.com/Gridea-Community/gridea-arm64/releases) · [Roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
 
-1. Download the DMG or ZIP and verify it against `SHA256SUMS.txt`. This build is ad-hoc signed and has not been notarized by Apple.
-2. Create a site or open a copy of an existing site. Back up your site folder and app data before upgrading.
-3. Write a post, add a category and tags, then preview the site locally. Configure a publishing destination when you’re ready to sync.
+## Features
 
-## Working with your site
+### Focus on writing
 
-- **Organize posts.** Filter by category, tag or status. Shift-click a second checkbox to select a range of posts.
-- **Link to headings.** Chinese characters stay readable in anchors. Duplicate headings get suffixes such as `-1` and `-2`. Preview older posts and check any links that point to previous anchors.
-- **Choose a theme.** New sites start with Notes. Fly, Paper and Simple are also included. Upgrading the app preserves existing theme files and settings.
-- **Edit remotely.** [Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote) is optional and off by default. For self-hosting, we recommend Remote Relay v0.1.16 or later. Developers can consult the [category and SEO integration guide](docs/DEVELOPMENT.md).
+- Write in Markdown with a live preview alongside your editor.
+- Add a cover image, excerpt, separate SEO description, and custom URL to each post.
+- Save drafts and recover your work after an unexpected shutdown.
+- Link directly to a section with heading anchors that preserve Chinese characters.
 
-Report bugs or request features in [GitHub Issues](https://github.com/Gridea-Community/gridea-arm64/issues) or use the [Simplified Chinese request form](https://my.feishu.cn/share/base/form/shrcnMVEdVzGqIU2OlKmsx63YZd).
+### Manage your blog
 
-## Build from source
+- Organize content with categories, tags, and custom menus.
+- Search and filter posts, then apply changes in bulk.
+- Manage multiple sites and switch between blogs.
+- Customize your theme, comment system, and site settings.
 
-To reproduce a release, check out its Git tag or the build commit in its release notes. See [build and DMG instructions](docs/BUILD.md) and [contribution guidelines](CONTRIBUTING.md).
+### Publish on your terms
 
-Requires Apple Silicon macOS 13+, Node.js 22.22.2+ on the 22 line, 24.15.0+ on the 24 line, or 26+, pnpm 10.20.0 and Python 3. First installation needs network access for dependencies and Electron.
+- Generate and preview your static website locally.
+- Choose from several deployment options.
+- Generate a sitemap automatically to help search engines discover your pages.
+- Keep control of your site files and how you publish them.
 
-```sh
-pnpm install --frozen-lockfile
-pnpm test
-pnpm test:build
-pnpm test:sites
-pnpm build:arm64
-python3 scripts/package-arm64.py
-codesign --force --deep --sign - 'release/Gridea for ARM64.app'
-python3 scripts/verify-arm64-package.py
-```
+### Built for macOS
 
-You’ll find the app at `release/Gridea for ARM64.app`. The commands above use ad-hoc signing and do not notarize the build. See the [installation and upgrade guide](docs/INSTALL.md) for signing and installation notes for published downloads.
+- Run natively on Apple silicon without Rosetta.
+- Choose light or dark mode, or follow the system appearance.
+- Use native macOS menus, Dock shortcuts, and system notifications.
+- Access Writing Tools, Translate, and Look Up in the editor.
 
-`pnpm electron:serve` uses the ignored local `dev-profile`. `pnpm test:sites` renders disposable fixtures for four bundled themes; set `GRIDEA_SITE_FIXTURES` to a directory of additional site folders if needed. The command never deploys.
+Availability of some system features depends on your macOS version, device, language, and region.
 
-## Using an existing site
+## Quick start
 
-Since v0.1.6, app data has been stored in `~/Library/Application Support/Gridea`, and new recovery snapshots are saved in its `draft-recovery/` folder. Before upgrading, save drafts, quit upstream Gridea and older ARM64 builds, and back up app data and the entire site directory. Test a copy first.
+1. Download a compatible installer from [Releases](https://github.com/Gridea-Community/gridea-arm64/releases).
+2. Install and open Gridea, then create a site or open an existing one.
+3. Write your first post, choose a theme, and preview the site.
+4. Configure a deployment destination and sync your site to publish it.
 
-Use trusted themes only. Isolated tests cover the bundled themes. Third-party themes, all supported macOS versions, production deployment, and full upgrades and rollbacks from older releases have yet to be fully tested. The Vue 3 templates are compiled at build time and the renderer is sandboxed. See the [security notes](SECURITY.md).
+For detailed instructions, see the [installation and upgrade guide](docs/INSTALL.md).
 
-## License and provenance
+### System requirements
 
-MIT; original `Copyright (c) 2019 EryouHao` is retained in [LICENSE](LICENSE). Dependencies and assets retain their respective licenses. See [PROVENANCE.md](PROVENANCE.md) for the import baseline.
+| Component | Requirement |
+|---|---|
+| Processor | Apple silicon (ARM64) |
+| Operating system | macOS 15.0 or later |
+| Rosetta | Not required |
 
-This repository excludes personal sites, deployment credentials, installed dependencies, build outputs and work logs. Remove secrets and personal content before reporting problems.
+If you use an earlier version of macOS, check [Releases](https://github.com/Gridea-Community/gridea-arm64/releases) for a compatible older build.
+
+### Moving from the original Gridea
+
+Gridea for ARM64 retains the original site directory structure and theme system, so you can continue using your posts, themes, and site settings.
+
+Before migrating or upgrading, back up your entire site directory and application data. Preview a copy of your site first to check that everything works as expected.
+
+## Themes
+
+Gridea for ARM64 includes four official themes that work offline immediately after installation.
+
+| Theme | Description |
+|---|---|
+| Fly | A light, airy blog layout |
+| Notes | The default theme, designed for reading |
+| Paper | A clean, paper-inspired design |
+| Simple | A minimalist layout with subtle styling |
+
+All four themes are open source. Each has its own release cycle. You can check for updates, back up themes, and restore them in the app.
+
+Upgrading the app leaves your existing theme files and custom settings intact. You can also install third-party themes or build your own.
+
+[Official themes](https://github.com/Gridea-Community/gridea-arm64-themes) · [Theme adaptation guide](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-for-ARM64-主题适配指南)
+
+## More ways to use Gridea
+
+### Gridea Remote
+
+Access Gridea on your Mac from a browser on your phone, tablet, or another computer.
+
+Capture ideas, edit posts, and manage content on the go. Your Mac handles publishing. You can also host your own Remote Relay.
+
+[Learn about Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote)
+
+### Gridea MCP
+
+Connect Gridea to an AI assistant through the Model Context Protocol (MCP). Search posts, draft content, manage your site, and publish from your preferred AI client.
+
+- Connect clients such as Codex, Claude Desktop, Google Antigravity, and Gemini CLI.
+- Set permissions separately for each client and site.
+- Use built-in prompts, confirm actions, and review activity logs.
+- Connect over Streamable HTTP or stdio.
+
+The assistant decides when to call MCP tools in response to your requests. Results depend on the capabilities of your client and model.
+
+[Learn about Gridea MCP](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-MCP)
+
+## Documentation
+
+| Guide | Topics |
+|---|---|
+| [Wiki](https://github.com/Gridea-Community/gridea-arm64/wiki) | Getting started and everyday use |
+| [What’s new](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-for-ARM64-新功能介绍) | Features introduced in each version |
+| [Installation and upgrades](docs/INSTALL.md) | Installation, migration, backups, and upgrades |
+| [Theme adaptation](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-for-ARM64-主题适配指南) | Building and adapting custom themes |
+| [Build guide](docs/BUILD.md) | Building the app from source |
+| [Development](docs/DEVELOPMENT.md) | Architecture and development |
+| [Security](SECURITY.md) | Security policy and vulnerability reporting |
+
+## Get involved
+
+We welcome suggestions, bug reports, documentation improvements, and code contributions.
+
+- [Report a bug or request a feature](https://github.com/Gridea-Community/gridea-arm64/issues)
+- [Submit a feature request in Chinese](https://my.feishu.cn/share/base/form/shrcnMVEdVzGqIU2OlKmsx63YZd)
+- [View the roadmap](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
+- [Read the contribution guide](CONTRIBUTING.md)
+
+Remove access tokens, deployment credentials, and other private information before submitting a report.
+
+## Acknowledgments
+
+Thank you to [EryouHao](https://github.com/EryouHao), everyone who contributed to the original [Gridea](https://github.com/getgridea/gridea), and the community members who maintain, test, and share feedback on this project.
+
+The community maintains Gridea for ARM64 independently. See [Project origins](PROVENANCE.md) for its history and relationship to Gridea.
+
+## License
+
+This project is distributed under the [MIT License](LICENSE) and retains the original copyright notice.
+
+Third-party dependencies and assets are subject to their respective licenses.

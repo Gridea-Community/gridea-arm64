@@ -2,56 +2,142 @@
 
 简体中文 | [English](README.en.md)
 
-Gridea for ARM64 是社区维护的 Markdown 写作与静态博客生成工具。在搭载 Apple 芯片的 Mac 上，你可以离线写作、预览主题并发布站点。应用原生运行，无需 Rosetta，支持浅色、深色和跟随系统三种外观。
+**为 Apple 芯片 Mac 打造的静态博客写作客户端。**
 
-**[正式版 v0.1.9.1 · Build 72](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1)** · Apple 芯片 Mac · macOS 13 或更高版本
+Gridea for ARM64 是基于 [Gridea](https://github.com/getgridea/gridea) 持续开发的开源社区维护版本，延续了原版简洁的写作体验，并围绕现代 macOS、内容管理、远程编辑及智能体协作进行了改进。
 
-[下载最新正式版](https://github.com/Gridea-Community/gridea-arm64/releases/latest) · [历史版本](https://github.com/Gridea-Community/gridea-arm64/releases) · [安装与升级指南](docs/INSTALL.md) · [使用指南](https://github.com/Gridea-Community/gridea-arm64/wiki) · [开发路线图](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
+使用 Markdown 记录想法，选择喜欢的主题，将文字发布到属于自己的网站。文章与站点数据保存在本地，你可以自由管理、备份和迁移自己的内容。
+
+[下载安装](https://github.com/Gridea-Community/gridea-arm64/releases) · [使用指南](https://github.com/Gridea-Community/gridea-arm64/wiki) · [更新日志](https://github.com/Gridea-Community/gridea-arm64/releases) · [开发路线图](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
+
+## 功能特性
+
+### 专注写作
+
+- 使用 Markdown 撰写文章，支持实时预览与并排编辑。
+- 支持文章封面、摘要、独立 SEO 描述和自定义链接。
+- 支持草稿保存与意外退出后的内容恢复。
+- 支持中文标题锚点，方便引用和分享文章中的具体段落。
+
+### 管理你的博客
+
+- 通过分类、标签和自定义菜单组织内容。
+- 支持文章搜索、条件筛选和批量操作。
+- 支持多站点管理，在不同博客之间快速切换。
+- 支持自定义主题、评论系统及站点配置。
+
+### 自由发布
+
+- 在本地生成并预览静态网站。
+- 支持多种远程部署方式。
+- 自动生成 Sitemap，支持搜索引擎优化。
+- 保留对站点文件和发布方式的自主控制。
+
+### 为 macOS 优化
+
+- 原生支持 Apple Silicon，无需 Rosetta 转译。
+- 支持浅色、深色及跟随系统外观。
+- 支持 macOS 原生菜单、快捷操作与系统通知。
+- 支持系统写作工具、翻译及词典查询。
+
+部分系统功能的可用性取决于 macOS 版本、设备、语言及地区设置。
 
 ## 快速开始
 
-1. 下载 DMG 或 ZIP，按同页的 `SHA256SUMS.txt` 校验文件。此版本采用临时签名，未经 Apple 公证。
-2. 新建站点，或打开已有站点的副本。升级前请备份站点目录和应用资料。
-3. 用 Markdown 写一篇文章，设置分类和标签，点击「预览」查看本地效果。准备发布时，再配置远程发布目标并同步。
+1. 前往 [Releases](https://github.com/Gridea-Community/gridea-arm64/releases) 下载适合你的安装包。
+2. 安装并打开 Gridea，创建新站点或打开已有站点。
+3. 撰写第一篇文章，选择主题并预览网站。
+4. 配置远程发布方式，将网站同步至互联网。
 
-## 站点管理
+详细步骤请参阅[安装与升级指南](docs/INSTALL.md)。
 
-- **整理文章**　按分类、标签或状态筛选。先勾选一篇文章，再按住 `Shift` 点击另一篇的复选框，即可连续选择一段文章。
-- **链接到小标题**　锚点保留中文原文，重名时依次追加 `-1`、`-2`。升级后请先预览旧文章，检查指向旧锚点的链接。
-- **选择主题**　新站点默认启用 Notes，另有 Fly、Paper 和 Simple。升级应用会保留已有站点的主题文件与自定义配置。
-- **远程编辑**　[Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote) 默认关闭，可按需启用。自建中继建议使用 Remote Relay v0.1.16 或更高版本。开发者可参阅[远程分类与自定义 SEO 接入说明](docs/DEVELOPMENT.md)。
+### 系统要求
 
-欢迎通过 [GitHub Issues](https://github.com/Gridea-Community/gridea-arm64/issues) 反馈问题或提出建议，也可使用[简体中文需求表单](https://my.feishu.cn/share/base/form/shrcnMVEdVzGqIU2OlKmsx63YZd)。
+| 项目 | 要求 |
+|---|---|
+| 处理器 | Apple Silicon（ARM64） |
+| 操作系统 | macOS 15.0 或更高版本 |
+| Rosetta | 无需安装 |
 
-## 从源码构建
+使用较早版本 macOS 的用户，可以前往 [Releases](https://github.com/Gridea-Community/gridea-arm64/releases) 下载兼容的历史版本。
 
-如需复现发行包，请检出对应的 Git 标签或发布说明指定的构建提交。另见[构建与 DMG 打包说明](docs/BUILD.md)和[贡献指南](CONTRIBUTING.md)。
+### 从原版 Gridea 迁移
 
-需要 Apple Silicon Mac、macOS 13+、Node.js 22.22.2+（22 系列）、24.15.0+（24 系列）或 26+、pnpm 10.20.0 和 Python 3。首次安装需要联网下载依赖和 Electron。
+Gridea for ARM64 延续了原版 Gridea 的站点目录结构和主题体系，已有用户可以继续使用原有的文章、主题及站点配置。
 
-```sh
-pnpm install --frozen-lockfile
-pnpm test
-pnpm test:build
-pnpm test:sites
-pnpm build:arm64
-python3 scripts/package-arm64.py
-codesign --force --deep --sign - 'release/Gridea for ARM64.app'
-python3 scripts/verify-arm64-package.py
-```
+首次迁移或升级前，请完整备份站点目录及应用资料，建议先使用站点副本进行预览和检查。
 
-构建完成后，应用位于 `release/Gridea for ARM64.app`。上述命令使用 ad-hoc 签名，不包含 Apple 公证。发行包的签名与安装注意事项见[安装与升级指南](docs/INSTALL.md)。
+## 主题
 
-`pnpm electron:serve` 使用仓库内忽略提交的 dev-profile。`pnpm test:sites` 默认在临时目录测试四个内置主题并清理副本；如需额外站点，设置 `GRIDEA_SITE_FIXTURES` 为仅含站点子目录的路径。该命令只生成副本，不部署。
+Gridea for ARM64 内置四款官方主题，安装后即可离线使用。
 
-## 使用现有站点
+| 主题 | 说明 |
+|---|---|
+| Fly | 轻盈简洁的博客主题 |
+| Notes | 注重内容阅读的默认主题 |
+| Paper | 简约的纸张风格主题 |
+| Simple | 克制清爽的极简主题 |
 
-自 v0.1.6 起，应用资料保存在 `~/Library/Application Support/Gridea`，新草稿恢复快照位于其中的 `draft-recovery/`。升级前请保存草稿、退出原版和旧版应用，备份应用资料与整个站点目录，并先测试站点副本。
+四款主题均独立开源、独立维护与发布，支持在应用内检查更新、备份及恢复。
 
-只使用可信主题。隔离测试覆盖内置主题，第三方主题、各版本 macOS、真实部署及整套旧版升级与回退尚未完整验收。Vue 3 模板在构建时编译，渲染进程启用沙盒，参见[安全说明](SECURITY.md)。
+升级主程序不会自动覆盖已有站点的主题文件或自定义配置。你也可以使用第三方主题，或开发属于自己的主题。
 
-## 来源与许可
+[官方主题仓库](https://github.com/Gridea-Community/gridea-arm64-themes) · [主题适配指南](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-for-ARM64-主题适配指南)
 
-保留上游 MIT 许可与 `Copyright (c) 2019 EryouHao`，见 [LICENSE](LICENSE)。第三方依赖及素材按各自许可使用。项目来源和本地导入方式见 [PROVENANCE.md](PROVENANCE.md)。
+## 更多使用方式
 
-本仓库不包含个人站点、部署凭据、依赖安装目录、构建产物或工作日志。请勿在 issue 中上传令牌、私钥或未脱敏的站点备份。
+### Gridea Remote
+
+通过手机、平板或其他电脑的浏览器，远程访问 Mac 上的 Gridea。
+
+随时记录灵感、编辑文章、管理站点内容，并通过 Mac 完成网站发布。支持自建 Remote Relay 中继服务。
+
+[了解 Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote)
+
+### Gridea MCP
+
+通过 Model Context Protocol（MCP）将 Gridea 与智能体连接，在熟悉的 AI 客户端中完成文章检索、内容创作、站点管理及发布等操作。
+
+- 支持 Codex、Claude Desktop、Google Antigravity 和 Gemini CLI 等客户端。
+- 支持按客户端及站点独立授权。
+- 提供内置提示词、操作确认及操作记录。
+- 支持 Streamable HTTP 和 stdio 两种连接方式。
+
+MCP 工具由智能体根据用户需求主动调用，实际使用体验取决于客户端及模型的支持情况。
+
+[了解 Gridea MCP](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-MCP)
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [使用指南](https://github.com/Gridea-Community/gridea-arm64/wiki) | 入门及日常使用 |
+| [新功能介绍](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-for-ARM64-新功能介绍) | 了解各版本新增功能 |
+| [安装与升级](docs/INSTALL.md) | 安装、迁移、备份及升级 |
+| [主题适配指南](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-for-ARM64-主题适配指南) | 开发与适配自定义主题 |
+| [构建指南](docs/BUILD.md) | 从源码构建应用 |
+| [开发文档](docs/DEVELOPMENT.md) | 项目架构与开发说明 |
+| [安全说明](SECURITY.md) | 安全策略及漏洞反馈 |
+
+## 参与项目
+
+欢迎提出建议、反馈问题、完善文档或贡献代码。
+
+- [提交问题与功能建议](https://github.com/Gridea-Community/gridea-arm64/issues)
+- [提交中文需求表单](https://my.feishu.cn/share/base/form/shrcnMVEdVzGqIU2OlKmsx63YZd)
+- [查看开发路线图](https://my.feishu.cn/app/KYM9bmddqaBHq2sVsa0cDkHjnBf?pageId=pgecVEkBzUGr2a9p)
+- [贡献指南](CONTRIBUTING.md)
+
+提交问题时，请注意移除访问令牌、部署凭据及其他个人隐私信息。
+
+## 致谢
+
+感谢 [EryouHao](https://github.com/EryouHao) 和原版 [Gridea](https://github.com/getgridea/gridea) 项目的所有贡献者，以及持续参与社区维护、测试和反馈的每一位用户。
+
+Gridea for ARM64 由社区独立维护。有关项目来源及继承关系，请参阅[项目来源说明](PROVENANCE.md)。
+
+## 开源许可
+
+本项目遵循 [MIT License](LICENSE) 开源协议，保留原项目的版权声明。
+
+第三方依赖及相关素材遵循各自的许可协议。
