@@ -78,9 +78,10 @@
             @click="goWeb"
             v-if="site.setting.domain"
           ></i>
-          <a-tooltip :title="`🌟 ${$t('starSupport')}`">
-            <i class="ri-github-line text-base" @click="handleGithubClick"></i>
-          </a-tooltip>
+          <gridea-news />
+          <button class="github-link" type="button" aria-label="GitHub" @click="handleGithubClick">
+            <i class="ri-github-line text-base" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
     </a-layout-sider>
@@ -164,6 +165,7 @@ import {
   IpcRendererEvent,
 } from '@/helpers/renderer-bridge'
 
+import GrideaNews from './GrideaNews.vue'
 import AppSystem from './AppSystem/Index.vue'
 
 import ISnackbar from '../interfaces/snackbar'
@@ -190,6 +192,7 @@ const remoteStatuses = {
 export default defineComponent({
   name: 'App',
   components: {
+    GrideaNews,
     AppSystem,
   },
   setup() {
@@ -324,7 +327,9 @@ export default defineComponent({
   },
   methods: {
     updateSite(value: any): any {
-      return this.$site.updateSite(value)
+      const result = this.$site.updateSite(value)
+      this.$nextTick(() => bridge.invoke('dock-ready'))
+      return result
     },
     clickMenu(e: any): any {
       this.$router.push(e.key)
@@ -335,7 +340,6 @@ export default defineComponent({
       bridge.once(
         'app-site-loaded',
         (event: IpcRendererEvent, result: Site) => {
-          console.log(result)
           this.updateSite(result)
         },
       )
@@ -358,7 +362,6 @@ export default defineComponent({
             undefinedVariable: result.undefinedVariable || '',
           }
           this.announcement = String(this.$t('previewFailed'))
-          this.logModalVisible = true
           return
         }
 
@@ -366,7 +369,6 @@ export default defineComponent({
           evLabel: this.site.setting.domain,
         })
         this.announcement = String(this.$t('renderSuccess'))
-        this.$message.success(`🎉  ${this.$t('renderSuccess')}`)
         this.openInBrowser(`http://localhost:${result.port}`)
       })
       bridge.send('html-render')
@@ -379,7 +381,8 @@ export default defineComponent({
         !setting.netlifyAccessToken &&
         !setting.netlifySiteId
       ) {
-        this.$message.error(`🙁  ${this.$t('syncWarning')}`)
+        this.announcement = String(this.$t('syncWarning'))
+        bridge.send('sync-setup-required', this.site.appDir)
         return false
       }
 
@@ -389,7 +392,8 @@ export default defineComponent({
         !setting.token &&
         !setting.repository
       ) {
-        this.$message.error(`🙁  ${this.$t('syncWarning')}`)
+        this.announcement = String(this.$t('syncWarning'))
+        bridge.send('sync-setup-required', this.site.appDir)
         return false
       }
 
@@ -402,17 +406,14 @@ export default defineComponent({
       })
 
       bridge.once('site-published', (event: IpcRendererEvent, result: any) => {
-        console.log(result)
         if (result.success) {
           this.announcement = String(this.$t('syncSuccess'))
-          this.$message.success(`🎉  ${this.$t('syncSuccess')}`)
 
           ga.event('Publish', 'Publish - success', {
             evLabel: this.site.setting.domain,
           })
         } else {
           this.announcement = String(this.$t('syncError1'))
-          this.syncErrorModalVisible = true
 
           ga.event('Publish', 'Publish - failed', {
             evLabel: this.site.setting.domain,
@@ -436,41 +437,36 @@ export default defineComponent({
     handleGithubClick(): any {
       ga.event('Client', 'Client - open-github', {})
 
-      this.openInBrowser('https://github.com/getgridea/gridea')
+      this.openInBrowser('https://github.com/Gridea-Community/gridea-arm64')
     },
   },
   created(): any {
+    bridge.on('result-clicked', (_event, kind, folder) => {
+      if (folder !== this.site.appDir) return
+      if (kind === 'failed') this.syncErrorModalVisible = true
+      if (kind === 'setup') this.$router.push('/setting')
+      if (kind === 'previewFailed' && (this.log.message || this.log.serverUnavailable)) this.logModalVisible = true
+    })
+    bridge.on('dock-action', async () => {
+      const zh = String(this.$i18n.locale).startsWith('zh')
+      if (this.previewLoading || this.publishLoading || document.querySelector('.article-update-page, .ant-modal-wrap:not([style*="display: none"]), .ant-drawer-open')) {
+        this.$message.warning(zh ? '请先完成当前操作并关闭编辑窗口。' : 'Finish the current operation and close the editor first.')
+        return
+      }
+      await this.$router.push('/articles')
+      await this.$nextTick()
+      window.dispatchEvent(new Event('dock-new-article'))
+    })
     bridge.on('remote-editor-site-updated', (_event, result: Site) => this.updateSite(result))
     this.$bus.$on('site-reload', (persistIndex?: boolean) => {
       this.reloadSite(persistIndex)
     })
     this.reloadSite()
-    // This locally built preview has no upstream update channel.
   },
   beforeUnmount() {
+    bridge.removeAllListeners('result-clicked')
+    bridge.removeAllListeners('dock-action')
     bridge.removeAllListeners('remote-editor-site-updated')
-  },
-  mounted(): any {
-    // @see https://docs.headwayapp.co/widget for more configuration options.
-    const config = {
-      selector: '.version-container',
-      account: 'xbrnVx',
-      translations: {
-        title: 'Gridea News',
-        readMore: 'Read more',
-        labels: {
-          new: 'News',
-          improvement: 'Updates',
-          fix: 'Fixes',
-        },
-        footer: 'Read more 👉',
-      },
-    }
-    // @ts-ignore
-    if (window.Headway) {
-      // @ts-ignore
-      Headway.init(config)
-    }
   },
 })
 </script>
@@ -624,6 +620,8 @@ export default defineComponent({
   left: 208px;
   right: 0px;
 }
+.github-link { display: flex; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+
 .version-container {
   display: flex;
   justify-content: space-between;
@@ -631,20 +629,7 @@ export default defineComponent({
   align-items: center;
   position: relative;
   font-size: 12px;
-  &.version-dot {
-    &:before {
-      content: '';
-      display: block;
-      width: 4px;
-      height: 4px;
-      background: red;
-      border-radius: 2px;
-      position: absolute;
-      top: 51%;
-      left: -12px;
-      transform: translateY(-50%);
-    }
-  }
+
 }
 
 .preview-btn {

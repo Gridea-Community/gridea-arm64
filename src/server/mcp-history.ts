@@ -77,15 +77,21 @@ export class McpHistory {
     return { logs: entries.slice(0, size), hasMore: entries.length > size, historyError: this.failures.has(key) }
   }
 
-  combined(folders: Record<string, string>, count = 50) {
+  combined(folders: Record<string, string>, current: string, all: boolean, client = '', count = 50) {
     const keys = Object.keys(folders)
     const size = Number.isSafeInteger(count) ? Math.max(50, count) : 50
-    const entries = keys.flatMap(key => this.read(key).map(item => ({
-      ...item, site: folders[key] || key.slice(0, 10), folder: folders[key],
-    })))
+    const hasOtherLogs = keys.some(key => key !== current && this.read(key).length > 0)
+    const allSites = all && hasOtherLogs
+    const scope = allSites ? keys : [current]
+    const rows = scope.map(key => ({ key, entries: this.read(key) }))
+    const logClients = [...new Set(rows.flatMap(row => row.entries.map(item => item.client)))].sort()
+    const logClient = logClients.length > 1 && logClients.includes(client) ? client : ''
+    const entries = rows.flatMap(({ key, entries }) => entries
+      .filter(item => !logClient || item.client === logClient)
+      .map(item => ({ ...item, site: folders[key] || key.slice(0, 10), folder: folders[key] })))
     entries.sort((a, b) => b.at.localeCompare(a.at))
-    return { logs: entries.slice(0, size), hasMore: entries.length > size,
-      historyError: keys.some(key => this.failures.has(key)) }
+    return { hasOtherLogs, allSites, logClients, logClient, logs: entries.slice(0, size),
+      hasMore: entries.length > size, historyError: scope.some(key => this.failures.has(key)) }
   }
 
   clear(key: string) {

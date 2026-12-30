@@ -1,6 +1,8 @@
+import { ThemeUpdate, releases, prepareUpdate, compare } from './server/theme-updates'
+declare const __static: string
 import { categoryIcons } from './server/category-icons'
 import { versionDisplay } from './helpers/version-display'
-import { setPreviewSound } from './helpers/preview-sound'
+import { notifyResult } from './helpers/result-notifications'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { atomicWrite } from './helpers/atomic-file'
@@ -9,7 +11,7 @@ import recordProcessFailure from './helpers/process-diagnostics'
 import { assertDestination, assertImageAccess, grantFolder } from './helpers/file-access'
 import editorPermission from './helpers/editor-permissions'
 import ipcMain, { setTrustedWindow } from './helpers/trusted-ipc'
-import shell from './helpers/external-link'
+import shell, { isExternalLink } from './helpers/external-link'
 import {
   app, protocol, BrowserWindow, Menu, clipboard, dialog, nativeTheme, powerMonitor, screen, shell as systemShell,
 } from 'electron'
@@ -26,7 +28,9 @@ import { fileURLToPath } from 'url'
 import { registerMediaProtocol, grantImage } from './helpers/media-protocol'
 import { siteOperation } from './helpers/site-operation'
 
-ipcMain.on('app-preview-sound', (_event, value) => setPreviewSound(value))
+ipcMain.on('sync-setup-required', (_event, folder) => {
+  if (currentApp && currentApp.appDir === folder) currentApp.onResult?.('setup')
+})
 ipcMain.on('app-appearance', (_event, mode) => {
   if (['system', 'light', 'dark'].includes(mode)) nativeTheme.themeSource = mode
 })
@@ -379,6 +383,7 @@ function createWindow() {
   win.on('focus', () => currentApp?.monitor.check())
   win.on('closed', () => {
     if (win === createdWindow) {
+      dockReady = false
       selectionMenu?.cancel()
       currentApp?.monitor.stop()
       win = null
@@ -412,14 +417,122 @@ function createWindow() {
   // Init app
   const appInstance = new App(setting)
   currentApp = appInstance
-  appInstance.onSiteChanged = () => localMcp?.siteChanged()
+  appInstance.onResult = kind => {
+    const folder = appInstance.appDir
+    notifyResult(folder, appInstance.db.themeConfig.siteName, kind,
+      selectedLanguage || systemLanguage(app.getLocale()), () => {
+        if (quitting) return
+        if (!win || win.isDestroyed()) createWindow()
+        if (win.isMinimized()) win.restore()
+        win.show()
+        win.focus()
+        if (currentApp === appInstance && currentApp.appDir === folder && dockReady) {
+          win.webContents.send('result-clicked', kind, folder)
+        }
+      })
+  }
+  appInstance.onSiteChanged = () => {
+    localMcp?.siteChanged()
+    refreshDock(selectedLanguage || systemLanguage(app.getLocale()))
+  }
   localMcp?.siteChanged()
   appInstance.monitor.start()
   appInstance.remote.restore()
   console.log('Main process runing...', appInstance.appDir) // DELETE ME
 }
 
+ipcMain.handle('theme-updates', async (_event, folder, action, input) => {
+  const site = currentApp
+  const owner = win
+  function ensureSite() {
+    if (!site || currentApp !== site || site.appDir !== folder || !owner || win !== owner || owner.isDestroyed()) {
+      throw new Error('siteChanged')
+    }
+  }
+  ensureSite()
+  if (!site) throw new Error('siteChanged')
+  const updater = (slug: string) => new ThemeUpdate(folder, app.getPath('userData'), slug,
+    path.join(__static, 'default-files', 'themes'))
+  if (action === 'check' || action === 'status') {
+    const latest = action === 'check' ? await releases() : {}
+    ensureSite()
+    return site.db.themes.filter(item => ['fly', 'notes', 'simple', 'paper'].includes(item.folder)).map(item => {
+      const slug = item.folder
+      const release = latest[slug]
+      try {
+        const state = updater(slug).status()
+        return { slug, ...state, release, available: state.clean && release && compare(release.version, state.version) > 0 }
+      } catch { return { slug, version: item.version, clean: false, release } }
+    })
+  }
+  if (action !== 'install' && action !== 'restore') throw new Error('invalidAction')
+  const target = updater(input.slug)
+  const files = action === 'install' ? await prepareUpdate(input.slug, input.version, input.digest) : null
+  ensureSite()
+  const zh = (selectedLanguage || systemLanguage(app.getLocale())).startsWith('zh')
+  const verb = files ? (zh ? '更新' : 'Update') : (zh ? '恢复' : 'Restore')
+  const answer = await dialog.showMessageBox(owner, {
+    type: 'warning', message: verb + ' ' + input.slug + ' · ' + site.db.themeConfig.siteName + '?',
+    detail: zh ? '将备份后替换此站点的主题文件，保留自定义配置。' :
+      'The current theme files will be backed up and replaced. Site settings will be kept.',
+    buttons: [zh ? '取消' : 'Cancel', verb], defaultId: 0, cancelId: 0,
+  })
+  if (answer.response !== 1) return false
+  return siteOperation(async () => {
+    ensureSite()
+    let loaded: Awaited<ReturnType<App['loadSite']>> | undefined
+    await target.apply(input.revision, files, async () => { loaded = await site.loadSite() })
+    if (win === owner && !owner.isDestroyed()) owner.webContents.send('remote-editor-site-updated', loaded)
+    return true
+  })
+})
+
+let dockReady = false
+let pendingNewPost = false
+
+function sendDockAction() {
+  if (!dockReady || !win || win.isDestroyed() || !pendingNewPost) return
+  pendingNewPost = false
+  win.webContents.send('dock-action')
+}
+
+function openFromDock() {
+  if (quitting) return
+  pendingNewPost = true
+  if (!win || win.isDestroyed()) createWindow()
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  sendDockAction()
+}
+
+function refreshDock(language: AppLanguage) {
+  if (!app.dock) return
+  const [newPost, openSite] = {
+    zhHans: ['新建文章', '打开站点'], zh_TW: ['新增文章', '開啟網站'], zh_HK: ['新增文章', '開啟網站'],
+    en: ['New post', 'Open site'], ja_JP: ['新規記事', 'サイトを開く'],
+    fr_FR: ['Nouvel article', 'Ouvrir le site'], ru: ['Новая запись', 'Открыть сайт'],
+  }[language]
+  const domain = currentApp?.db.setting.domain || ''
+  const available = /^https?:\/\//i.test(domain) && isExternalLink(domain)
+  app.dock.setMenu(Menu.buildFromTemplate([
+    { label: newPost, click: openFromDock },
+    { label: openSite, enabled: available, click: () => {
+      if (available && (!currentApp || currentApp.db.setting.domain === domain)) {
+        void shell.openExternal(domain).catch(error => console.warn(error))
+      }
+    } },
+  ]))
+}
+
+ipcMain.handle('dock-ready', () => {
+  dockReady = true
+  refreshDock(selectedLanguage || systemLanguage(app.getLocale()))
+  sendDockAction()
+})
+
 function installMenu(language: AppLanguage) {
+  refreshDock(language)
   const menuLabels = messages[menuLocaleByLanguage[language]]
   const template: any = [
     {
@@ -464,10 +577,6 @@ function installMenu(language: AppLanguage) {
         {
           label: menuLabels.learnMore,
           click() { shell.openExternal('https://github.com/Gridea-Community/gridea-arm64') },
-        },
-        {
-          label: menuLabels.grideaHelp,
-          click() { shell.openExternal('https://github.com/getgridea/gridea') },
         },
       ],
     },

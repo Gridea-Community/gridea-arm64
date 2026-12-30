@@ -2,19 +2,20 @@
 
 ## 简体中文
 
-从 v0.1.10 的新构建起，最低系统要求为 macOS 15.0。仍在使用 macOS 13 或 14 的用户可继续使用 [v0.1.9.1](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1)。
+从 v0.1.10 起，最低系统要求为 macOS 15.0。仍在使用 macOS 13 或 14 的用户可继续使用 [v0.1.9.1](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1)。
 
-### 安装 v0.1.9.1
+### 安装 v0.1.10
 
-Gridea for ARM64 v0.1.9.1 使用 Vue 3，适用于搭载 Apple 芯片且运行 macOS 13 或以上版本的 Mac，无需 Rosetta。从[v0.1.9.1](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1)下载 DMG 或 ZIP 和同页的 `SHA256SUMS.txt`，核对校验值后再打开。DMG 中将应用拖到「应用程序」并推出磁盘映像。ZIP 解压后将 `Gridea for ARM64.app` 移到「应用程序」。
+Gridea for ARM64 v0.1.10 使用 Vue 3，适用于搭载 Apple 芯片且运行 macOS 15.0 或以上版本的 Mac，无需 Rosetta。从 [Releases](https://github.com/Gridea-Community/gridea-arm64/releases)下载 DMG 或 ZIP 和同页的 `SHA256SUMS.txt`，核对校验值后再打开。DMG 中将应用拖到「应用程序」并推出磁盘映像。ZIP 解压后将 `Gridea for ARM64.app` 移到「应用程序」。
 
-v0.1.9.1 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦截，先确认来源和 SHA-256，再参照 [Apple 官方说明](https://support.apple.com/en-us/102445)。如提示包已损坏，先重新下载并核对校验值。请保持系统安全保护开启。
+v0.1.10 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦截，先确认来源和 SHA-256，再参照 [Apple 官方说明](https://support.apple.com/en-us/102445)。如提示包已损坏，先重新下载并核对校验值。请保持系统安全保护开启。
 
 ### 升级后先预览站点
 
-- v0.1.9.1 会在下次预览或同步时重新生成标题锚点和目录。请先检查常用的文章内链接，尤其是其他页面手动引用的旧锚点。
-- 应用升级不会自动替换已有的同名主题。若要采用新版内置主题，请先备份原主题和自定义配置，在站点副本中对比并手动更新。
-- 使用 [Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote) 时，建议搭配 Remote Relay v0.1.16 或更新版本。仅升级至 v0.1.9.1 无需重新配对。
+- 从 v0.1.9 或更早版本升级后，应用会在下次预览或同步时重新生成标题锚点和目录。请先检查常用的文章内链接，尤其是其他页面手动引用的旧锚点。
+- 四款官方主题随应用提供，新站点离线即可使用，默认启用 Notes。打开「主题 → 主题更新」手动检查 Fly、Notes、Paper 和 Simple 的独立版本。确认更新后会先备份，可在同一页面恢复上一次备份。升级应用不会替换已有主题或重置配置。
+- 本地文件已修改或来源无法核实时，应用会停止替换。请先备份整个站点，在副本中从[官方主题仓库](https://github.com/Gridea-Community/gridea-arm64-themes)下载对应 ZIP，核对 SHA-256，解压到站点外。对比并合并自己的改动后替换对应目录，保留原目录名和站点 config 目录。先预览再同步。需要回退时还原备份。
+- 使用 [Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote) 时，建议搭配 Remote Relay v0.1.16 或更新版本。
 
 ### 从 v0.1.5 或更早的 ARM64 版本升级
 
@@ -33,19 +34,20 @@ v0.1.9.1 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦�
 
 ## English
 
-New builds of v0.1.10 and later require macOS 15.0 or later. On macOS 13 or 14, continue using [v0.1.9.1](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1).
+Gridea for ARM64 v0.1.10 and later require macOS 15.0 or later. On macOS 13 or 14, continue using [v0.1.9.1](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1).
 
-### Install v0.1.9.1
+### Install v0.1.10
 
-Gridea for ARM64 v0.1.9.1 uses Vue 3 and runs on Apple Silicon Macs with macOS 13 or later, without Rosetta. Download the DMG or ZIP and `SHA256SUMS.txt` from the [v0.1.9.1 release](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1). Verify the checksum before opening the download. For a DMG, drag the app to Applications and eject the disk image. For a ZIP, extract it and move `Gridea for ARM64.app` to Applications.
+Gridea for ARM64 v0.1.10 uses Vue 3 and runs on Apple Silicon Macs with macOS 15.0 or later, without Rosetta. Download the DMG or ZIP and `SHA256SUMS.txt` from the [Releases page](https://github.com/Gridea-Community/gridea-arm64/releases). Verify the checksum before opening the download. For a DMG, drag the app to Applications and eject the disk image. For a ZIP, extract it and move `Gridea for ARM64.app` to Applications.
 
-v0.1.9.1 is ad-hoc signed and has not been notarized by Apple. If Gatekeeper blocks it, verify the source and SHA-256 before following [Apple’s instructions](https://support.apple.com/en-us/102445). If macOS reports that the download is damaged, download it again and check its checksum. Keep system-wide protections enabled.
+v0.1.10 is ad-hoc signed and has not been notarized by Apple. If Gatekeeper blocks it, verify the source and SHA-256 before following [Apple’s instructions](https://support.apple.com/en-us/102445). If macOS reports that the download is damaged, download it again and check its checksum. Keep system-wide protections enabled.
 
 ### Preview before publishing
 
 - The next preview or sync regenerates heading anchors and tables of contents. Check links to older anchors, especially links added manually on other pages.
-- Upgrading the app preserves existing themes with the same name. To adopt a newer bundled theme, back up the theme and its settings, then compare and update the files manually on a copy of your site.
-- For [Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote), we recommend Remote Relay v0.1.16 or later. Upgrading to v0.1.9.1 alone does not require pairing again.
+- Fly, Notes, Paper and Simple come with the app for offline use. New sites start with Notes. Open **Themes → Theme updates** to check each theme independently. Confirming an update creates a backup you can restore on the same page. App upgrades leave existing themes and settings intact.
+- Modified or unverified themes require a manual update. Back up the whole site. On a copy, download the matching ZIP from the [theme repository](https://github.com/Gridea-Community/gridea-arm64-themes), verify its SHA-256 and extract it outside the site. Compare changes and reapply your edits before replacing the theme folder. Keep its name and the site config directory. Preview before syncing. Restore the backup to roll back.
+- For [Gridea Remote](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote), we recommend Remote Relay v0.1.16 or later.
 
 ### Upgrade from v0.1.5 or an earlier ARM64 release
 

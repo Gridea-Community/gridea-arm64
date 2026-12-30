@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm'), { EventEmitter } = require('events'), ts = require('typescript')
 function launch(primary = true, enabled = false, mcpEnabled = false) {
  const app = new EventEmitter(), commands = {}, windows = [], servers = []; let quits = 0
- Object.assign(app, { getPath: () => '/test-profile', requestSingleInstanceLock: () => primary, quit: () => quits++, relaunch: () => assert.fail('unexpected process relaunch'), isReady: () => true, getLocale: () => 'zh-CN', dock: { setIcon() {} } })
+ Object.assign(app, { getPath: () => '/test-profile', requestSingleInstanceLock: () => primary, quit: () => quits++, relaunch: () => assert.fail('unexpected process relaunch'), isReady: () => true, getLocale: () => 'zh-CN', dock: { setIcon() {}, setMenu(menu) { this.menu = menu } } })
  class Window extends EventEmitter {
   constructor(options) { super(); this.visible = options.show !== false; this.destroyed = false; this.reloads = 0; this.webContents = new EventEmitter(); Object.assign(this.webContents, { reload: () => this.reloads++, send() {}, setWindowOpenHandler() {}, session: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {} } }); windows.push(this) }
   getSize() { return [1200, 800] } setPosition(x,y) { this.position=[x,y] }
@@ -10,6 +10,7 @@ function launch(primary = true, enabled = false, mcpEnabled = false) {
  const powerMonitor = new EventEmitter(), remoteEvents = []
  const instances = []
  class Site {
+  db = { setting: { domain: "" } }
   constructor(settings) { Object.assign(this, settings); instances.push(this) }
   monitor = { checks: 0, start() { this.active = true }, stop() { this.active = false }, check() { this.checks++ } }
   remote = {
@@ -20,7 +21,7 @@ function launch(primary = true, enabled = false, mcpEnabled = false) {
  }
  const ipc = { on: (n, f) => { commands[n] = f }, handle() {} }
  app.setAboutPanelOptions = options => { app.aboutPanelOptions = options }
- const mocks = { './helpers/version-display': { versionDisplay: 'Test version' }, './helpers/preview-sound': { setPreviewSound() {} }, 'node:fs': fs, 'node:crypto': require('node:crypto'), './helpers/atomic-file': { atomicWrite() {} }, './helpers/draft-recovery': { isDraftSnapshot: () => false }, './helpers/app-language': { systemLanguage: () => 'zhHans', isAppLanguage: () => true, menuLocaleByLanguage: { zhHans: 'zh-CN' } }, url: require('node:url'), './helpers/process-diagnostics': () => {}, electron: { app, BrowserWindow: Window, protocol: { registerSchemesAsPrivileged() {} }, Menu: { buildFromTemplate: () => ({}), setApplicationMenu() {} }, dialog: {}, nativeTheme: {}, powerMonitor, screen: { getCursorScreenPoint: () => ({x:0,y:0}), getDisplayNearestPoint: () => ({ workArea: { x:0,y:24,width:1440,height:876 } }) } }, './helpers/file-access': { grantFolder() {} }, './helpers/editor-permissions': () => false, './helpers/trusted-ipc': { ...ipc, default: ipc, __esModule: true, setTrustedWindow() {} }, './helpers/external-link': { openExternal: () => Promise.resolve() }, './helpers/protocol': () => {}, './helpers/media-protocol': { registerMediaProtocol() {}, grantImage() {} }, './server/app': Site, './assets/locales-menu': { 'zh-CN': {} }, './server': () => { const s = { app: {}, closes: 0, close() { this.closes++ } }; servers.push(s); return s }, path }
+ const mocks = { './server/theme-updates': {}, './helpers/version-display': { versionDisplay: 'Test version' }, './helpers/result-notifications': { notifyResult() {} }, 'node:fs': fs, 'node:crypto': require('node:crypto'), './helpers/atomic-file': { atomicWrite() {} }, './helpers/draft-recovery': { isDraftSnapshot: () => false }, './helpers/app-language': { systemLanguage: () => 'zhHans', isAppLanguage: () => true, menuLocaleByLanguage: { zhHans: 'zh-CN' } }, url: require('node:url'), './helpers/process-diagnostics': () => {}, electron: { app, BrowserWindow: Window, protocol: { registerSchemesAsPrivileged() {} }, Menu: { buildFromTemplate: items => items, setApplicationMenu() {} }, dialog: {}, nativeTheme: {}, powerMonitor, screen: { getCursorScreenPoint: () => ({x:0,y:0}), getDisplayNearestPoint: () => ({ workArea: { x:0,y:24,width:1440,height:876 } }) } }, './helpers/file-access': { grantFolder() {} }, './helpers/editor-permissions': () => false, './helpers/trusted-ipc': { ...ipc, default: ipc, __esModule: true, setTrustedWindow() {} }, './helpers/external-link': { openExternal: () => Promise.resolve() }, './helpers/protocol': () => {}, './helpers/media-protocol': { registerMediaProtocol() {}, grantImage() {} }, './server/app': Site, './assets/locales-menu': { 'zh-CN': {} }, './server': () => { const s = { app: {}, closes: 0, close() { this.closes++ } }; servers.push(s); return s }, path }
  mocks['./server/local-mcp'] = { LocalMcp: class { enabled = mcpEnabled; async restore() {} close() {} resume() {} siteChanged() {} } }
  mocks['./server/posts'] = class Posts {}
  mocks['./server/category-icons'] = {}
@@ -31,6 +32,7 @@ function launch(primary = true, enabled = false, mcpEnabled = false) {
  return { app, commands, windows, servers, instances, powerMonitor, remoteEvents, get quits() { return quits } }
 }
 const m = launch(); m.app.emit('ready'); assert.equal(m.windows.length, 1)
+assert.equal(m.app.dock.menu[1].enabled, false)
 m.powerMonitor.emit('suspend'); m.powerMonitor.emit('resume')
 m.windows[0].emit('focus')
 assert.equal(m.instances[0].monitor.checks, 2)

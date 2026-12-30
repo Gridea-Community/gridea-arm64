@@ -481,12 +481,13 @@ export default defineComponent({
 
   },
   mounted(): any {
+    window.addEventListener('dock-new-article', this.newArticle)
     this.refreshCovers()
     this.$bus.$emit('site-reload')
   },
   activated() { if (!this.stopCovers) this.refreshCovers() },
   deactivated() { this.pauseCovers() },
-  beforeUnmount() { this.pauseCovers() },
+  beforeUnmount() { window.removeEventListener('dock-new-article', this.newArticle); this.pauseCovers() },
 })
 </script>
 

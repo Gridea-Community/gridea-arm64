@@ -1,6 +1,5 @@
 import { IpcMainEvent } from 'electron'
 import ipcMain from '../../helpers/trusted-ipc'
-import { playResultSound } from '../../helpers/preview-sound'
 import Renderer from '../renderer'
 
 export default class RendererEvents {
@@ -10,10 +9,9 @@ export default class RendererEvents {
 
     ipcMain.on('html-render', async (event: IpcMainEvent) => {
       const reply = (result: { success: boolean, port?: number, serverUnavailable?: boolean, message?: string, undefinedVariable?: string }) => {
+        appInstance.onResult?.(result.success ? 'previewed' : 'previewFailed')
         if (event.sender.isDestroyed()) return
         event.sender.send('html-rendered', result)
-
-        playResultSound(result.success)
       }
       try {
         const port = appInstance.previewServer.get('port')

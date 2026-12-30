@@ -69,7 +69,23 @@ const darkHighlight = HighlightStyle.define([
   { tag: tags.quote, color: '#cbd5e0' },
 ])
 
-function buildThemeExtension(isDark: boolean) {
+function classicHighlight(dark: boolean) {
+  return HighlightStyle.define([
+    { tag: tags.heading, color: dark ? '#569cd6' : '#0000ff', fontWeight: 'bold' },
+    { tag: tags.strong, fontWeight: 'bold' },
+    { tag: tags.emphasis, fontStyle: 'italic' },
+    { tag: tags.strikethrough, textDecoration: 'line-through' },
+    { tag: [tags.link, tags.url], color: dark ? '#9cdcfe' : '#0000aa', textDecoration: 'underline' },
+    { tag: [tags.monospace, tags.string], color: dark ? '#ce9178' : '#a31515' },
+    { tag: [tags.quote, tags.comment, tags.meta], color: dark ? '#86b973' : '#008000' },
+  ])
+}
+
+const classicLight = classicHighlight(false)
+const classicDark = classicHighlight(true)
+
+function buildThemeExtension(isDark: boolean, classic: boolean) {
+  const highlight = classic ? (isDark ? classicDark : classicLight) : (isDark ? darkHighlight : lightHighlight)
   return [
     EditorView.theme({
       '&': {
@@ -105,13 +121,14 @@ function buildThemeExtension(isDark: boolean) {
         backgroundColor: isDark ? 'rgba(232, 204, 105, 0.18)' : 'rgba(24, 144, 255, 0.14)',
       },
     }, { dark: isDark }),
-    syntaxHighlighting(isDark ? darkHighlight : lightHighlight, { fallback: true }),
+    syntaxHighlighting(highlight, { fallback: true }),
   ]
 }
 
 export default defineComponent({
   name: 'CodeMirrorMarkdownEditor',
   props: {
+    classic: Boolean,
     isPostPage: { type: Boolean, default: false },
     fluid: { type: Boolean, default: false },
     value: { type: String, default: '' },
@@ -129,6 +146,7 @@ export default defineComponent({
     }
   },
   watch: {
+    classic: 'updateAppearance',
     '$i18n.locale': [{ handler: 'updateAccessibleLabel' }],
     value: [{ handler: 'onValueChanged' }],
   },
@@ -152,7 +170,7 @@ export default defineComponent({
     updateAppearance() {
       if (!this.view) return
       this.view.dispatch({
-        effects: this.themeCompartment.reconfigure(buildThemeExtension(this.isDarkTheme())),
+        effects: this.themeCompartment.reconfigure(buildThemeExtension(this.isDarkTheme(), this.classic)),
       })
     },
     updateAccessibleLabel() {
@@ -246,7 +264,7 @@ export default defineComponent({
         markdown({ base: markdownLanguage, addKeymap: false }),
         EditorView.lineWrapping,
         placeholder('开始写作...'),
-        this.themeCompartment.of(buildThemeExtension(this.isDarkTheme())),
+        this.themeCompartment.of(buildThemeExtension(this.isDarkTheme(), this.classic)),
         this.ariaCompartment.of(
           EditorView.contentAttributes.of({
             'aria-label': String(this.$t('draftRecoveryBody')),

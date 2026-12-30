@@ -98,6 +98,7 @@
           @contextmenu.capture="handleTitleNativeMenu"
         ></a-input>
         <code-mirror-markdown-editor
+          :classic="classicMarkdown"
           ref="codeMirrorMarkdownEditor"
           v-model:value="form.content"
           @keydown="handleInputKeydown"
@@ -243,6 +244,14 @@
                   :checked="syncSplitPreviewScroll"
                   :aria-label="String($t('syncSplitPreviewScroll'))"
                   @update:checked="setSyncSplitPreviewScroll"
+                />
+              </label>
+              <label class="editor-settings-row">
+                <span>{{ $t('classicMarkdown') }}</span>
+                <a-switch
+                  :checked="classicMarkdown"
+                  :aria-label="String($t('classicMarkdown'))"
+                  @update:checked="classicMarkdown = $event"
                 />
               </label>
             </template>
@@ -619,6 +628,7 @@ export default defineComponent({
       previewVisible,
       splitPreview,
       editorSettingsVisible: false,
+      classicMarkdown: localStorage.getItem('classicMarkdown') === 'true',
       syncSplitPreviewScroll: localStorage.getItem('syncSplitPreviewScroll') === 'true',
       splitLink: null as ReturnType<typeof linkSplitScroll> | null,
       changedAfterLastSave,
@@ -640,6 +650,7 @@ export default defineComponent({
   },
   watch: {
     splitPreview: { handler: 'updateSplitLink', flush: 'post' },
+    classicMarkdown(value: boolean) { localStorage.setItem('classicMarkdown', String(value)) },
     syncSplitPreviewScroll: { handler: 'updateSplitLink', flush: 'post' },
   },
   computed: {
@@ -1578,8 +1589,13 @@ export default defineComponent({
   gap: 8px;
 }
 
+.editor-settings-row + .editor-settings-row {
+  margin-top: 10px;
+}
+
 .editor-settings-row {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 16px;
 }
@@ -1623,13 +1639,14 @@ export default defineComponent({
       }
       &:hover {
         background: #fffff0;
-        color: #b7791f;
+        color: #85520e;
       }
 
       code {
         padding: 0px 4px;
         border-radius: 2px;
         background: #edf2f7;
+        color: #39485b;
       }
     }
   }
@@ -1654,7 +1671,7 @@ export default defineComponent({
 
 .keyboard-tip {
   font-size: 12px;
-  color: #909090;
+  color: #666;
 }
 
 .shortcut-combination {

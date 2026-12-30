@@ -50,10 +50,6 @@ function applyLanguage(value: string) {
   )
   ipcRenderer.send('app-language', value)
 }
-ipcRenderer.send(
-  'app-preview-sound',
-  localStorage.getItem('previewSound') === 'true',
-)
 watch(i18n.global.locale, applyLanguage, { immediate: true })
 window.addEventListener('focus', () => {
   if (!isAppLanguage(localStorage.getItem('language')))

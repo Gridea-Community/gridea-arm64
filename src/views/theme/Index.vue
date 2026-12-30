@@ -19,6 +19,9 @@
       <a-tab-pane :tab="$t('avatarSetting')" key="avatar">
         <avatar-setting></avatar-setting>
       </a-tab-pane>
+      <a-tab-pane :tab="String($i18n.locale).startsWith('zh') ? '主题更新' : 'Theme updates'" key="updates">
+        <theme-updates v-if="currentTab === 'updates'" />
+      </a-tab-pane>
     </a-tabs>
   </div>
 </template>
@@ -26,6 +29,7 @@
 <script lang="ts">
 import { defineComponent, markRaw, type PropType } from 'vue'
 
+import ThemeUpdates from './includes/ThemeUpdates.vue'
 import BasicSetting from './includes/BasicSetting.vue'
 
 import CustomSetting from './includes/CustomSetting.vue'
@@ -37,6 +41,7 @@ export default defineComponent({
   name: 'Theme',
   components: {
     BasicSetting,
+    ThemeUpdates,
     CustomSetting,
     FaviconSetting,
     AvatarSetting,

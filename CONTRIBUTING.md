@@ -38,3 +38,7 @@ build, and affected features before publishing. Record security updates and
 any approved deferrals in the release notes. If a fix requires a major migration
 or may materially affect compatibility, explain the impact and trade-offs to
 the project owner and get approval before merging it into the release.
+
+## Default themes
+
+Maintain theme source in [gridea-arm64-themes](https://github.com/Gridea-Community/gridea-arm64-themes). Pin each official ZIP by version and SHA-256 in themes.lock.json. Follow [the build guide](docs/BUILD.md) and run `pnpm test:themes`. Keep .theme-cache and public/default-files/themes out of commits.

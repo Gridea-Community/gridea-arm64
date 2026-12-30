@@ -174,22 +174,47 @@
       <p v-if="state.clients.length" class="muted">{{ $t('mcpRestart') }}
         <a class="mcp-guide-link" :href="permissionsGuide" @click.prevent="openPermissionsGuide">{{ $t('mcpLearnMore') }}</a></p>
     </section>
-    <section v-if="state.logs.length || state.historyError">
+    <section class="prompts">
+      <h3>{{ $t('mcpPrompts') }}</h3>
+      <p class="muted">{{ $t('mcpPromptHint') }}</p>
+      <div v-for="prompt in prompts" :key="prompt.name" class="prompt-row">
+        <details>
+          <summary>{{ prompt.title }} <span class="muted">{{ prompt.description }}</span></summary>
+          <div class="prompt-text">{{ prompt.text }}</div>
+        </details>
+        <a-button size="small" :aria-label="$t('mcpPromptCopy') + ' · ' + prompt.title"
+          @click="copyPrompt(prompt)">
+          <span aria-live="polite">{{ $t(copyResult?.name === prompt.name ? copyResult.key : 'mcpPromptCopy') }}</span>
+        </a-button>
+      </div>
+    </section>
+    <section v-if="state.logs.length || state.hasOtherLogs || state.historyError">
       <div class="line activity-heading">
         <h3>{{ $t('mcpActivity') }}</h3>
-        <a-button v-if="!confirmClear" class="clear-history" size="small" danger :disabled="busy" @click="confirmClear = true">{{ $t('mcpClear') }}</a-button>
+        <a-select v-if="state.hasOtherLogs" class="activity-sites" size="small" :value="state.allSites ? 'all' : 'current'"
+          :aria-label="$t('mcpAllSites')" :disabled="busy" @change="(value: unknown) => filterLogs(value === 'all', '')">
+          <a-select-option value="current">{{ $t('mcpCurrentSite') }}</a-select-option>
+          <a-select-option value="all">{{ $t('mcpAllSites') }}</a-select-option>
+        </a-select>
+        <a-select v-if="state.logClients.length > 1" class="activity-clients" size="small" :value="state.logClient"
+          :aria-label="$t('mcpLabel')" :disabled="busy" @change="(value: unknown) => filterLogs(state.allSites, String(value))">
+          <a-select-option value="">{{ $t('mcpAllClients') }}</a-select-option>
+          <a-select-option v-for="name in state.logClients" :key="name" :value="name" :title="name">{{ name }}</a-select-option>
+        </a-select>
+        <a-button v-if="!confirmClear" class="clear-history" size="small" danger :disabled="busy || !state.logs.length" @click="confirmClear = true">{{ $t('mcpClear') }}</a-button>
       </div>
       <p class="muted">{{ $t('mcpRetention') }}</p>
       <p v-if="state.historyError" role="alert">{{ $t('mcpHistoryError') }}</p>
       <div v-if="confirmClear" class="line">
-        <span>{{ $t('mcpConfirmClear') }}</span>
+        <span>{{ $t(state.allSites ? 'mcpConfirmClearAll' : 'mcpConfirmClear') }}</span>
         <a-button size="small" @click="confirmClear = false">{{ $t('cancel') }}</a-button>
-        <a-button class="confirm-clear" size="small" danger :disabled="busy" @click="request('clearHistory')">{{ $t('mcpClear') }}</a-button>
+        <a-button class="confirm-clear" size="small" danger :disabled="busy" @click="request('clearHistory', { confirmAllSites: state.allSites })">{{ $t('mcpClear') }}</a-button>
       </div>
-      <div v-if="state.logs.length" class="activity" role="region" tabindex="0" :aria-label="String($t('mcpActivity'))">
+      <p v-if="!state.logs.length && !state.historyError" class="muted">{{ $t('mcpNoLogs') }}</p>
+      <div v-if="state.logs.length" :key="JSON.stringify([state.allSites, state.logClient])" class="activity" role="region" tabindex="0" :aria-label="String($t('mcpActivity'))">
         <div v-for="log in state.logs" :key="log.id" class="record">
           <time class="muted">{{ new Date(log.at).toLocaleString() }}</time>
-          <span :title="log.site">{{ log.site.split('/').pop() }} · {{ log.client }}</span>
+          <span :title="state.allSites ? log.site : log.client"><template v-if="state.allSites">{{ log.site.split('/').pop() }} · </template>{{ log.client }}</span>
           <span :title="log.action">{{ $t(actions[log.action]) }}</span>
           <span :title="log.result" :class="{ issue: log.result !== 'ok' }">{{ $t(results[log.result] || 'mcpFailure') }}</span>
         </div>
@@ -203,6 +228,29 @@
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
 import CapabilityGrid from '@/components/CapabilityGrid.vue'
 import { ipcRenderer } from '@/helpers/renderer-bridge'
+
+import { templates, formatPrompt } from '@/helpers/mcp-prompts'
+
+const prompts = templates.map(template => ({
+  ...template,
+  text: formatPrompt(template, Object.fromEntries(template.arguments.map(field => [
+    field.name, field.required ? '【' + field.description + '】' : '',
+  ]))),
+}))
+const copyResult = ref<{ name: string, key: string } | null>(null)
+let copyTimer: ReturnType<typeof setTimeout>
+async function copyPrompt({ name, text }: typeof prompts[number]) {
+  let key = 'mcpPromptCopied'
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    key = 'mcpPromptFailed'
+  }
+  clearTimeout(copyTimer)
+  copyResult.value = { name, key }
+  copyTimer = setTimeout(() => { copyResult.value = null }, 2200)
+}
+onUnmounted(() => clearTimeout(copyTimer))
 
 const capabilities = [
   ['ri-article-line', 'mcpList'], ['ri-file-text-line', 'mcpGet'], ['ri-image-line', 'mcpContent'],
@@ -241,7 +289,12 @@ function loadMore() {
   logCount += 50
   void request('status')
 }
-const state = ref({ httpReady: false, historyError: false, hasMore: false, backups: {} as Record<string, boolean>, enabled: false, listening: false, clients: [] as Client[], logs: [] as Log[] })
+function filterLogs(allSites: boolean, logClient: string) {
+  confirmClear.value = false
+  logCount = 50
+  void request('status', { allSites, logClient })
+}
+const state = ref({ allSites: false, hasOtherLogs: false, logClients: [] as string[], logClient: '', httpReady: false, historyError: false, hasMore: false, backups: {} as Record<string, boolean>, enabled: false, listening: false, clients: [] as Client[], logs: [] as Log[] })
 const selectedClientId = ref('')
 const activeClient = computed(() => state.value.clients.find(client => client.id === selectedClientId.value) ?? state.value.clients[0])
 function selectClient(id: string) {
@@ -294,8 +347,8 @@ function change(client: Client, keys: string[], checked: boolean) {
 async function request(action: string, input?: Record<string, unknown>) {
   if (busy.value) return
   const id = ++sequence
-  busy.value = action !== 'status'
-  if (busy.value) {
+  busy.value = action !== 'status' || input?.allSites !== undefined
+  if (action !== 'status') {
     removed.value = ''
     bulkRemoval.value = undefined
     removeFailed.value = false
@@ -306,7 +359,9 @@ async function request(action: string, input?: Record<string, unknown>) {
     installation.value = undefined
   }
   try {
-    const result = await ipcRenderer.invoke('app-local-mcp', props.folder, action, { ...input, logCount })
+    const result = await ipcRenderer.invoke('app-local-mcp', props.folder, action, {
+      allSites: state.value.allSites, logClient: state.value.logClient, ...input, logCount,
+    })
     if (id !== sequence) return
     if (result.error) throw new Error()
     if (['install', 'repair', 'remove'].includes(action)) {
@@ -318,7 +373,7 @@ async function request(action: string, input?: Record<string, unknown>) {
       showRemoveAll.value = false
       bulkRemoval.value = result.removal
     }
-    if (action === 'clearHistory') {
+    if (action === 'clearHistory' || result.allSites !== state.value.allSites || result.logClient !== state.value.logClient) {
       confirmClear.value = false
       logCount = 50
     }
@@ -374,20 +429,41 @@ onUnmounted(stop)
 section { border-top: 1px solid var(--gridea-border, #ddd); margin-top: 24px; padding-top: 20px; }
 h3 { font-size: 15px; font-weight: 600; color: inherit; margin-bottom: 14px; }
 p { margin: 10px 0; }
-.client-heading, .activity-heading { justify-content: space-between; }
+.client-heading { justify-content: space-between; }
 .remove-all:not(:disabled) { background: #b62d3b !important; border-color: #b62d3b !important; color: #fff !important; }
 .remove-all:not(:disabled):is(:hover, :focus-visible) { background: #991f2c !important; border-color: #991f2c !important; }
 :global([data-theme='dark']) .remove-all:not(:disabled) { background: #ca3948 !important; border-color: #e2626f !important; }
 :global([data-theme='dark']) .remove-all:not(:disabled):is(:hover, :focus-visible) { background: #af2e3d !important; border-color: #fa7f8a !important; }
-.client-heading h3, .activity-heading h3 { margin: 0; }
-.activity { box-sizing: border-box; height: 216px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; border: 1px solid var(--gridea-border, #ddd); border-radius: 8px; padding: 4px 12px; font-size: 13px; user-select: text; }
-.record { display: grid; align-items: baseline; grid-template-columns: minmax(150px, 1.3fr) 1fr 1fr .8fr; gap: 10px; padding: 6px 0; }
+.activity-heading { justify-content: flex-start; gap: 8px; }
+.activity-heading h3 { margin: 0; margin-inline-end: auto; }
+.activity-sites { min-width: 112px; }
+.activity-clients { width: 160px; }
+.client-heading h3 { margin: 0; }
+.activity {
+  box-sizing: border-box; height: 216px; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-gutter: stable; border: 1px solid var(--gridea-border, #ddd); border-radius: 8px;
+  padding: 4px 12px; font-size: 13px; user-select: text; container-type: inline-size;
+  display: grid; align-content: start; column-gap: 18px;
+  grid-template-columns: fit-content(30%) minmax(0, 1.6fr) minmax(0, 1fr) fit-content(22%);
+}
+.activity > :deep(button) { grid-column: 1 / -1; justify-self: center; margin: 6px 0; }
+.record { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; padding: 7px 0; }
 .record + .record { border-top: 1px solid var(--gridea-border, #ddd); }
 .record time { font-variant-numeric: tabular-nums; }
+.record > :last-child { text-align: end; }
+@container (max-width: 560px) {
+  .record { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 3px 12px; }
+  .record > :nth-child(2) { text-align: end; }
+}
 .issue { font-weight: 600; }
 .paths { margin: 12px 0; font-size: 13px; }
 .paths dt { color: inherit; font-weight: 500; }
 .paths dd { margin: 2px 0 10px; color: var(--gridea-muted, #646468); user-select: text; overflow-wrap: anywhere; }
+.prompt-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+.prompt-row + .prompt-row { border-top: 1px solid var(--gridea-border, #ddd); }
+.prompt-row details { flex: 1; min-width: 0; }
+.prompt-row summary span { margin-inline-start: 8px; font-size: 13px; }
+.prompt-text { white-space: pre-wrap; user-select: text; margin-top: 8px; padding: 12px; border: 1px solid var(--gridea-border, #ddd); border-radius: 6px; }
 summary { cursor: pointer; text-decoration: none; }
 code { color: inherit; white-space: normal; }
 .install { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }

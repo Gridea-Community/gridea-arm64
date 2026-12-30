@@ -64,6 +64,9 @@ importers:
       feed:
         specifier: 6.0.0
         version: 6.0.0
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
       fs-extra:
         specifier: 11.4.1
         version: 11.4.1
@@ -1140,6 +1143,9 @@ packages:
   feed@6.0.0:
     resolution: {integrity: sha512-rvFOF1POce0ijAKy3tZN5T8PuprgIit/VbMyXJWcoYwcMOTSIJ7NqZb8DTLPJr77yiEO27kidm/fw0kcSIV+ww==}
     engines: {node: '>=20', pnpm: '>=10'}
+
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   finalhandler@2.1.1:
     resolution: {integrity: sha512-S8KoZgRZN+a5rNwqTxlZZePjT/4cnm0ROV70LedRHZ0p8u9fRID0hJUZQpkKLzro8LfmC8sx23bY6tVNxv8pQA==}
@@ -3428,6 +3434,8 @@ snapshots:
   feed@6.0.0:
     dependencies:
       xml-js: 1.6.11
+
+  fflate@0.8.4: {}
 
   finalhandler@2.1.1:
     dependencies:

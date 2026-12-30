@@ -16,6 +16,12 @@ export function deploymentClient(site: IApplication) {
 }
 
 export async function publishSite(site: IApplication, progress: (stage: string) => void = () => {}) {
+  const result = await deploySite(site, progress)
+  site.onResult?.(result.success ? 'synced' : 'failed')
+  return result
+}
+
+async function deploySite(site: IApplication, progress: (stage: string) => void) {
   try {
     const client = deploymentClient(site)
     const renderer = new Renderer({

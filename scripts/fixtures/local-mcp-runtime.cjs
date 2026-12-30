@@ -36,7 +36,48 @@ module.exports = async ({ run, wait, setAppearance, testHome }) => {
     await click('.sider .ri-connector-line')
     await wait(() => run("!!document.querySelector('.mcp-settings .paths dt')"))
     assert(await run("document.querySelector('.mcp-settings .paths dd').textContent.trim()===document.querySelector('#app').__vue__.$site.themeConfig.siteName"))
+    assert(await run(`(async () => {
+      const rows = [...document.querySelectorAll('.prompt-row')]
+      const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+      let copied
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { copied = text } } })
+      try {
+        for (const row of rows) {
+          row.querySelector('button').click()
+          await Promise.resolve()
+          const details = row.querySelector('details')
+          if (details.open) return false
+          details.querySelector('summary').click()
+          if (!details.open || !copied || copied !== row.querySelector('.prompt-text').textContent) return false
+          details.querySelector('summary').click()
+        }
+        return rows.length === 6
+      } finally {
+        if (previous) Object.defineProperty(navigator, 'clipboard', previous)
+        else delete navigator.clipboard
+      }
+    })()`))
+    console.log('PASS six expandable prompts and exact one-click copies')
     assert(await run("document.querySelectorAll('.mcp-settings .capabilities i').length===9"))
+    await wait(() => run("!!document.querySelector('.activity-sites')"))
+    assert(await run("!document.querySelector('.activity') && document.querySelector('.clear-history').disabled"))
+    const chooseLogOption = async (selector, index) => {
+      await run("document.querySelector('" + selector + " .ant-select-selector').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}))")
+      const option = "[...document.querySelectorAll('.ant-select-dropdown')].find(el => el.offsetWidth && el.querySelector('.ant-select-item-option:nth-child(" + (index + 1) + ")'))?.querySelectorAll('.ant-select-item-option')[" + index + "]"
+      await wait(() => run('!!' + option))
+      await run(option + '.click()')
+      await wait(() => run("!document.querySelector('" + selector + ".ant-select-open')"))
+    }
+    await chooseLogOption('.activity-sites', 1)
+    await wait(() => run("document.querySelectorAll('.record').length === 2"))
+    await click('.clear-history')
+    await chooseLogOption('.activity-clients', 2)
+    await wait(() => run("document.querySelectorAll('.record').length === 1 && document.querySelector('.record').innerText.includes('OtherBlog · ClientB')"))
+    assert(await run("!document.querySelector('.confirm-clear')"))
+    await click('.clear-history')
+    await click('.confirm-clear')
+    await wait(() => run("!document.querySelector('.activity-heading')"))
+    console.log('PASS empty current site, site and client dropdowns, cancelled confirmation and all-site clearing')
     await click('#local-mcp')
     await wait(() => run("!!document.querySelector('.mcp-settings input.field')"))
     await run("var label=document.querySelector('.mcp-settings input.field');label.value='Fixture';label.dispatchEvent(new Event('input',{bubbles:true}))")
@@ -170,9 +211,26 @@ module.exports = async ({ run, wait, setAppearance, testHome }) => {
     await wait(()=>run("!!document.querySelector('.activity') && document.querySelector('.activity').scrollHeight > document.querySelector('.activity').clientHeight"))
     assert(await run("!document.querySelector('.activity').innerText.includes('create_draft') && !!document.querySelector('.activity [title=create_draft]')"))
     assert(await run("(() => { const box = document.querySelector('.activity'); box.scrollTop = 60; return box.scrollTop > 0 && box.offsetHeight === 216 })()"))
+    const checkRecords = async () => assert(await run(`(() => {
+      const box = document.querySelector('.activity')
+      const row = box.querySelector('.record')
+      const original = box.style.width
+      try {
+        for (const width of [720, 440]) {
+          box.style.width = width + 'px'
+          const [time, site, action, result] = [...row.children].map(el => el.getBoundingClientRect())
+          if (box.scrollWidth > box.clientWidth || time.right > site.left || action.right > result.left) return false
+          if (width === 720 && (site.right > action.left || site.width <= action.width)) return false
+          if (width === 440 && action.top < time.bottom) return false
+        }
+        return true
+      } finally { box.style.width = original }
+    })()`))
+    await checkRecords()
     await setAppearance('light')
     assert.equal(await color(), 'rgb(37, 132, 83)')
     assert.equal(await run("document.querySelector('.activity').offsetHeight"), 216)
+    await checkRecords()
     console.log('PASS light and dark MCP colors, fixed activity height and internal scrolling')
     await checkPermissions()
     await click('.mcp-settings .client button:last-of-type')

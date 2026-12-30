@@ -272,7 +272,12 @@ export class LocalMcp {
     let server = ''
     let removal: { count: number, manual: string[] } | undefined
     if (action === 'clearHistory') {
-      this.history.clear(key)
+      if (input.allSites === true) {
+        if (input.confirmAllSites !== true) throw new Error('confirmation_required')
+        for (const siteKey of Object.keys(current.folders)) this.history.clear(siteKey)
+      } else {
+        this.history.clear(key)
+      }
     } else if (action === 'backups') {
       const location = backupLocation(this.host.home, this.host.codexHome, input.format)
       if (location.latest) this.host.reveal(location)
@@ -420,7 +425,7 @@ export class LocalMcp {
         discovery: this.discoveries.get(c.id)?.key === key ? this.discoveries.get(c.id) : undefined,
         allowed: !!sites[key]?.allowed, permissions: sites[key]?.permissions ?? [],
         locations: Object.keys(sites).filter(k => sites[k].allowed).map(k => this.settings.folders[k] || k.slice(0, 10)),
-      })), ...this.history.combined(this.settings.folders, input?.logCount) }
+      })), ...this.history.combined(this.settings.folders, key, input?.allSites === true, input?.logClient, input?.logCount) }
   }
 
   private accept(socket: Socket) {

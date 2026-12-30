@@ -16,3 +16,5 @@ The Vue 3 migration preserves the original appearance using a compiled Ant Desig
 [The compiled Tailwind CSS 1.9.6 stylesheet](src/assets/styles/tailwind.css) preserves the original utility classes. Its [MIT notice](licenses/TailwindCSS-1.9.6-MIT.txt) is retained. The build uses this static file directly. Write new rules in CSS or LESS without `@apply`.
 
 The original stylesheet, excluding the first line added for attribution, has SHA-256 `8b29d37d5acc46ae6dd2cffbfad2143b8658bdabf8465c07561b93f1393bc33c`. The [historical configuration and input](https://github.com/Gridea-Community/gridea-arm64/tree/3b925fc5af477d645a63feeeaa3a11f984812ef4/docs/legacy) remain in Git history.
+
+The four bundled themes come from [gridea-arm64-themes](https://github.com/Gridea-Community/gridea-arm64-themes). The exact versions and ZIP SHA-256 hashes are in [themes.lock.json](themes.lock.json). Keep each archive’s LICENSE and NOTICE.md files with the distributed theme. See the [theme credits](https://github.com/Gridea-Community/gridea-arm64-themes/blob/master/NOTICE.md).

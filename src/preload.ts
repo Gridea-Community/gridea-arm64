@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 
-const sendChannels = new Set(['app-preview-sound', 'app-appearance', 'app-language', 'app-post-create', 'app-post-delete', 'app-post-list-delete', 'app-refresh', 'app-site-reload', 'app-source-folder-setting', 'avatar-upload', 'comment-setting-save', 'favicon-upload', 'html-render', 'image-upload', 'menu-delete', 'menu-save', 'menu-sort', 'remote-detect', 'setting-save', 'site-publish', 'tag-delete', 'tag-save', 'theme-custom-config-save', 'theme-save'])
-const receiveChannels = new Set(['remote-editor-site-updated', 'click-menu-save', 'app-post-created', 'app-post-deleted', 'app-post-list-deleted', 'app-site-loaded', 'app-source-folder-set', 'avatar-uploaded', 'comment-setting-saved', 'favicon-uploaded', 'html-rendered', 'image-uploaded', 'menu-deleted', 'menu-saved', 'menu-sorted', 'remote-detected', 'setting-saved', 'site-published', 'tag-deleted', 'tag-saved', 'theme-custom-config-saved', 'theme-saved'])
+const sendChannels = new Set(['sync-setup-required', 'app-appearance', 'app-language', 'app-post-create', 'app-post-delete', 'app-post-list-delete', 'app-refresh', 'app-site-reload', 'app-source-folder-setting', 'avatar-upload', 'comment-setting-save', 'favicon-upload', 'html-render', 'image-upload', 'menu-delete', 'menu-save', 'menu-sort', 'remote-detect', 'setting-save', 'site-publish', 'tag-delete', 'tag-save', 'theme-custom-config-save', 'theme-save'])
+const receiveChannels = new Set(['result-clicked', 'dock-action', 'remote-editor-site-updated', 'click-menu-save', 'app-post-created', 'app-post-deleted', 'app-post-list-deleted', 'app-site-loaded', 'app-source-folder-set', 'avatar-uploaded', 'comment-setting-saved', 'favicon-uploaded', 'html-rendered', 'image-uploaded', 'menu-deleted', 'menu-saved', 'menu-sorted', 'remote-detected', 'setting-saved', 'site-published', 'tag-deleted', 'tag-saved', 'theme-custom-config-saved', 'theme-saved'])
 contextBridge.exposeInMainWorld('gridea', {
   draftRecovery: (site: string, article: string, operation: string, snapshot?: unknown) =>
     ipcRenderer.sendSync('app-draft-recovery', site, article, operation, snapshot),
@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('gridea', {
     ipcRenderer.send(channel, ...args)
   },
   invoke(channel: string, ...args: any[]) {
-    if (!['app-native-edit-menu', 'app-select-folder', 'app-open-site-folder', 'app-export-site', 'app-category-icons', 'app-category', 'app-batch-posts', 'app-open-external', 'app-remote-editor', 'app-local-mcp'].includes(channel)) throw new Error('Unsupported application request')
+    if (!['dock-ready', 'theme-updates', 'app-native-edit-menu', 'app-select-folder', 'app-open-site-folder', 'app-export-site', 'app-category-icons', 'app-category', 'app-batch-posts', 'app-open-external', 'app-remote-editor', 'app-local-mcp'].includes(channel)) throw new Error('Unsupported application request')
     return ipcRenderer.invoke(channel, ...args)
   },
   receive(channel: string, callback: (...args: any[]) => void, once: boolean) {

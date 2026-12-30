@@ -1,4 +1,8 @@
-# Remote 开发说明
+# Gridea for ARM64 开发说明
+
+桌面应用由 Electron 主进程、预加载桥和 Vue 3 界面组成。文章编辑器使用 CodeMirror 6。参阅[构建与打包](BUILD.md)、[贡献指南](../CONTRIBUTING.md)和[本地 MCP 指南](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-MCP)。
+
+## Remote 开发说明
 
 [使用与部署](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-Remote) · [主题适配](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-for-ARM64-主题适配指南)
 
@@ -61,8 +65,14 @@ await command('saveTag', {
 - `create` 接受 `{ name, slug? }`。省略或留空地址时按站点设置生成。自定义地址只传路径段，限 1–80 位英文字母、数字、连字符和下划线，以字母或数字开头。
 - 成功返回 `{}` 后重新读取快照。遇到 `conflict` 时刷新数据并保留表单，禁止自动覆盖。其他错误包括 `tag_url_locked`（已有文章引用）、`invalid_tag_slug`（地址格式错误）、`tag_conflict`（名称或地址重复）及 `invalid_tag`（标签不存在或名称无效）。
 
-## 本地 MCP（v0.1.10 开发版）
+## 本地 MCP（v0.1.10）
 
 [接入与权限指南](https://github.com/Gridea-Community/gridea-arm64/wiki/Gridea-MCP)
 
 运行 `node scripts/test-local-mcp.cjs` 验证临时站点及 stdio。使用 `GRIDEA_TEST_MCP=1 node scripts/test-package-runtime.cjs "/path/to/Gridea for ARM64.app"` 验证 Electron 授权、配置启动及界面刷新。测试使用临时用户目录，配置复制由测试进程拦截。
+
+## 官方主题与公告
+
+主题源码由 gridea-arm64-themes 独立维护。首次构建、离线重建和升级锁定版本见 [BUILD.md](BUILD.md)。站点中的主题只在用户确认后更新。用 pnpm test:themes 验证归档、原有站点保护和回退。
+
+Gridea News 从主仓库 master 根目录的 news.json 获取纯文本消息。schemaVersion 为 1，items 最多 50 项，文件不超过 128 KiB。每项包含唯一 id、YYYY-MM-DD 格式的 date、type（news、relay 或 security）、title 和 body。可选 url 仅限 https://github.com/Gridea-Community/ 下的页面。相同 id 保留已读状态，撤下公告时移除对应条目。运行 node scripts/test-gridea-news.cjs 验证格式。

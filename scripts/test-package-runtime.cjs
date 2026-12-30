@@ -38,14 +38,11 @@ const {app,BrowserWindow,dialog,Menu,shell,screen}=require('electron'), assert=r
 process.on('uncaughtException',error=>{console.error(error);app.exit(1)});
 let target; dialog.showOpenDialog=async options=>{assert.equal(options.defaultPath,process.env.GRIDEA_TEST_HOME);return {canceled:false,filePaths:[target]}};
 const watchdog=setTimeout(()=>{console.error('Runtime test exceeded 45 seconds');app.exit(1)},45000);
-const childProcess=require('node:child_process');
-const execFile=childProcess.execFile;
-const previewSounds=[];
-childProcess.execFile=(file,...args)=>{
- if(file!=='/usr/bin/afplay')return execFile(file,...args);
- previewSounds.push(...args[0]);
- args[2](null,'','');
-};
+const notices=[];
+const {Notification}=require('electron');
+Notification.isSupported=()=>true;
+Notification.prototype.show=function(){notices.push(this)};
+Notification.prototype.close=function(){this.emit('close')};
 const issues=[];
 let auditReady;
 app.once('browser-window-created',(_event,win)=>{
@@ -73,6 +70,15 @@ if(process.env.GRIDEA_TEST_MCP){
  app.setPath('home',testHome);
  app.setPath('appData',testHome);
  fs.cpSync(path.join(testHome,'.gridea'),path.join(testHome,'Gridea','.gridea'),{recursive:true});
+ const historyDir=path.join(testHome,'Gridea','mcp');
+ const otherKey='b'.repeat(64);
+ fs.mkdirSync(historyDir,{recursive:true});
+ fs.writeFileSync(path.join(historyDir,'settings.json'),JSON.stringify({
+   version:2,enabled:false,clients:[],folders:{[otherKey]:path.join(testHome,'OtherBlog')}
+ }));
+ fs.writeFileSync(path.join(historyDir,'activity-'+otherKey+'.json'),JSON.stringify(
+   ['ClientA','ClientB'].map(client=>({client,at:new Date().toISOString(),action:'get_post',result:'ok'}))
+ ));
  delete process.env.GRIDEA_TEST_HOME;
  delete process.env.CODEX_HOME;
  require(path.join(path.dirname(process.env.GRIDEA_SWITCH_BUILD),'startup.cjs'));
@@ -441,16 +447,16 @@ app.whenReady().then(async()=>{
   }
   if(process.env.GRIDEA_TEST_LOCALIZATION){
    const languages=[
-    ['zhHans','zh-CN','外观','跟随系统','编辑','帮助','了解更多','Gridea 帮助'],
-    ['zh_HK','zh-HK','外觀','跟從系統設定','編輯','說明','了解更多','Gridea 說明'],
-    ['zh_TW','zh-TW','外觀','跟隨系統','編輯','輔助說明','瞭解更多','Gridea 說明'],
-    ['en','en','Appearance','Follow System','Edit','Help','Learn More','Gridea Help'],
-    ['fr_FR','fr-FR','Apparence','Suivre le système','Éditer','Aide','En savoir plus','Aide de Gridea'],
-    ['ja_JP','ja-JP','外観','システム設定に従う','編集','ヘルプ','詳しく見る','Gridea ヘルプ'],
-    ['ru','ru','Оформление','Как в системе','Редактировать','Помощь','Подробнее','Справка Gridea'],
+    ['zhHans','zh-CN','外观','跟随系统','编辑','帮助','了解更多'],
+    ['zh_HK','zh-HK','外觀','跟從系統設定','編輯','說明','了解更多'],
+    ['zh_TW','zh-TW','外觀','跟隨系統','編輯','輔助說明','瞭解更多'],
+    ['en','en','Appearance','Follow System','Edit','Help','Learn More'],
+    ['fr_FR','fr-FR','Apparence','Suivre le système','Éditer','Aide','En savoir plus'],
+    ['ja_JP','ja-JP','外観','システム設定に従う','編集','ヘルプ','詳しく見る'],
+    ['ru','ru','Оформление','Как в системе','Редактировать','Помощь','Подробнее'],
    ];
    const readLanguage=()=>run("document.querySelector('#app').__vue__.$i18n.locale");
-   const verify=async ([key,lang,appearance,system,edit,help,learn,upstream])=>{
+   const verify=async ([key,lang,appearance,system,edit,help,learn])=>{
     assert.equal(await readLanguage(),key);
     assert.equal(await run("document.documentElement.lang"),lang);
     await wait(()=>run("Array.from(document.querySelectorAll('[aria-label]')).some(el=>el.getAttribute('aria-label')==="+JSON.stringify(appearance)+" && el.textContent.includes("+JSON.stringify(system)+"))"));
@@ -465,7 +471,7 @@ app.whenReady().then(async()=>{
      const terms=await run("['email','articleDefault','tagDefault','numberArticlesRSS','inConfig'].map(key=>document.querySelector('#app').__vue__.$t(key))");
      assert.deepEqual(terms,[key==='zh_HK'?'電郵':'電子郵件','文章 URL 預設格式','標籤 URL 預設格式','RSS/Feed 文章數量','設定中']);
     }
-    assert.deepEqual(menu.find(item=>item.label===help).submenu.items.map(item=>item.label),[learn,upstream]);
+    assert.deepEqual(menu.find(item=>item.label===help).submenu.items.map(item=>item.label),[learn]);
    };
    const systemLocale=process.env.GRIDEA_TEST_SYSTEM_LOCALE || 'fr-CA';
    const initialLanguage=systemLocale==='zh-Hant-HK' ? 'zh_HK' : systemLocale==='zh-Hant-TW' ? 'zh_TW' : 'fr_FR';
@@ -502,10 +508,14 @@ app.whenReady().then(async()=>{
    shell.openExternal=async url=>{opened.push(url)};
    const help=Menu.getApplicationMenu().items.find(item=>item.label===languages[languages.length-1][5]);
    for(const item of help.submenu.items) item.click();
-   assert.deepEqual(opened,['https://github.com/Gridea-Community/gridea-arm64','https://github.com/getgridea/gridea']);
-   console.log('PASS both Help menu destinations');
+   assert.deepEqual(opened,['https://github.com/Gridea-Community/gridea-arm64']);
+   console.log('PASS single Help menu destination');
    await run("document.querySelector('.system-settings-drawer .ant-drawer-close').click()");
    await wait(()=>run("!document.querySelector('.system-settings-drawer.ant-drawer-open')"));
+   await run("document.querySelector('.version-container .github-link').click()");
+   await wait(()=>opened.length===2);
+   assert.equal(opened[1],opened[0]);
+   console.log('PASS sidebar GitHub opens project');
    const shortcutLabels={
     zhHans:['保存文章','复制'],zh_HK:['儲存文章','複製'],zh_TW:['儲存文章','拷貝'],
     en:['Save post','Copy'],fr_FR:['Enregistrer l’article','Copier'],
@@ -514,6 +524,11 @@ app.whenReady().then(async()=>{
    const switchLocale=key=>run("(()=>{const root=document.querySelector('#app').__vue__;root.$i18n.locale="+JSON.stringify(key)+";return root.$nextTick().then(()=>true)})()");
    for(const mode of ['light','dark']){
     await setAppearance(mode);
+    await run("document.querySelector('.news-trigger').click()");
+    await wait(()=>run("Boolean(document.querySelector('.ant-popover .news-panel')?.offsetHeight)"));
+    await run("document.querySelector('.news-trigger').click()");
+    await wait(()=>run("document.querySelector('.news-trigger').getAttribute('aria-expanded')==='false'"));
+    console.log('PASS news popover',mode);
     for(const [key] of languages){
      await switchLocale(key);
      const layout=await run(\`(() => {
@@ -587,6 +602,7 @@ app.whenReady().then(async()=>{
     assert.ok(Math.abs(shortcutPlacement.above-settingsPlacement.above)<=4,JSON.stringify({mode,shortcutPlacement,settingsPlacement}));
     await run("document.querySelector("+JSON.stringify(settingsButton)+").click()");
     await switchLocale('ru');
+    await delay(350);
     const footer=".footer-info .link";
     const footerState=()=>run("(() => {const link=document.querySelector("+JSON.stringify(footer)+");const style=getComputedStyle(link);return {color:style.color,textColor:getComputedStyle(link.parentElement).color,decoration:style.textDecorationLine};})()");
     await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:350,y:120});
@@ -642,21 +658,17 @@ app.whenReady().then(async()=>{
       console.log('PASS packaged matching KaTeX CSS and local fonts',theme);
     }
   }
-  assert.deepEqual(previewSounds,[]);
+
   await run("document.querySelector('.ri-equalizer-line').click()");
-  await wait(()=>run("Boolean(document.querySelector('.preview-sound-setting button'))"));
+  await wait(()=>run("Boolean(document.querySelector('.system-settings-drawer .update-actions'))"));
   assert.equal(await run("(()=>{function find(vm){if(typeof vm.checkUpdate==='function')return vm;for(const child of vm.$children){const found=find(child);if(found)return found}}return find(document.querySelector('#app').__vue__).version})()"),${JSON.stringify(appDisplayVersion)});
   assert.ok(await run("document.body.textContent.includes("+${JSON.stringify(JSON.stringify(appDisplayVersion))}+")"));
   console.log('PASS packaged in-app version display',${JSON.stringify(appDisplayVersion)});
-  assert.equal(await run("document.querySelector('.preview-sound-setting button').classList.contains('ant-switch-checked')"),false);
-  await run("document.querySelector('.preview-sound-setting button').click()");
-  await wait(()=>run("localStorage.getItem('previewSound')==='true'"));
-  const soundReload=new Promise(resolve=>win.webContents.once('did-finish-load',resolve));
-  await run("window.gridea.send('app-refresh')");
-  await soundReload;
-  await wait(()=>run("Boolean(document.querySelector('.preview-btn'))"));
-  console.log('PASS preview sounds default off and saved preference survives reload');
-  previewSounds.length=0;
+  assert.equal(await run("!!document.querySelector('.preview-sound-setting')"),false);
+  await run("document.querySelector('.system-settings-drawer .ant-drawer-close').click()");
+  await delay(400);
+  console.log('PASS legacy sound preference removed');
+  notices.length=0;
   const previewURLs=[];
   shell.openExternal=async url=>{previewURLs.push(url)};
   const checkChinesePreview=process.env.GRIDEA_TEST_PREVIEW_ZH==='1';
@@ -675,9 +687,14 @@ app.whenReady().then(async()=>{
     fs.writeFileSync(file,contents);
     win.blur();
     assert.equal(win.isFocused(),false);
+    const count=notices.length;
     await run("document.querySelector('.preview-btn').click()");
-    await wait(()=>run("Array.from(document.querySelectorAll('.ant-modal .preview-error-reason')).some(el=>el.textContent.includes("+JSON.stringify(diagnostic)+"))"));
+    await wait(()=>notices.length>count);
     assert.equal(win.isFocused(),false);
+    assert.equal(notices.at(-1).silent,false);
+    assert.ok(!notices.at(-1).body.includes(file));
+    notices.at(-1).emit('click');
+    await wait(()=>run("Array.from(document.querySelectorAll('.ant-modal .preview-error-reason')).some(el=>el.textContent.includes("+JSON.stringify(diagnostic)+"))"));
     assert.equal(previewURLs.length,0);
     const detail=await run("Array.from(document.querySelectorAll('.ant-modal .preview-error-reason')).find(el=>el.textContent.includes("+JSON.stringify(diagnostic)+")).textContent");
     const modalSelector="Array.from(document.querySelectorAll('.ant-modal')).find(el=>el.querySelector('.preview-error-reason')?.textContent.includes("+JSON.stringify(diagnostic)+"))";
@@ -699,7 +716,7 @@ app.whenReady().then(async()=>{
     assert.ok(await run("parseFloat(getComputedStyle("+modalSelector+".querySelector('.preview-error-details')).marginTop)>0"));
     assert.ok(await run("parseFloat(getComputedStyle("+modalSelector+".querySelector('.preview-error-location')).marginBottom)>0"));
     await run("Array.from(document.querySelectorAll('.ant-modal')).find(el=>el.querySelector('.preview-error-reason')?.textContent.includes("+JSON.stringify(diagnostic)+")).querySelector('.ant-modal-close').click()");
-    console.log('PASS preview error shown without refocusing:',diagnostic);
+    console.log('PASS notification opens diagnostics on click:',diagnostic);
    }finally{
     if(previous===null)fs.unlinkSync(file);
     else fs.writeFileSync(file,previous);
@@ -712,9 +729,7 @@ app.whenReady().then(async()=>{
   if(process.env.GRIDEA_TEST_MIGRATION_PAGES){
    for(const mode of ['light','dark']){
     await setAppearance(mode);
-    assert.equal(await run("getComputedStyle(document.querySelector('.ant-message-notice-content')).borderTopLeftRadius"),'16px');
-    const toast=await run("(()=>{ const message=document.querySelector('.ant-message-success'); const icon=message.querySelector('.anticon').getBoundingClientRect(), label=message.lastElementChild.getBoundingClientRect(); return { offset: icon.top+icon.height/2-label.top-label.height/2, display: getComputedStyle(message).display, alignment: getComputedStyle(message).alignItems, children:message.children.length } })()");
-    assert.ok(Math.abs(toast.offset)<0.5,JSON.stringify(toast));
+    assert.equal(await run("!!document.querySelector('.ant-message-success')"),false);
     assert.equal(await run("getComputedStyle(document.querySelector('.sider .ant-menu-inline')).borderInlineEndWidth"),'0px');
     await run("document.querySelector('.ri-equalizer-line').click()");
     await wait(()=>run("Boolean(document.querySelector('.system-settings-drawer.ant-drawer-open .ant-drawer-close'))"));
@@ -753,10 +768,9 @@ app.whenReady().then(async()=>{
    }
    await setAppearance('light');
   }
-  if(process.platform==='darwin'){
-   assert.deepEqual(previewSounds,[...Array(process.env.GRIDEA_TEST_LOCALIZATION ? 3 : 2).fill('/System/Library/Sounds/Basso.aiff'),'/System/Library/Sounds/Glass.aiff']);
-   console.log('PASS distinct macOS sounds for preview failure and success');
-  }
+  assert.equal(notices.length,process.env.GRIDEA_TEST_LOCALIZATION ? 4 : 3)
+  assert.ok(notices.every(n=>n.silent===false))
+  console.log('PASS native preview notifications with sound enabled')
   await run("document.querySelector('#app').__vue__.$router.push('/articles').then(()=>true,()=>true)");
   assert.equal(await run("document.querySelector('.articles-page .post-title').getAttribute('role')"),'button');
   if(process.env.GRIDEA_TEST_ARTICLE_WORKFLOW) await articleWorkflow.testSearchAndPagination(run,wait,assert,path.join(await run("document.querySelector('#app').__vue__.$site.appDir"),'posts'));

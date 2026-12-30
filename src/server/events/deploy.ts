@@ -1,6 +1,5 @@
 import { IpcMainEvent } from 'electron'
 import ipcMain from '../../helpers/trusted-ipc'
-import { playResultSound } from '../../helpers/preview-sound'
 import { deploymentClient, publishSite } from '../publish-site'
 import type { IApplication } from '../interfaces/application'
 
@@ -15,7 +14,6 @@ export default class DeployEvents {
       const result = await publishSite(appInstance)
       if (!event.sender.isDestroyed()) {
         event.sender.send('site-published', result)
-        playResultSound(result.success === true)
       }
     })
 
