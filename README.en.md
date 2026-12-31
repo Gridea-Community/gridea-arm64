@@ -1,6 +1,12 @@
-# Gridea for ARM64
+<p align="center">
+  <img src="docs/assets/gridea-arm64-icon.png" alt="Gridea for ARM64" width="112" height="112" />
+</p>
 
-[简体中文](README.md) | English
+<h1 align="center">Gridea for ARM64</h1>
+
+<p align="center">
+  <a href="README.md">简体中文</a> | English
+</p>
 
 **Write and publish a static blog on your Apple silicon Mac.**
 

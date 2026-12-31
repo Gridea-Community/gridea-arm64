@@ -1,6 +1,12 @@
-# Gridea for ARM64
+<p align="center">
+  <img src="docs/assets/gridea-arm64-icon.png" alt="Gridea for ARM64" width="112" height="112" />
+</p>
 
-简体中文 | [English](README.en.md)
+<h1 align="center">Gridea for ARM64</h1>
+
+<p align="center">
+  简体中文 | <a href="README.en.md">English</a>
+</p>
 
 **为 Apple 芯片 Mac 打造的静态博客写作客户端。**
 
