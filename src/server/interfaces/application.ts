@@ -33,5 +33,5 @@ export interface IApplication {
   appDir: string
   buildDir: string
   db: IApplicationDb
-  onResult?: (kind: import('../../helpers/result-notifications').ResultKind) => void
+  onResult?: (kind: 'synced' | 'failed') => void
 }

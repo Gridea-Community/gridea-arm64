@@ -61,7 +61,7 @@ export default class App {
   monitor = new SiteMonitor(this)
 
   onSiteChanged?: () => void
-  onResult?: (kind: import('../helpers/result-notifications').ResultKind) => void
+  onResult?: (kind: 'synced' | 'failed') => void
   remote = new RemoteConnection(this, new RemotePreference(() => this.app.getPath('userData')))
 
   constructor(setting: IApplicationSetting) {

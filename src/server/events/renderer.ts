@@ -9,7 +9,6 @@ export default class RendererEvents {
 
     ipcMain.on('html-render', async (event: IpcMainEvent) => {
       const reply = (result: { success: boolean, port?: number, serverUnavailable?: boolean, message?: string, undefinedVariable?: string }) => {
-        appInstance.onResult?.(result.success ? 'previewed' : 'previewFailed')
         if (event.sender.isDestroyed()) return
         event.sender.send('html-rendered', result)
       }

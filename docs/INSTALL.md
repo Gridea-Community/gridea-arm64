@@ -6,6 +6,8 @@
 
 ### 安装 v0.1.10
 
+请在 Releases 中选择 Build 83。使用 Build 81 的用户可通过「检查更新」获取新版。预览和同步结果改为应用内悬浮提示，无需开启 macOS 通知权限。
+
 Gridea for ARM64 v0.1.10 使用 Vue 3，适用于搭载 Apple 芯片且运行 macOS 15.0 或以上版本的 Mac，无需 Rosetta。从 [Releases](https://github.com/Gridea-Community/gridea-arm64/releases)下载 DMG 或 ZIP 和同页的 `SHA256SUMS.txt`，核对校验值后再打开。DMG 中将应用拖到「应用程序」并推出磁盘映像。ZIP 解压后将 `Gridea for ARM64.app` 移到「应用程序」。
 
 v0.1.10 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦截，先确认来源和 SHA-256，再参照 [Apple 官方说明](https://support.apple.com/en-us/102445)。如提示包已损坏，先重新下载并核对校验值。请保持系统安全保护开启。
@@ -37,6 +39,8 @@ v0.1.10 使用 ad-hoc 签名，尚未经过 Apple 公证。若 Gatekeeper 拦截
 Gridea for ARM64 v0.1.10 and later require macOS 15.0 or later. On macOS 13 or 14, continue using [v0.1.9.1](https://github.com/Gridea-Community/gridea-arm64/releases/tag/v0.1.9.1).
 
 ### Install v0.1.10
+
+Choose Build 83 on the Releases page. On Build 81, use Check for Updates. Preview and sync results appear inside Gridea without macOS notification permissions.
 
 Gridea for ARM64 v0.1.10 uses Vue 3 and runs on Apple Silicon Macs with macOS 15.0 or later, without Rosetta. Download the DMG or ZIP and `SHA256SUMS.txt` from the [Releases page](https://github.com/Gridea-Community/gridea-arm64/releases). Verify the checksum before opening the download. For a DMG, drag the app to Applications and eject the disk image. For a ZIP, extract it and move `Gridea for ARM64.app` to Applications.
 

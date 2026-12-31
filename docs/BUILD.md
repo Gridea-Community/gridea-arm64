@@ -12,7 +12,7 @@ pnpm-lock.yaml is required. Use frozen-lockfile; postinstall applies the legacy 
 
 ## Build and verify the app
 
-To reproduce a release, check out its tag (for example, `v0.1.10`). Use a native ARM64 Node.js installation meeting the [version requirements](../package.json), pnpm 10.20.0, Python 3.9 or later and curl. Run these commands from the repository root.
+To reproduce a release, check out its tag (`0.1.10` for Build 83 or `v0.1.10` for Build 81). Use a native ARM64 Node.js installation meeting the [version requirements](../package.json), pnpm 10.20.0, Python 3.9 or later and curl. Run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile

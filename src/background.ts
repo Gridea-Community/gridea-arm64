@@ -2,7 +2,6 @@ import { ThemeUpdate, releases, prepareUpdate, compare } from './server/theme-up
 declare const __static: string
 import { categoryIcons } from './server/category-icons'
 import { versionDisplay } from './helpers/version-display'
-import { notifyResult } from './helpers/result-notifications'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { atomicWrite } from './helpers/atomic-file'
@@ -28,9 +27,6 @@ import { fileURLToPath } from 'url'
 import { registerMediaProtocol, grantImage } from './helpers/media-protocol'
 import { siteOperation } from './helpers/site-operation'
 
-ipcMain.on('sync-setup-required', (_event, folder) => {
-  if (currentApp && currentApp.appDir === folder) currentApp.onResult?.('setup')
-})
 ipcMain.on('app-appearance', (_event, mode) => {
   if (['system', 'light', 'dark'].includes(mode)) nativeTheme.themeSource = mode
 })
@@ -418,18 +414,9 @@ function createWindow() {
   const appInstance = new App(setting)
   currentApp = appInstance
   appInstance.onResult = kind => {
-    const folder = appInstance.appDir
-    notifyResult(folder, appInstance.db.themeConfig.siteName, kind,
-      selectedLanguage || systemLanguage(app.getLocale()), () => {
-        if (quitting) return
-        if (!win || win.isDestroyed()) createWindow()
-        if (win.isMinimized()) win.restore()
-        win.show()
-        win.focus()
-        if (currentApp === appInstance && currentApp.appDir === folder && dockReady) {
-          win.webContents.send('result-clicked', kind, folder)
-        }
-      })
+    if (currentApp === appInstance && win && !win.isDestroyed() && !win.webContents.isDestroyed()) {
+      win.webContents.send('operation-result', kind, appInstance.appDir)
+    }
   }
   appInstance.onSiteChanged = () => {
     localMcp?.siteChanged()

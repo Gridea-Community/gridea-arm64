@@ -687,13 +687,9 @@ app.whenReady().then(async()=>{
     fs.writeFileSync(file,contents);
     win.blur();
     assert.equal(win.isFocused(),false);
-    const count=notices.length;
     await run("document.querySelector('.preview-btn').click()");
-    await wait(()=>notices.length>count);
+    await wait(()=>run("Boolean(document.querySelector('.ant-message-error'))"));
     assert.equal(win.isFocused(),false);
-    assert.equal(notices.at(-1).silent,false);
-    assert.ok(!notices.at(-1).body.includes(file));
-    notices.at(-1).emit('click');
     await wait(()=>run("Array.from(document.querySelectorAll('.ant-modal .preview-error-reason')).some(el=>el.textContent.includes("+JSON.stringify(diagnostic)+"))"));
     assert.equal(previewURLs.length,0);
     const detail=await run("Array.from(document.querySelectorAll('.ant-modal .preview-error-reason')).find(el=>el.textContent.includes("+JSON.stringify(diagnostic)+")).textContent");
@@ -716,7 +712,7 @@ app.whenReady().then(async()=>{
     assert.ok(await run("parseFloat(getComputedStyle("+modalSelector+".querySelector('.preview-error-details')).marginTop)>0"));
     assert.ok(await run("parseFloat(getComputedStyle("+modalSelector+".querySelector('.preview-error-location')).marginBottom)>0"));
     await run("Array.from(document.querySelectorAll('.ant-modal')).find(el=>el.querySelector('.preview-error-reason')?.textContent.includes("+JSON.stringify(diagnostic)+")).querySelector('.ant-modal-close').click()");
-    console.log('PASS notification opens diagnostics on click:',diagnostic);
+    console.log('PASS in-app preview error and diagnostics:',diagnostic);
    }finally{
     if(previous===null)fs.unlinkSync(file);
     else fs.writeFileSync(file,previous);
@@ -725,11 +721,12 @@ app.whenReady().then(async()=>{
   await run("document.querySelector('.preview-btn').click()");
   await wait(()=>previewURLs.length===1);
   assert.match(previewURLs[0],/^http:\\/\\/localhost:[0-9]+$/);
-  console.log('PASS preview succeeds after fixing the broken theme');
+  await wait(()=>run("Boolean(document.querySelector('.ant-message-success'))"));
+  console.log('PASS preview succeeds with in-app feedback after fixing the broken theme');
   if(process.env.GRIDEA_TEST_MIGRATION_PAGES){
    for(const mode of ['light','dark']){
     await setAppearance(mode);
-    assert.equal(await run("!!document.querySelector('.ant-message-success')"),false);
+    await wait(()=>run("!document.querySelector('.ant-message-success')"));
     assert.equal(await run("getComputedStyle(document.querySelector('.sider .ant-menu-inline')).borderInlineEndWidth"),'0px');
     await run("document.querySelector('.ri-equalizer-line').click()");
     await wait(()=>run("Boolean(document.querySelector('.system-settings-drawer.ant-drawer-open .ant-drawer-close'))"));
@@ -768,9 +765,8 @@ app.whenReady().then(async()=>{
    }
    await setAppearance('light');
   }
-  assert.equal(notices.length,process.env.GRIDEA_TEST_LOCALIZATION ? 4 : 3)
-  assert.ok(notices.every(n=>n.silent===false))
-  console.log('PASS native preview notifications with sound enabled')
+  assert.equal(notices.length,0)
+  console.log('PASS preview feedback stays in the app')
   await run("document.querySelector('#app').__vue__.$router.push('/articles').then(()=>true,()=>true)");
   assert.equal(await run("document.querySelector('.articles-page .post-title').getAttribute('role')"),'button');
   if(process.env.GRIDEA_TEST_ARTICLE_WORKFLOW) await articleWorkflow.testSearchAndPagination(run,wait,assert,path.join(await run("document.querySelector('#app').__vue__.$site.appDir"),'posts'));

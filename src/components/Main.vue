@@ -362,6 +362,8 @@ export default defineComponent({
             undefinedVariable: result.undefinedVariable || '',
           }
           this.announcement = String(this.$t('previewFailed'))
+          this.$message.error(this.announcement)
+          this.logModalVisible = Boolean(this.log.message || this.log.serverUnavailable)
           return
         }
 
@@ -369,6 +371,7 @@ export default defineComponent({
           evLabel: this.site.setting.domain,
         })
         this.announcement = String(this.$t('renderSuccess'))
+        this.$message.success(this.announcement)
         this.openInBrowser(`http://localhost:${result.port}`)
       })
       bridge.send('html-render')
@@ -382,7 +385,7 @@ export default defineComponent({
         !setting.netlifySiteId
       ) {
         this.announcement = String(this.$t('syncWarning'))
-        bridge.send('sync-setup-required', this.site.appDir)
+        this.$message.warning(this.announcement)
         return false
       }
 
@@ -393,7 +396,7 @@ export default defineComponent({
         !setting.repository
       ) {
         this.announcement = String(this.$t('syncWarning'))
-        bridge.send('sync-setup-required', this.site.appDir)
+        this.$message.warning(this.announcement)
         return false
       }
 
@@ -413,7 +416,8 @@ export default defineComponent({
             evLabel: this.site.setting.domain,
           })
         } else {
-          this.announcement = String(this.$t('syncError1'))
+          this.announcement = String(this.$t('syncFailedToast'))
+          this.syncErrorModalVisible = true
 
           ga.event('Publish', 'Publish - failed', {
             evLabel: this.site.setting.domain,
@@ -441,11 +445,10 @@ export default defineComponent({
     },
   },
   created(): any {
-    bridge.on('result-clicked', (_event, kind, folder) => {
+    bridge.on('operation-result', (_event, kind, folder, text) => {
       if (folder !== this.site.appDir) return
-      if (kind === 'failed') this.syncErrorModalVisible = true
-      if (kind === 'setup') this.$router.push('/setting')
-      if (kind === 'previewFailed' && (this.log.message || this.log.serverUnavailable)) this.logModalVisible = true
+      if (kind === 'synced') this.$message.success(String(this.$t('syncSuccess')))
+      if (kind === 'failed') this.$message.error(String(this.$t('syncFailedToast')))
     })
     bridge.on('dock-action', async () => {
       const zh = String(this.$i18n.locale).startsWith('zh')
@@ -464,7 +467,7 @@ export default defineComponent({
     this.reloadSite()
   },
   beforeUnmount() {
-    bridge.removeAllListeners('result-clicked')
+    bridge.removeAllListeners('operation-result')
     bridge.removeAllListeners('dock-action')
     bridge.removeAllListeners('remote-editor-site-updated')
   },

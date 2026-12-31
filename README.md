@@ -37,7 +37,7 @@ Gridea for ARM64 是基于 [Gridea](https://github.com/getgridea/gridea) 持续�
 
 - 原生支持 Apple Silicon，无需 Rosetta 转译。
 - 支持浅色、深色及跟随系统外观。
-- 支持 macOS 原生菜单、快捷操作与系统通知。
+- 支持 macOS 原生菜单和 Dock 快捷操作。预览与同步结果在应用内悬浮显示。
 - 支持系统写作工具、翻译及词典查询。
 
 部分系统功能的可用性取决于 macOS 版本、设备、语言及地区设置。

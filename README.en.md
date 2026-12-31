@@ -37,7 +37,7 @@ Write in Markdown, choose a theme, and publish to your own website. Your posts a
 
 - Run natively on Apple silicon without Rosetta.
 - Choose light or dark mode, or follow the system appearance.
-- Use native macOS menus, Dock shortcuts, and system notifications.
+- Use native macOS menus and Dock shortcuts. Preview and sync results appear inside Gridea.
 - Access Writing Tools, Translate, and Look Up in the editor.
 
 Availability of some system features depends on your macOS version, device, language, and region.
