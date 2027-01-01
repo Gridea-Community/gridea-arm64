@@ -144,6 +144,8 @@ The community maintains Gridea for ARM64 independently. See [Project origins](PR
 
 ## License
 
-This project is distributed under the [MIT License](LICENSE) and retains the original copyright notice.
+The desktop app’s code is distributed under the [MIT License](LICENSE) and retains the original copyright notice. See the [Relay license](remote-relay/LICENSE) for Gridea Remote Relay.
+
+The project logo, app icons, and other brand assets are licensed separately. See the [brand guidelines](BRANDING.en.md) for how to use them when writing about the project, sharing unmodified packages, or publishing a modified version.
 
 Third-party dependencies and assets are subject to their respective licenses.

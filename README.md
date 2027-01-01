@@ -144,6 +144,8 @@ Gridea for ARM64 由社区独立维护。有关项目来源及继承关系，请
 
 ## 开源许可
 
-本项目遵循 [MIT License](LICENSE) 开源协议，保留原项目的版权声明。
+主程序代码采用 [MIT 许可证](LICENSE)，保留原项目的版权声明。Gridea Remote Relay 代码适用 [Relay 许可证](remote-relay/LICENSE)。
+
+项目标志、应用图标等品牌资产单独授权。介绍项目、分享未经修改的安装包或公开发布衍生版本前，请参阅[品牌资产使用指南](BRANDING.md)。
 
 第三方依赖及相关素材遵循各自的许可协议。
